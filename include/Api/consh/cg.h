@@ -102,6 +102,9 @@ public:
 //	HINSTANCE getHkbdll();	// 06/29/00 AM.
 	consh_cg::HINSTANCE getHkbdll();	// 06/29/00 AM. // 09/26/19 AM.
 //#endif
+	// True if a compiled KB library (bin/kb.<ext>) exists but could not be
+	// loaded or set up, so the interpreted KB was loaded instead.	// #825.
+	bool kbLibFailed() const { return kbLibFailed_; }
 
 	// Modify
 	void setAppdir(_TCHAR *);
@@ -735,6 +738,10 @@ private:
 //	HINSTANCE hkbdll_;	// 06/29/00 AM.
 	consh_cg::HINSTANCE hkbdll_;	// 06/29/00 AM.	// 09/26/19 AM.
 //#endif
+
+	// Last data member on purpose: compiled analyzers built against older
+	// headers share this object, so new members go at the end.	// #825.
+	bool kbLibFailed_ = false;
 
 
 // When code is well debugged and stable, can remove the stuff below.

@@ -340,7 +340,7 @@ public:
 	bool user_ini();															// 01/23/02 AM.
 	bool user_fin();															// 01/23/02 AM.
 
-	bool load_compiled(_TCHAR *);			// 09/13/00 AM.
+	bool load_compiled(_TCHAR *, bool *missing = 0);	// 09/13/00 AM. missing: no library file (#825).
 
 	void fileDbg(_TCHAR *,std::_t_ostream*&);										// 08/26/02 AM.
 	void resetDbg(std::_t_ostream*&);												// 08/26/02 AM.
