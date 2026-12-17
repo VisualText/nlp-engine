@@ -1,0 +1,16 @@
+###############################################
+# FILE:     max1.nlp
+# SUBJ:     A min=1 max=1 wildcard before _xEND takes exactly one node (#831).
+###############################################
+
+@NODES _LINE
+
+@POST
+	pnreplaceval(X(),"max1",1);
+@RULES
+_xNIL <-
+	_xALPHA
+	\:
+	_xWILD [min=1 max=1]
+	_xEND
+	@@

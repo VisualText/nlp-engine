@@ -832,6 +832,32 @@ static const _TCHAR *bridgedFns[] = {
 	_T("strjoin"),
 	_T("strlastindexof"),
 	_T("struniquechars"),	// #821: declared in Arun.h, never defined.
+	// #828: every other builtin Fn::fnCall runs that has no Arun:: function.
+	// The codegen called Arun::<name> for all of these, which didn't compile.
+	_T("addarg"),
+	_T("addstmt"),
+	_T("fncallstart"),
+	_T("fprintgvar"),
+	_T("fprintnvar"),
+	_T("fprintxvar"),
+	_T("ginc"),
+	_T("gp"),
+	_T("loaddict"),
+	_T("loadkbb"),
+	_T("look"),
+	_T("makestmt"),
+	_T("mod"),
+	_T("movesem"),
+	_T("ninc"),
+	_T("pranchor"),
+	_T("preaction"),
+	_T("printvar"),
+	_T("varfn"),
+	_T("varfnarray"),
+	_T("varstrs"),
+	_T("xaddlen"),
+	_T("xaddnvar"),
+	_T("xinc"),
 	0
 	};
 

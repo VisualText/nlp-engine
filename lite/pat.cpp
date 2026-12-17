@@ -1573,6 +1573,10 @@ if (!nlppp->node_)
 			parse->errOut(&gerrStr,false);
 			return false;			// Make sure this is last rule elt.
 			}
+		// Pending wildcards get no nodes here, so they must allow none (#831:
+		// _xWILD [plus] _xEND matched an empty end of phrase).
+		if (wildone && wildmin > 0)
+			return false;
 		// Matched end of file.
 		makeCollect(nlppp->collect_, curr, 0, 0, RIGHT);
 		dir = DONE;
@@ -1783,6 +1787,12 @@ inline bool Pat::wildRight(	// 11/19/99 AM.
 {
 if (!nlppp->node_)
 	{
+	// No nodes left, so a wildcard that must cover some can't match (#831:
+	// _xWILD [plus] _xEND matched an empty end of phrase).
+	int wmin, wmax;
+	elt->getData()->getMinmax(/*UP*/ wmin, wmax);
+	if (wmin > 0)
+		return false;
 	if (elt->Right())
 		{
 		makeCollect(nlppp->collect_, elt, 0, 0, RIGHT);	// 11/25/98 AM. Fix.
@@ -2261,6 +2271,10 @@ if (!wildone)																	// 07/31/02 AM.
 
 if (!node)																		// 07/31/02 AM.
 	{
+	// No nodes left for the wildcards, so they must allow none (#831:
+	// _xWILD [plus] _xEND used to match an empty end of phrase).
+	if (wildmin > 0)
+		return false;
 	// Todo: Check _xEOF case.
 	return true;																// 07/31/02 AM.
 	}
@@ -2288,7 +2302,10 @@ for (;;)		// Look for real match till done.						// 07/31/02 AM.
 	}
 
 // FAIL if wildcards pending and we didn't cover the minimum. (DESIGN)
-if (count <= wildmin)														// 07/31/02 AM.
+// Here count is the wildcards' nodes alone: no real node follows them, as
+// one does in matchRealRight, whose test this was copied from. So covering
+// exactly the minimum is enough (#831: _xWILD [plus] _xEND failed on one node).
+if (count < wildmin)
 	return false;																// 07/31/02 AM.
 
 nlppp->node_ = test;															// 07/31/02 AM.

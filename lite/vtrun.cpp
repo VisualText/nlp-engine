@@ -67,6 +67,12 @@ All rights reserved.
 
 #include "lite/vtrun.h"
 
+// In callana.cpp: this copy of the library's callanalyzer() entry points.
+const void *callanaEngine();
+
+// In cs/libconsh/cg_global.cpp: the KB library's error stream (#832).
+extern std::_t_ofstream *cgerr;
+
 // Keep track of the first instance of this class.
 //VTRun *VTRun_Ptr = 0;	// [DEGLOB]	// 10/15/20 AM.
 
@@ -92,6 +98,8 @@ VTRun::VTRun(
 	)
 {
 zero();
+callana_ = callanaEngine();	// This copy's callanalyzer(), the engine's (#827).
+cgerrp_ = (void *) &cgerr;		// This copy's KB error stream, the engine's (#832).
 //if (!VTRun_Ptr)	// Creating first instance.	// [DEGLOB]	// 10/15/20 AM.
 	{
 	init(logfile,rfbspecdir,silent);
@@ -205,6 +213,11 @@ if (pnodefreelist_)															// 06/18/10 AM.
 	pnodefreelist_ = 0;														// 06/18/10 AM.
 	}
 
+if (wordspath_)
+	{
+	delete [] wordspath_;
+	wordspath_ = 0;
+	}
 }
 
 
@@ -227,6 +240,9 @@ logfile_ = 0;
 anas_   = 0;	// 01/06/03 AM.
 nlpa_ = nlpb_ = nlpc_ = 0;	// 06/30/03 AM.
 pnodefreelist_ = 0;	// 06/18/10 AM.
+callana_ = 0;
+wordspath_ = 0;
+cgerrp_ = 0;
 }
 
 
@@ -249,7 +265,10 @@ if (rfbspecdir && *rfbspecdir)
 	if (!words.has_filename())
 		words = words.parent_path();		// Tolerate a trailing separator.
 	words = words.parent_path().parent_path() / _T("words") / _T("en-words.txt");
-	words_set_path(words.string().c_str());
+	std::string path = words.string();
+	words_set_path(path.c_str());
+	wordspath_ = new _TCHAR[path.size() + 1];	// For compiled analyzers (#830).
+	_tcscpy(wordspath_, path.c_str());
 	}
 stab_ = new Stab();
 

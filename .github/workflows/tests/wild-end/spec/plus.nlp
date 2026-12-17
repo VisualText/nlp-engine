@@ -1,0 +1,16 @@
+###############################################
+# FILE:     plus.nlp
+# SUBJ:     A plus wildcard before _xEND needs at least one node (#831).
+###############################################
+
+@NODES _LINE
+
+@POST
+	pnreplaceval(X(),"plus",1);
+@RULES
+_xNIL <-
+	_xALPHA
+	\:
+	_xWILD [plus]
+	_xEND
+	@@

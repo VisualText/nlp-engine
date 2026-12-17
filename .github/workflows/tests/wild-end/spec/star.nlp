@@ -1,0 +1,17 @@
+###############################################
+# FILE:     star.nlp
+# SUBJ:     A star wildcard before _xEND takes the rest of the line, or nothing (#831).
+###############################################
+
+@NODES _LINE
+
+@POST
+	pnreplaceval(X(),"star",phrasetext());
+@RULES
+_xNIL <-
+	_xSTART
+	_xALPHA
+	\:
+	_xWILD [star]
+	_xEND
+	@@

@@ -1,0 +1,7 @@
+dicttokz	nil	# tokenize; sets NL on the first token of each line
+nlp	lines	# one _LINE per line
+nlp	star	# 
+nlp	plus	# 
+nlp	min2	# 
+nlp	max1	# 
+nlp	output	# 

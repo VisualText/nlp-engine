@@ -158,6 +158,27 @@ private:
 	static int count_;						// Count objects currently allocated.
 #endif
 
+public:
+	// The engine's callanalyzer() and callconcept() (callana.cpp), set when the
+	// engine makes this runtime (#827). A compiled analyzer links its own copy
+	// of the engine library, with its own copy of callana.cpp's state, so its
+	// calls are routed here: a callee is then loaded, run and freed by the
+	// engine, and callconcept() in its passes sees the call. Kept last so the
+	// members before it stay where compiled analyzers expect them.
+	const void *callana_;
+
+	// Where the spelling word list is (<data>/words/en-words.txt), as given to
+	// words_set_path() (#830). The words library keeps it in a static, and a
+	// compiled analyzer's copy of that library never gets it, so
+	// Arun::init_analyzer hands it over from here. Kept last, as callana_ is.
+	_TCHAR *wordspath_;
+
+	// The engine's KB error stream variable, &cgerr (cs/libconsh, #832). A
+	// compiled analyzer's copy of that library has its own cgerr, never
+	// opened, and a KB warning written to it crashed the run (numval() on a
+	// string). Arun::init_analyzer points its copy at the engine's stream.
+	// Kept last, as callana_ is.
+	void *cgerrp_;
 };
 
 //extern LITE_API VTRun *VTRun_Ptr;	// 09/21/20 AM.	// [DEGLOB]	// 10/15/20 AM.

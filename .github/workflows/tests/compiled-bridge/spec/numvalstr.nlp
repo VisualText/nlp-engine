@@ -1,0 +1,13 @@
+###############################################
+# FILE:     numvalstr.nlp
+# SUBJ:     numval() on a string-valued attribute, interpreted and
+#           compiled (#832). The KB library warns on its error stream,
+#           which a compiled analyzer's copy never opened: the run
+#           crashed. It returns 0, as interpreted.
+###############################################
+
+@CODE
+L("c") = getconcept(findroot(),"numvalstr");
+addstrval(L("c"),"value","03/2020");
+"output.txt" << "numvalstr: " << str(numval(L("c"),"value")) << " " << strval(L("c"),"value") << "\n";
+@@CODE

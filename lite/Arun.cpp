@@ -59,6 +59,13 @@ All rights reserved.
 #include "ipnode.h"					// 04/28/01 AM.
 #include "rfasem.h"					// 05/26/00 AM.
 #include "regexp.h"					// 03/24/09 AM.
+#include "words/words.h"
+#include "words/wordarrs.h"
+#include "lite/nlp.h"
+#include "lite/vtrun.h"
+
+// In cs/libconsh/cg_global.cpp: the KB library's error stream (#832).
+extern std::_t_ofstream *cgerr;
 extern int compare_numattrs( const void *arg1, const void *arg2 );
 extern int compare_strattrs( const void *arg1, const void *arg2 );
 
@@ -842,7 +849,7 @@ Node<Pn> *to = fm;															// 06/01/00 AM.
 int ii;
 for (ii = 1; ii < elt->min; ++ii)
 	{
-	if (!(to = Pat::nodeLeft(fm, nlppp->start_)))
+	if (!(to = Pat::nodeLeft(to, nlppp->start_)))	// Was fm: min > 2 reserved 2 (#831).
 		return false;				// Not enough nodes.
 	}
 
@@ -942,7 +949,7 @@ Node<Pn> *to = fm;															// 06/01/00 AM.
 int ii;
 for (ii = 1; ii < elt->min; ++ii)
 	{
-	if (!(to = Pat::nodeRight(fm, nlppp->end_)))
+	if (!(to = Pat::nodeRight(to, nlppp->end_)))	// Was fm: min > 2 reserved 2 (#831).
 		return false;				// Not enough nodes.
 	}
 
@@ -4003,6 +4010,35 @@ bool Arun::match_end(int ord, Nlppp *nlppp)
 {
 if (ord != nlppp->len_)
 	return false;		// Compile time error, really.
+
+// Wildcards pending, as in ... _xWILD [star] _xEND @@: they take the rest of
+// the phrase, as Pat::matchRightspecial gives them in the interpreter (#831).
+// This used to succeed only when no node was left, so the wildcard matched
+// nothing or the rule failed.
+if (nlppp->wildord_)
+	{
+	int count = nlppp->wildtot_;	// Nodes the wildcards hold already (their mins).
+	Node<Pn> *last = (Node<Pn> *) nlppp->wildmark_;	// The last of those, if any.
+	for (Node<Pn> *n = nlppp->node_; n; n = Pat::nodeRight(n, nlppp->end_))
+		{
+		last = n;
+		++count;
+		}
+	if (nlppp->wildmax_ > 0 && count > nlppp->wildmax_)
+		return false;		// More nodes left than the wildcards can hold.
+	nlppp->ord_ = ord;
+	COLL *coll = &(nlppp->coll_[ord]);	// _xEND covers no node.
+	coll->start = coll->end = 0;
+	coll->totnodes = 0;
+	nlppp->wildtot_ = count;
+	if (!Pat::wild_backfill_right(nlppp))
+		return false;
+	if (last)
+		nlppp->last_ = last;
+	nlppp->node_ = 0;
+	return true;
+	}
+
 if (!nlppp->node_)	// FIX.												// 06/08/00 AM.
 	return true;		// If fell of right side of phrase, then met condition.
 
@@ -4306,6 +4342,25 @@ bool Arun::init_analyzer(
 {
 if (!parse)
 	return false;
+
+// This code runs in the compiled analyzer's copy of the engine library, whose
+// words library never got the spelling word list's path, so spellword() and
+// the other spelling builtins found nothing (#830). Hand it over from the
+// engine's runtime. Only the first path given sticks, as in the engine.
+NLP *nlp = parse->getNLP();
+VTRun *vtrun = nlp ? nlp->getVTRun() : 0;
+if (vtrun && vtrun->wordspath_)
+	words_set_path(vtrun->wordspath_);
+
+// Likewise the KB library's error stream, which this copy never opens: a KB
+// warning, such as numval() on a string-valued attribute, wrote through a null
+// pointer and crashed the run (#832). Write to the engine's cgerr.log instead,
+// or, if it has none open, to a stream that drops what it is given.
+// Only this copy's cgerr is touched: the engine opens and deletes its own.
+static std::_t_ofstream dropped;	// Never opened: writes fail quietly.
+std::_t_ofstream **engineErr = vtrun ? (std::_t_ofstream **) vtrun->cgerrp_ : 0;
+if (engineErr && engineErr != &cgerr)
+	cgerr = *engineErr ? *engineErr : &dropped;
 
 // Set up some data structures.
 // Should determine the max elements per rule.
