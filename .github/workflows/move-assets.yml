@@ -336,6 +336,10 @@ jobs:
         # Publish (un-draft) now that the assets below are attached. This also
         # re-publishes a release the draft-guard step hid at the start.
         draft: false
+        # List the PRs merged since the previous release ("What's Changed")
+        # above the body below. Without it a release said only which commit
+        # and builds it came from.
+        generate_release_notes: true
         body: |
           NLP Engine Release ${{ env.TAG_NAME }}
 
