@@ -12433,6 +12433,56 @@ long long Arun::le(float num1, float num2)
 return num1 <= num2;
 }
 
+// `int` operand disambiguators (NLP-ENGINE-492 follow-up). See Arun.h.
+long long Arun::eq(int x, int y) { return eq((long long)x, (long long)y); }
+long long Arun::eq(int x, long long y) { return eq((long long)x, y); }
+long long Arun::eq(long long x, int y) { return eq(x, (long long)y); }
+long long Arun::eq(int x, float y) { return eq((long long)x, y); }
+long long Arun::eq(float x, int y) { return eq(x, (long long)y); }
+long long Arun::eq(int x, RFASem* y) { return eq((long long)x, y); }
+long long Arun::eq(RFASem* x, int y) { return eq(x, (long long)y); }
+
+long long Arun::ne(int x, int y) { return ne((long long)x, (long long)y); }
+long long Arun::ne(int x, long long y) { return ne((long long)x, y); }
+long long Arun::ne(long long x, int y) { return ne(x, (long long)y); }
+long long Arun::ne(int x, float y) { return ne((long long)x, y); }
+long long Arun::ne(float x, int y) { return ne(x, (long long)y); }
+long long Arun::ne(int x, RFASem* y) { return ne((long long)x, y); }
+long long Arun::ne(RFASem* x, int y) { return ne(x, (long long)y); }
+
+long long Arun::gt(int x, int y) { return gt((long long)x, (long long)y); }
+long long Arun::gt(int x, long long y) { return gt((long long)x, y); }
+long long Arun::gt(long long x, int y) { return gt(x, (long long)y); }
+long long Arun::gt(int x, float y) { return gt((long long)x, y); }
+long long Arun::gt(float x, int y) { return gt(x, (long long)y); }
+long long Arun::gt(int x, RFASem* y) { return gt((long long)x, y); }
+long long Arun::gt(RFASem* x, int y) { return gt(x, (long long)y); }
+
+long long Arun::lt(int x, int y) { return lt((long long)x, (long long)y); }
+long long Arun::lt(int x, long long y) { return lt((long long)x, y); }
+long long Arun::lt(long long x, int y) { return lt(x, (long long)y); }
+long long Arun::lt(int x, float y) { return lt((long long)x, y); }
+long long Arun::lt(float x, int y) { return lt(x, (long long)y); }
+long long Arun::lt(int x, RFASem* y) { return lt((long long)x, y); }
+long long Arun::lt(RFASem* x, int y) { return lt(x, (long long)y); }
+
+long long Arun::ge(int x, int y) { return ge((long long)x, (long long)y); }
+long long Arun::ge(int x, long long y) { return ge((long long)x, y); }
+long long Arun::ge(long long x, int y) { return ge(x, (long long)y); }
+long long Arun::ge(int x, float y) { return ge((long long)x, y); }
+long long Arun::ge(float x, int y) { return ge(x, (long long)y); }
+long long Arun::ge(int x, RFASem* y) { return ge((long long)x, y); }
+long long Arun::ge(RFASem* x, int y) { return ge(x, (long long)y); }
+
+long long Arun::le(int x, int y) { return le((long long)x, (long long)y); }
+long long Arun::le(int x, long long y) { return le((long long)x, y); }
+long long Arun::le(long long x, int y) { return le(x, (long long)y); }
+long long Arun::le(int x, float y) { return le((long long)x, y); }
+long long Arun::le(float x, int y) { return le(x, (long long)y); }
+long long Arun::le(int x, RFASem* y) { return le((long long)x, y); }
+long long Arun::le(RFASem* x, int y) { return le(x, (long long)y); }
+
+
 
 /********************************************
 * FN:		AND

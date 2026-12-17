@@ -689,6 +689,24 @@ public:
 	static long long le(long long,float);
 	static long long le(float,float);
 
+	// `int` operand disambiguators (NLP-ENGINE-492 follow-up): codegen emits
+	// Arun::attrtype(...) (returns int) as a comparison operand, e.g.
+	// Arun::eq(Arun::attrtype(...), (long long)1). `int` converts equally well
+	// to long long and to float, so without these exact matches the call is
+	// ambiguous. Each one widens the int to long long and forwards.
+	static long long eq(int,int); static long long eq(int,long long); static long long eq(long long,int); static long long eq(int,float);
+	static long long eq(float,int); static long long eq(int,RFASem*); static long long eq(RFASem*,int);
+	static long long ne(int,int); static long long ne(int,long long); static long long ne(long long,int); static long long ne(int,float);
+	static long long ne(float,int); static long long ne(int,RFASem*); static long long ne(RFASem*,int);
+	static long long gt(int,int); static long long gt(int,long long); static long long gt(long long,int); static long long gt(int,float);
+	static long long gt(float,int); static long long gt(int,RFASem*); static long long gt(RFASem*,int);
+	static long long lt(int,int); static long long lt(int,long long); static long long lt(long long,int); static long long lt(int,float);
+	static long long lt(float,int); static long long lt(int,RFASem*); static long long lt(RFASem*,int);
+	static long long ge(int,int); static long long ge(int,long long); static long long ge(long long,int); static long long ge(int,float);
+	static long long ge(float,int); static long long ge(int,RFASem*); static long long ge(RFASem*,int);
+	static long long le(int,int); static long long le(int,long long); static long long le(long long,int); static long long le(int,float);
+	static long long le(float,int); static long long le(int,RFASem*); static long long le(RFASem*,int);
+
 	static long long vtand(RFASem *, long long);
 	static long long vtand(RFASem*,float);
 	static long long vtand(RFASem *, RFASem *);
