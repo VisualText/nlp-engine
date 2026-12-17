@@ -63,6 +63,9 @@ All rights reserved.
 #include "words/wordarrs.h"
 #include "lite/nlp.h"
 #include "lite/vtrun.h"
+
+// In cs/libconsh/cg_global.cpp: the KB library's error stream (#832).
+extern std::_t_ofstream *cgerr;
 extern int compare_numattrs( const void *arg1, const void *arg2 );
 extern int compare_strattrs( const void *arg1, const void *arg2 );
 
@@ -4348,6 +4351,16 @@ NLP *nlp = parse->getNLP();
 VTRun *vtrun = nlp ? nlp->getVTRun() : 0;
 if (vtrun && vtrun->wordspath_)
 	words_set_path(vtrun->wordspath_);
+
+// Likewise the KB library's error stream, which this copy never opens: a KB
+// warning, such as numval() on a string-valued attribute, wrote through a null
+// pointer and crashed the run (#832). Write to the engine's cgerr.log instead,
+// or, if it has none open, to a stream that drops what it is given.
+// Only this copy's cgerr is touched: the engine opens and deletes its own.
+static std::_t_ofstream dropped;	// Never opened: writes fail quietly.
+std::_t_ofstream **engineErr = vtrun ? (std::_t_ofstream **) vtrun->cgerrp_ : 0;
+if (engineErr && engineErr != &cgerr)
+	cgerr = *engineErr ? *engineErr : &dropped;
 
 // Set up some data structures.
 // Should determine the max elements per rule.

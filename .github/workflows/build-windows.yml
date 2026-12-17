@@ -1888,8 +1888,8 @@ jobs:
           ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
           tr -d '\r' < "$FIX/input/text.txt_log/output.txt" > bridge-interpreted.txt
           n=$(wc -l < bridge-interpreted.txt)
-          if [ "$n" -ne 28 ]; then
-            echo "FAIL(compiled-bridge): interpreted run printed $n lines, wanted 28:"; cat bridge-interpreted.txt; exit 1
+          if [ "$n" -ne 29 ]; then
+            echo "FAIL(compiled-bridge): interpreted run printed $n lines, wanted 29:"; cat bridge-interpreted.txt; exit 1
           fi
           rm -rf "$FIX/input/text.txt_log" "$FIX/output"
           ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
