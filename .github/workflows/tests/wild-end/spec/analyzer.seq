@@ -4,4 +4,6 @@ nlp	star	#
 nlp	plus	# 
 nlp	min2	# 
 nlp	max1	# 
+nlp	tail	# 
+nlp	lead	# 
 nlp	output	# 

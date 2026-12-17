@@ -1,0 +1,14 @@
+###############################################
+# FILE:     lead.nlp
+# SUBJ:     A bare wildcard as the first element never matches, interpreted or compiled (#834). Write _xSTART before it.
+###############################################
+
+@NODES _LINE
+
+@POST
+	pnreplaceval(X(),"lead",1);
+@RULES
+_xNIL <-
+	_xWILD [star]
+	\:
+	@@
