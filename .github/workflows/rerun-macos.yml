@@ -1,0 +1,59 @@
+# Re-run a macOS build that GitHub cancelled because no runner picked it up.
+#
+# The MaxOS workflow runs on macOS-latest (the hosted Apple Silicon pool).
+# When that pool is busy, GitHub cancels the job after ~15 minutes with
+# "The job was not acquired by Runner of type hosted even after multiple
+# attempts". Nothing ran, so it says nothing about the code -- but it blocks
+# PRs and leaves release runs red. This re-runs such jobs, up to MAX_ATTEMPTS
+# attempts in all.
+#
+# Only jobs that never started (no runner, no steps) are re-run. A real build
+# or test failure ran steps, so it is left alone.
+#
+# NOTE: workflow_run only fires for workflow files on the default branch
+# (master), so this takes effect once merged.
+
+name: Re-run macOS on runner shortage
+
+on:
+  workflow_run:
+    workflows: ["MaxOS"]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  rerun:
+    if: >-
+      github.event.workflow_run.conclusion == 'cancelled' ||
+      github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      MAX_ATTEMPTS: 3
+    steps:
+      - name: Re-run jobs that never got a runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
+            echo "Run $RUN_ID is on attempt $ATTEMPT of $MAX_ATTEMPTS; not re-running."
+            exit 0
+          fi
+          # Jobs of this attempt that did not succeed.
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+            --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")]')
+          total=$(echo "$jobs" | jq 'length')
+          # Never started: no runner assigned and no steps ran.
+          starved=$(echo "$jobs" | jq '[.[] | select((.runner_name // "") == "" and ((.steps // []) | length) == 0)] | length')
+          echo "Run $RUN_ID attempt $ATTEMPT: $total unsuccessful job(s), $starved never got a runner."
+          if [ "$total" -eq 0 ] || [ "$starved" -ne "$total" ]; then
+            echo "Some job actually ran and failed (or nothing to do); leaving it for a person."
+            exit 0
+          fi
+          echo "All unsuccessful jobs were starved of a runner; re-running them."
+          gh run rerun "$RUN_ID" --failed -R "$REPO"
