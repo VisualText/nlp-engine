@@ -209,6 +209,11 @@ if (pnodefreelist_)															// 06/18/10 AM.
 	pnodefreelist_ = 0;														// 06/18/10 AM.
 	}
 
+if (wordspath_)
+	{
+	delete [] wordspath_;
+	wordspath_ = 0;
+	}
 }
 
 
@@ -232,6 +237,7 @@ anas_   = 0;	// 01/06/03 AM.
 nlpa_ = nlpb_ = nlpc_ = 0;	// 06/30/03 AM.
 pnodefreelist_ = 0;	// 06/18/10 AM.
 callana_ = 0;
+wordspath_ = 0;
 }
 
 
@@ -254,7 +260,10 @@ if (rfbspecdir && *rfbspecdir)
 	if (!words.has_filename())
 		words = words.parent_path();		// Tolerate a trailing separator.
 	words = words.parent_path().parent_path() / _T("words") / _T("en-words.txt");
-	words_set_path(words.string().c_str());
+	std::string path = words.string();
+	words_set_path(path.c_str());
+	wordspath_ = new _TCHAR[path.size() + 1];	// For compiled analyzers (#830).
+	_tcscpy(wordspath_, path.c_str());
 	}
 stab_ = new Stab();
 

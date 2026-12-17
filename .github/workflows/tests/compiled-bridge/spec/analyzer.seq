@@ -25,3 +25,4 @@ nlp	jsonparse	#
 nlp	percentstr	# 
 nlp	struniquechars	# 
 nlp	loadkbb	# 
+nlp	spellword	# 

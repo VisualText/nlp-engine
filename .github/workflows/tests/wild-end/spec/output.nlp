@@ -1,0 +1,20 @@
+###############################################
+# FILE:     output.nlp
+# SUBJ:     One line per _LINE: which wildcard-before-_xEND rules matched.
+#           Expected (interpreted and compiled alike):
+#           [Name:] star=Name: plus= min2= max1=
+#           [Name: Ana] star=Name: Ana plus=1 min2= max1=1
+#           [Name: Ana Souza] star=Name: Ana Souza plus=1 min2=1 max1=
+###############################################
+
+@CODE
+L("k") = pndown(pnroot());
+while (L("k")) {
+	"output.txt" << "[" << strsubst(pnvar(L("k"),"$text"),"\n","") << "]"
+		<< " star=" << pnvar(L("k"),"star")
+		<< " plus=" << pnvar(L("k"),"plus")
+		<< " min2=" << pnvar(L("k"),"min2")
+		<< " max1=" << pnvar(L("k"),"max1") << "\n";
+	L("k") = pnnext(L("k"));
+}
+@@CODE

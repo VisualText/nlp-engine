@@ -1,0 +1,16 @@
+###############################################
+# FILE:     min2.nlp
+# SUBJ:     A min=2 wildcard before _xEND needs at least two nodes (#831).
+###############################################
+
+@NODES _LINE
+
+@POST
+	pnreplaceval(X(),"min2",1);
+@RULES
+_xNIL <-
+	_xALPHA
+	\:
+	_xWILD [min=2]
+	_xEND
+	@@

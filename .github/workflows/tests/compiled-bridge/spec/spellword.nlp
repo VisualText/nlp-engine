@@ -1,0 +1,10 @@
+###############################################
+# FILE:     spellword.nlp
+# SUBJ:     spellword() in interpreted and compiled analyzers (#830).
+#           A compiled analyzer's copy of the words library never got
+#           the word list's path, so every word was unknown.
+###############################################
+
+@CODE
+"output.txt" << "spellword: " << str(spellword("fox")) << str(spellword("lazy")) << str(spellword("xqzt")) << "\n";
+@@CODE

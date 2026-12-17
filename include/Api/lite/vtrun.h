@@ -166,6 +166,12 @@ public:
 	// engine, and callconcept() in its passes sees the call. Kept last so the
 	// members before it stay where compiled analyzers expect them.
 	const void *callana_;
+
+	// Where the spelling word list is (<data>/words/en-words.txt), as given to
+	// words_set_path() (#830). The words library keeps it in a static, and a
+	// compiled analyzer's copy of that library never gets it, so
+	// Arun::init_analyzer hands it over from here. Kept last, as callana_ is.
+	_TCHAR *wordspath_;
 };
 
 //extern LITE_API VTRun *VTRun_Ptr;	// 09/21/20 AM.	// [DEGLOB]	// 10/15/20 AM.
