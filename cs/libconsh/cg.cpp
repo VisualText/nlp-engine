@@ -269,6 +269,7 @@ if (compiled)																	// 04/27/01 AM.
 		if (!call_kb_setup(hkbdll_,this))								// 08/16/02 AM.
 			{
 			loaded = false;													// 05/07/01 AM.
+			kbLibFailed_ = true;											// #825.
 			std::_t_cerr << _T("[Error in calling kb library.]") << std::endl;		// 05/07/01 AM.
 			*cgerr << _T("[Error in calling kb library.]") << std::endl;	// 05/07/01 AM.
 			goto interp;														// 05/07/01 AM.
@@ -278,6 +279,7 @@ if (compiled)																	// 04/27/01 AM.
 			{
 			*cgerr << _T("[Couldn't bind vars to compiled kb.]") << std::endl;
 			loaded = false;
+			kbLibFailed_ = true;											// #825.
 			unload_dll(hkbdll_);
 			}
 		// Report compiled-KB load time (DLL load + kb_setup + bind).	// 06/18/26 DD.
@@ -291,6 +293,7 @@ if (compiled)																	// 04/27/01 AM.
 		{
 		std::_t_cerr << _T("[Error. Failed to load KB library.]") << std::endl;	// 05/07/01 AM.
 		*cgerr << _T("[Error. Failed to load KB library.]") << std::endl;	// 02/19/02 AM.
+		kbLibFailed_ = true;												// #825.
 		}
 interp:																			// 05/06/01 AM.
 	;		// Empty statement for the label :-)						// 05/06/01 AM.

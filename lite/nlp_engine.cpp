@@ -361,6 +361,19 @@ int NLP_ENGINE::init(
             return -1;
         }
 
+        // -COMPILED with a compiled KB library that exists but won't load is
+        // an error, not a quiet switch to the interpreted KB.           // #825.
+        if (m_compiled && m_cg->kbLibFailed())
+        {
+            std::_t_cerr << _T("[Error: the compiled KB library exists but could not be loaded; see logs/cgerr.log.]") << std::endl;
+            m_vtrun->deleteCG(m_cg);
+            m_cg = 0;
+            m_vtrun->rmAna(m_nlp);
+            m_vtrun->deleteNLP(m_nlp);
+            m_nlp = 0;
+            return -1;
+        }
+
         double kb_tot = (double)(clock() - kb_s_time) / CLOCKS_PER_SEC;
         if (!deferUserKB)                                                // 07/11/26 DD.
             std::_t_cerr << _T("[Loaded knowledge base: ") << kb_tot << _T(" sec]") << std::endl;             // 02/19/19 AM.
@@ -401,8 +414,11 @@ int NLP_ENGINE::init(
         // Report analyzer load time. `compiled` loads bin/run.<ext>; otherwise
         // the analyzer is built/interned from spec/ rules.            // 06/18/26 DD.
         double ana_tot = (double)(clock() - ana_s_time) / CLOCKS_PER_SEC;
+        // Say "compiled" only if bin/run.<ext> really loaded: a -COMPILED run
+        // with no library falls back to the interpreter.            // #825.
+        bool ranCompiled = compiled && m_nlp->getHrundll();
         std::_t_cerr << _T("[Loaded ")
-                     << (compiled ? _T("compiled analyzer: ") : _T("analyzer: "))
+                     << (ranCompiled ? _T("compiled analyzer: ") : _T("analyzer: "))
                      << ana_tot << _T(" sec]") << std::endl;
         }   // end ELSE...
 

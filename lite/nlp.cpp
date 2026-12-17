@@ -982,7 +982,8 @@ if (compiled &&	// Running compiled ana and						// 07/03/00 AM.
 	 !compile)		// not generating code for ana.					// 07/03/00 AM.
 	{
 	resetOut(fout, sout);
-	ok = load_compiled(appdir);								// FIX.	// 09/13/00 AM.
+	bool missing = false;
+	ok = load_compiled(appdir, &missing);					// FIX.	// 09/13/00 AM.
 
 	if (ok)
 		{
@@ -995,6 +996,20 @@ if (compiled &&	// Running compiled ana and						// 07/03/00 AM.
 		resetErr(ferr, serr);
 		resetDbg(sdbg);															// 02/21/02 AM.
 		return ok;																	// 09/13/00 AM.
+		}
+
+	// A library that exists but won't load is an error: running the
+	// interpreter instead made a broken build look like a passing one.	// #825.
+	if (!missing)
+		{
+		std::_t_strstream gerrStr;
+		gerrStr << _T("[Error: the compiled analyzer library exists but could not be loaded; see logs/make_ana.log.]") << std::ends;
+		errOut(&gerrStr,false,0,0);
+		std::_t_cerr << _T("[Error: the compiled analyzer library exists but could not be loaded; see logs/make_ana.log.]")
+						 << std::endl;
+		resetErr(ferr, serr);
+		resetDbg(sdbg);
+		return false;
 		}
 
 	// No compiled analyzer (run.dll) available. Fall through to interpreted
@@ -1260,9 +1275,12 @@ return true;																	// 06/15/99 AM.
 ********************************************/
 
 bool NLP::load_compiled(
-	_TCHAR *appdir
+	_TCHAR *appdir,
+	bool *missing		// UP: true if there is no library file at all (#825).
 	)
 {
+if (missing)
+	*missing = false;
 #ifdef RUNEMBED_
 return true;
 #endif
@@ -1313,6 +1331,13 @@ errOut(&gerrStr,false);
 // NLP-ENGINE-516: hrundll_ is now a member on every platform. Store the
 // handle so the runAnalyzer dispatch below can call into run_analyzer via
 // call_runAnalyzer (GetProcAddress on Windows, dlsym on Linux/macOS).
+// Tell "no library" (a KB-only build, say) from "a library that won't load"
+// (wrong platform, missing glibc): only the first may fall back.	// #825.
+if (missing && !std::ifstream(buf).good())
+	{
+	*missing = true;
+	return false;
+	}
 hrundll_ = load_dll(buf);
 if (!hrundll_)
 	{

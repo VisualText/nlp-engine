@@ -1987,6 +1987,12 @@ jobs:
           if ! diff operands-interpreted.txt <(tr -d '\r' < "$FIX/input/text.txt_log/output.txt"); then
             echo "FAIL(compiled operands): compiled output differs from interpreted"; exit 1
           fi
+          # #825: a library that exists but won't load must fail the run,
+          # not fall back to the interpreter.
+          echo "not a library" > "$FIX/bin/run.dll"
+          if ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"; then
+            echo "FAIL(compiled operands): -COMPILED with a corrupt bin/run.dll exited 0"; exit 1
+          fi
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" operands-interpreted.txt
           echo "[compiled operands] int and bool builtins compile as operands and match the interpreter"
 
