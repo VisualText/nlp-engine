@@ -819,6 +819,7 @@ static const _TCHAR *bridgedFns[] = {
 	_T("isstr"),
 	_T("jsonparse"),
 	_T("jsonwrite"),
+	_T("percentstr"),	// #821: declared in Arun.h, never defined.
 	_T("push"),
 	_T("randomint"),
 	_T("readfile"),
@@ -830,6 +831,7 @@ static const _TCHAR *bridgedFns[] = {
 	_T("striscaps"),
 	_T("strjoin"),
 	_T("strlastindexof"),
+	_T("struniquechars"),	// #821: declared in Arun.h, never defined.
 	0
 	};
 

@@ -7928,6 +7928,30 @@ parse->internStr(buf, /*UP*/ st);
 return st;
 }
 
+// str() of a bool builtin. Same text as the interpreter: "1" or "0".
+_TCHAR *Arun::str(Nlppp *nlppp, bool val)
+{
+return str(nlppp, (long long)(val ? 1 : 0));
+}
+
+// A number is never a concept (see Arun.h). Like a null concept, give 0.
+RFASem *Arun::findconcept(Nlppp *nlppp, long long con, _TCHAR *name)
+{
+return 0;
+}
+
+RFASem *Arun::findconcept(Nlppp *nlppp, long long con, long long num)
+{
+return 0;
+}
+
+RFASem *Arun::findconcept(Nlppp *nlppp, long long con, RFASem *name)
+{
+if (name)
+	delete name;
+return 0;
+}
+
 
 /********************************************
 * FN:		NUM

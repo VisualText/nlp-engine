@@ -882,6 +882,12 @@ public:
 	static RFASem *findconcept(Nlppp*,RFASem*,long long);
 												// FIX.	Lowercased the C	// 06/24/00 AM.
 	static RFASem *findconcept(Nlppp*,RFASem*,RFASem*);			// 05/06/01 AM.
+	// A number is never a concept: codegen emits findconcept(0,"x") with a
+	// (long long)0 first arg, which matched no overload. Like a null concept,
+	// these return 0.
+	static RFASem *findconcept(Nlppp*,long long,_TCHAR*);
+	static RFASem *findconcept(Nlppp*,long long,long long);
+	static RFASem *findconcept(Nlppp*,long long,RFASem*);
 
 	static RFASem *findattr(Nlppp*,RFASem*,_TCHAR*);
 	static RFASem *findattr(Nlppp*,RFASem*,RFASem*);				// 05/06/01 AM.
@@ -1278,6 +1284,9 @@ public:
 	static _TCHAR *str(Nlppp*,_TCHAR*);								// 07/31/00 AM.
 	static _TCHAR *str(Nlppp*,long long);								// 07/31/00 AM.
 	static _TCHAR *str(Nlppp*,float);								// 08/16/01 AM.
+	// str() of a bool builtin, e.g. str(findana(...)) or str(s1 != s2) on
+	// strings: bool converts equally well to long long and to float.
+	static _TCHAR *str(Nlppp*,bool);
 
 	static long long num(Nlppp*,RFASem*);								// 08/01/00 AM.
 	static long long num(Nlppp*,_TCHAR*);								// 07/31/00 AM.
@@ -1375,9 +1384,6 @@ public:
 	static _TCHAR *strtrim(Nlppp*,RFASem*);								// 05/07/01 AM.
 	static _TCHAR *strtrim(Nlppp*,long long);                          // 07/11/03 AM.
 	
-	static _TCHAR *struniquechars(Nlppp*,_TCHAR*);
-	static _TCHAR *struniquechars(Nlppp*,RFASem*);
-	static _TCHAR *struniquechars(Nlppp*,long long);
 
 	static bool strstartswith(Nlppp*,_TCHAR*,_TCHAR*);				// 08/05/21 Dd.
 	static bool strstartswith(Nlppp*,RFASem*,_TCHAR*);				// 08/05/21 Dd.
@@ -1518,10 +1524,6 @@ public:
 	static _TCHAR *rightjustifynum(Nlppp*,long long,RFASem*);				// 05/07/01 AM.
 	static _TCHAR *rightjustifynum(Nlppp*,RFASem*,RFASem*);			// 05/07/01 AM.
 
-	static _TCHAR *percentstr(Nlppp*,long long,long long);						// 01/09/01 AM.
-	static _TCHAR *percentstr(Nlppp*,RFASem*,long long);					// 05/07/01 AM.
-	static _TCHAR *percentstr(Nlppp*,long long,RFASem*);					// 05/07/01 AM.
-	static _TCHAR *percentstr(Nlppp*,RFASem*,RFASem*);				// 05/07/01 AM.
 
 	static long long hitconf(Nlppp*,long long,long long,long long);						// 01/09/01 AM.
 	static long long hitconf(Nlppp*,RFASem*,long long,long long);					// 05/07/01 AM.

@@ -2476,13 +2476,9 @@ if (parse->getText())
 		call_runAnalyzer(hrundll_,parse);
 #endif
 	}
-#ifdef LINUX
-std::ostringstream *cbf = parse->getCbuf();										// 09/28/19 AM.
-#else
-std::_t_ostream *cbf = parse->getCbuf();										// 04/25/05 AM.
-#endif
-if (cbf)																			// 05/13/02 AM.
-	*cbf << std::ends;		// Terminate buffer.								// 05/13/02 AM.
+// No std::ends here: the output buffer is the caller's std::ostringstream, where it is
+// not a terminator but a NUL character in the output text. The interpreted
+// stream path (analyze with an istringstream) never wrote one.
 
 e_time = clock();
 
