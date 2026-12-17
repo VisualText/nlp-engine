@@ -1,0 +1,9 @@
+@NODES _LINE
+
+@POST
+	pnreplaceval(X(),"f",1);
+@RULES
+_xNIL <-
+	_xWILD [one fail=(_xVAR("nationality"))]
+	Heart
+	@@

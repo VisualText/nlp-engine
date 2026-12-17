@@ -1,0 +1,11 @@
+run/
+kb/*
+!kb/user/
+build/
+logs/
+output/
+input/*_log/
+*.dll
+*.exp
+*.lib
+*.pdb

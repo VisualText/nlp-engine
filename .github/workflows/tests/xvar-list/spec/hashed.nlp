@@ -1,0 +1,9 @@
+@NODES _LINE
+
+@POST
+	pnreplaceval(X(),"h",1);
+@RULES
+_xNIL <-
+	_xWILD [one match=(alpha beta gamma delta epsilon zeta eta theta iota kappa _xVAR("nationality") swedish)]
+	Heart
+	@@

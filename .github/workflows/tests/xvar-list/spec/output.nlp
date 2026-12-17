@@ -1,0 +1,9 @@
+@CODE
+L("out") = openfile("output.txt");
+L("k") = pndown(pnroot());
+while (L("k")) {
+	L("out") << "[" << strsubst(pnvar(L("k"),"$text"),"\n","") << "] m=" << pnvar(L("k"),"m") << " f=" << pnvar(L("k"),"f") << " h=" << pnvar(L("k"),"h") << " e=" << pnvar(L("k"),"e") << "\n";
+	L("k") = pnnext(L("k"));
+}
+closefile(L("out"));
+@@CODE

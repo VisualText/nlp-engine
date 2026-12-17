@@ -299,6 +299,8 @@ public:
 		Nlppp *nlppp,
 		bool																		// 07/08/03 AM.
 		);
+	static bool match_elist_special(	// spec tokens + _xVAR("attr") (#837).
+		NODE *node, const ELIST &elist, Nlppp *nlppp, bool attop);
 	static bool find_special_tok(enum specialType,const int*);	// 08/10/02 AM.
 
 	// Special match mode functions.										// 05/25/00 AM.

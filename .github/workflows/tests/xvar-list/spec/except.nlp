@@ -1,0 +1,9 @@
+@NODES _LINE
+
+@POST
+	pnreplaceval(X(),"e",1);
+@RULES
+_xNIL <-
+	_xALPHA [except=(_xVAR("nationality"))]
+	Heart
+	@@
