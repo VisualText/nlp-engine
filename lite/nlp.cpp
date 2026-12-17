@@ -1004,6 +1004,10 @@ if (compiled &&	// Running compiled ana and						// 07/03/00 AM.
 	std::_t_strstream gerrStr;
 	gerrStr << _T("[No compiled analyzer; falling back to interpreted.]") << std::ends;
 	errOut(&gerrStr,false,0,0);
+	// Say so on the console too: a -COMPILED run that quietly interprets
+	// looks like a passing compiled run.
+	std::_t_cerr << _T("[Warning: no compiled analyzer (bin/run.dll) loaded; running interpreted.]")
+					 << std::endl;
 	}
 
 // GET ANALYZER SEQUENCE FROM KB IF PRESENT. ELSE FROM FILE.
@@ -2472,13 +2476,9 @@ if (parse->getText())
 		call_runAnalyzer(hrundll_,parse);
 #endif
 	}
-#ifdef LINUX
-std::ostringstream *cbf = parse->getCbuf();										// 09/28/19 AM.
-#else
-std::_t_ostream *cbf = parse->getCbuf();										// 04/25/05 AM.
-#endif
-if (cbf)																			// 05/13/02 AM.
-	*cbf << std::ends;		// Terminate buffer.								// 05/13/02 AM.
+// No std::ends here: the output buffer is the caller's std::ostringstream, where it is
+// not a terminator but a NUL character in the output text. The interpreted
+// stream path (analyze with an istringstream) never wrote one.
 
 e_time = clock();
 

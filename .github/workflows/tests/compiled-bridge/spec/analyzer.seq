@@ -22,3 +22,5 @@ nlp	deletefile	#
 nlp	randomint	# 
 nlp	jsonwrite	# 
 nlp	jsonparse	# 
+nlp	percentstr	# 
+nlp	struniquechars	# 

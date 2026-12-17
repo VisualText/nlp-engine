@@ -1,0 +1,38 @@
+###############################################
+# FILE:     operands.nlp
+# SUBJ:     Builtins that return int or bool, used as operands in a
+#           compiled analyzer (#820). attrtype() used to return int, and
+#           an int or bool operand converts equally well to long long and
+#           to float, so calls such as Arun::eq(Arun::attrtype(...), 1)
+#           did not compile. Each line must print the same compiled as
+#           interpreted.
+###############################################
+
+@CODE
+L("c") = makeconcept(findroot(), "ops");
+addstrval(L("c"), "s", "text");
+addnumval(L("c"), "n", 7);
+
+# attrtype() as an operand: 0 = string, 1 = int.
+"output.txt" << "eq: " << (attrtype(L("c"), "n") == 1) << "\n";
+"output.txt" << "ne: " << (attrtype(L("c"), "s") != 1) << "\n";
+"output.txt" << "lt: " << (attrtype(L("c"), "s") < 1) << "\n";
+"output.txt" << "ge: " << (attrtype(L("c"), "n") >= 1) << "\n";
+"output.txt" << "plus: " << (attrtype(L("c"), "n") + 1) << "\n";
+"output.txt" << "minus: " << (attrtype(L("c"), "n") - 1) << "\n";
+"output.txt" << "times: " << (attrtype(L("c"), "n") * 3) << "\n";
+"output.txt" << "and: " << (attrtype(L("c"), "n") && 1) << "\n";
+"output.txt" << "or: " << (attrtype(L("c"), "s") || 0) << "\n";
+"output.txt" << "not: " << !attrtype(L("c"), "s") << "\n";
+if (attrtype(L("c"), "n"))
+    "output.txt" << "if: yes\n";
+L("t") = attrtype(L("c"), "n");
+"output.txt" << "assign: " << L("t") << "\n";
+L("name") = "n";
+"output.txt" << "varname: " << (attrtype(L("c"), L("name")) == 1) << "\n";
+attrtype(L("c"), "n");
+
+# A bool builtin compared with a number.
+"output.txt" << "booleq: " << (attrexists(L("c"), "s", "text") == 1) << "\n";
+"output.txt" << "boolne: " << (attrexists(L("c"), "s", "other") != 0) << "\n";
+@@CODE

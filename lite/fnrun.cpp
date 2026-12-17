@@ -464,7 +464,7 @@ return str;
 * NOTE:	Not totally analogous to cg.cpp function.
 ********************************************/
 
-int Arun::attrtype(
+long long Arun::attrtype(
 	Nlppp *nlppp,
 	RFASem *sem,			// Concept.
 	_TCHAR *name			// Attribute name.
@@ -511,7 +511,7 @@ return type;
 // call time and delegate to the existing impl. Mirrors the existing
 // pnrename(Nlppp*,NODE*,RFASem*) / pnrename(Nlppp*,RFASem*,_TCHAR*) etc.
 // overload pattern in this file.
-int Arun::attrtype(
+long long Arun::attrtype(
 	Nlppp *nlppp,
 	RFASem *sem,
 	RFASem *name_sem
@@ -520,7 +520,7 @@ int Arun::attrtype(
 if (!name_sem)
 	return attrtype(nlppp, sem, (_TCHAR*)0);
 _TCHAR *name = name_sem->sem_to_str();
-int result = attrtype(nlppp, sem, name);
+long long result = attrtype(nlppp, sem, name);
 delete name_sem;
 return result;
 }
@@ -7926,6 +7926,30 @@ _stprintf(buf, _T("%f"), fnum);
 Parse *parse = nlppp->getParse();
 parse->internStr(buf, /*UP*/ st);
 return st;
+}
+
+// str() of a bool builtin. Same text as the interpreter: "1" or "0".
+_TCHAR *Arun::str(Nlppp *nlppp, bool val)
+{
+return str(nlppp, (long long)(val ? 1 : 0));
+}
+
+// A number is never a concept (see Arun.h). Like a null concept, give 0.
+RFASem *Arun::findconcept(Nlppp *nlppp, long long con, _TCHAR *name)
+{
+return 0;
+}
+
+RFASem *Arun::findconcept(Nlppp *nlppp, long long con, long long num)
+{
+return 0;
+}
+
+RFASem *Arun::findconcept(Nlppp *nlppp, long long con, RFASem *name)
+{
+if (name)
+	delete name;
+return 0;
 }
 
 
