@@ -3190,6 +3190,14 @@ _TCHAR *str;
 if (!list || !(darg = list->getFirst()))
 	return;
 *fdata << _T("static const _TCHAR *") << buf << _T("[] = {");
+// _xVAR("attr") entries go first, so the compiled matcher finds them
+// with a short prefix scan (Arun::match_elist_special).  (#837)
+for (Delt<Iarg> *dv = darg; dv; dv = dv->Right())
+	{
+	str = dv->getData()->getStr();
+	if (str && !_tcsncmp(str, _T("_xVAR("), 6))
+		*fdata << _T("_T(\"") << c_str(str, buff, MAXSTR) << _T("\"),");
+	}
 for (; darg; darg = darg->Right())
 	{
 	arg = darg->getData();

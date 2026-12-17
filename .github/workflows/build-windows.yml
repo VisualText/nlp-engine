@@ -2079,6 +2079,45 @@ jobs:
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* wild-interpreted.txt wild-want.txt
           echo "[wild-end] a wildcard before _xEND matches the same nodes interpreted and compiled"
 
+      - name: _xVAR in match, fail and except lists, interpreted and compiled
+        shell: bash
+        run: |
+          set -eo pipefail
+          # #837: compiled code dropped _xVAR("attr") from match/fail/except
+          # lists, so _xWILD [one match=(_xVAR("nationality"))] never matched.
+          # "hashed" puts _xVAR in a list long enough to be hashed.
+          FIX=.github/workflows/tests/xvar-list
+          LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+          mkdir -p "$FIX/logs"
+          ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          tr -d '\r' < "$FIX/input/text.txt_log/output.txt" > xvar-interpreted.txt
+          printf '%s\n' \
+            '[American Heart Association] m=1 f= h=1 e=' \
+            '[British Heart Association] m=1 f= h=1 e=' \
+            '[Swedish Heart Association] m= f=1 h=1 e=1' \
+            '[Green Heart Association] m= f=1 h= e=1' > xvar-want.txt
+          if ! diff xvar-want.txt xvar-interpreted.txt; then
+            echo "FAIL(xvar-list): interpreted output differs from expected"; exit 1
+          fi
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$FIX/build" --config Release
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(xvar-list): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
+          if ! diff xvar-want.txt <(tr -d '\r' < "$FIX/input/text.txt_log/output.txt"); then
+            echo "FAIL(xvar-list): compiled output differs from expected"; exit 1
+          fi
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* xvar-interpreted.txt xvar-want.txt
+          echo "[xvar-list] _xVAR list entries match the same nodes interpreted and compiled"
+
       - name: Upload nlpengine-compile-libs.zip
         uses: actions/upload-artifact@v4
         with:

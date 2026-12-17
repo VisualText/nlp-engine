@@ -1405,7 +1405,7 @@ if (strcmp_i(elt->name,nname))
 if (elt->except.reg && find_str_nocase(nname, elt->except.reg))
 	return false;
 bool attop = true;	// 07/08/03 AM.
-if (elt->except.spec && match_special_tok(node,elt->except.spec,nlppp,
+if (match_elist_special(node, elt->except,nlppp,
 						attop))	// 07/08/03 AM.
 	return false;
 
@@ -1437,7 +1437,7 @@ if (strcmp_i(elt->name,dbuf))
 	ok = false;
 else if (elt->except.reg && find_str_nocase(dbuf, elt->except.reg))
 	ok = false;
-else if (elt->except.spec && match_special_tok(node,elt->except.spec,nlppp,
+else if (match_elist_special(node, elt->except,nlppp,
 						attop))
 	ok = false;
 
@@ -1470,7 +1470,7 @@ if (strcmp_i(elt->name,dbuf))
 	ok = false;
 else if (elt->except.reg && find_str_nocase(dbuf, elt->except.reg))
 	ok = false;
-else if (elt->except.spec && match_special_tok(node,elt->except.spec,nlppp,
+else if (match_elist_special(node, elt->except,nlppp,
 						attop))
 	ok = false;
 
@@ -1521,7 +1521,7 @@ while (nd)															// FIX	// 07/05/06 AM.
 	pn = &(((Node<Pn> *)nd)->data);
 	if (elt->except.reg && find_str_nocase(pn->name_, elt->except.reg))
 		return false;
-	if (elt->except.spec && match_special_tok(nd,elt->except.spec,nlppp,
+	if (match_elist_special(nd, elt->except,nlppp,
 					attop))	// 07/08/03 AM.
 		return false;
 	attop = false;	// 07/08/03 AM.
@@ -1601,7 +1601,7 @@ while (nd)															// FIX	// 07/05/06 AM.
 		return false;
 		}
 	Chars::destroy(dbuf);
-	if (elt->except.spec && match_special_tok(nd,elt->except.spec,nlppp,
+	if (match_elist_special(nd, elt->except,nlppp,
 					attop))	// 07/08/03 AM.
 		return false;
 	attop = false;	// 07/08/03 AM.
@@ -1681,7 +1681,7 @@ while (nd)															// FIX	// 07/05/06 AM.
 		return false;
 		}
 	Chars::destroy(dbuf);
-	if (elt->except.spec && match_special_tok(nd,elt->except.spec,nlppp,
+	if (match_elist_special(nd, elt->except,nlppp,
 					attop))	// 07/08/03 AM.
 		return false;
 	attop = false;	// 07/08/03 AM.
@@ -1766,7 +1766,7 @@ else if (elist.reg)
 		return true;
 	}
 bool attop = true;	// 07/08/03 AM.
-if (elist.spec && match_special_tok(node, elist.spec, nlppp,					// 06/09/00 AM.
+if (match_elist_special(node, elist, nlppp,					// 06/09/00 AM.
 				attop))	// 07/08/03 AM.
 	return true;																// 06/09/00 AM.
 
@@ -1878,7 +1878,7 @@ else if (elist.reg)
 Chars::destroy(dbuf);
 
 bool attop = true;	// 07/08/03 AM.
-if (elist.spec && match_special_tok(node, elist.spec, nlppp,					// 06/09/00 AM.
+if (match_elist_special(node, elist, nlppp,					// 06/09/00 AM.
 				attop))	// 07/08/03 AM.
 	return true;																// 06/09/00 AM.
 
@@ -1990,7 +1990,7 @@ else if (elist.reg)
 Chars::destroy(dbuf);
 
 bool attop = true;	// 07/08/03 AM.
-if (elist.spec && match_special_tok(node, elist.spec, nlppp,					// 06/09/00 AM.
+if (match_elist_special(node, elist, nlppp,					// 06/09/00 AM.
 				attop))	// 07/08/03 AM.
 	return true;																// 06/09/00 AM.
 
@@ -2040,8 +2040,7 @@ else if (elt->match.reg)
 		goto matched;
 	}
 
-if (!elt->match.spec
-			|| !match_special_tok(node, elt->match.spec, nlppp,		// 06/14/00 AM.
+if (!match_elist_special(node, elt->match, nlppp,		// 06/14/00 AM.
 								attop)) // 07/08/03 AM.
 	return false;
 
@@ -2058,7 +2057,7 @@ else if (elt->except.reg)
 		return false;
 	}
 
-if (elt->except.spec && match_special_tok(node, elt->except.spec, nlppp,attop))
+if (match_elist_special(node, elt->except, nlppp,attop))
 	return false;
 return true;
 }
@@ -2095,8 +2094,7 @@ else if (elt->match.reg)
 		goto matched;
 	}
 
-if (!elt->match.spec
-			|| !match_special_tok(node, elt->match.spec, nlppp,		// 06/14/00 AM.
+if (!match_elist_special(node, elt->match, nlppp,		// 06/14/00 AM.
 								attop)) // 07/08/03 AM.
 	{
 	Chars::destroy(dbuf);
@@ -2124,7 +2122,7 @@ else if (elt->except.reg)
 
 Chars::destroy(dbuf);
 
-if (elt->except.spec && match_special_tok(node, elt->except.spec, nlppp,attop))
+if (match_elist_special(node, elt->except, nlppp,attop))
 	return false;
 return true;
 }
@@ -2161,8 +2159,7 @@ else if (elt->match.reg)
 		goto matched;
 	}
 
-if (!elt->match.spec
-			|| !match_special_tok(node, elt->match.spec, nlppp,		// 06/14/00 AM.
+if (!match_elist_special(node, elt->match, nlppp,		// 06/14/00 AM.
 								attop)) // 07/08/03 AM.
 	{
 	Chars::destroy(dbuf);
@@ -2190,7 +2187,7 @@ else if (elt->except.reg)
 
 Chars::destroy(dbuf);
 
-if (elt->except.spec && match_special_tok(node, elt->except.spec, nlppp,attop))
+if (match_elist_special(node, elt->except, nlppp,attop))
 	return false;
 return true;
 }
@@ -2221,8 +2218,7 @@ else if (elt->fail.reg)
 		goto failed;
 	}
 
-if (!elt->fail.spec
-			|| !match_special_tok(node, elt->fail.spec, nlppp,		// 06/14/00 AM.
+if (!match_elist_special(node, elt->fail, nlppp,		// 06/14/00 AM.
 											attop))	// 07/08/03 AM.
 	return true;
 
@@ -2239,7 +2235,7 @@ else if (elt->except.reg)
 		return true;
 	}
 
-if (elt->except.spec && match_special_tok(node, elt->except.spec, nlppp,
+if (match_elist_special(node, elt->except, nlppp,
 										attop))	// 07/08/03 AM.
 	return true;
 return false;
@@ -2276,8 +2272,7 @@ else if (elt->fail.reg)
 		goto failed;
 	}
 
-if (!elt->fail.spec
-			|| !match_special_tok(node, elt->fail.spec, nlppp,		// 06/14/00 AM.
+if (!match_elist_special(node, elt->fail, nlppp,		// 06/14/00 AM.
 											attop))	// 07/08/03 AM.
 	{
 	Chars::destroy(dbuf);
@@ -2305,7 +2300,7 @@ else if (elt->except.reg)
 
 Chars::destroy(dbuf);
 
-if (elt->except.spec && match_special_tok(node, elt->except.spec, nlppp,
+if (match_elist_special(node, elt->except, nlppp,
 										attop))	// 07/08/03 AM.
 	return true;
 return false;
@@ -2342,8 +2337,7 @@ else if (elt->fail.reg)
 		goto failed;
 	}
 
-if (!elt->fail.spec
-			|| !match_special_tok(node, elt->fail.spec, nlppp,		// 06/14/00 AM.
+if (!match_elist_special(node, elt->fail, nlppp,		// 06/14/00 AM.
 											attop))	// 07/08/03 AM.
 	{
 	Chars::destroy(dbuf);
@@ -2371,7 +2365,7 @@ else if (elt->except.reg)
 
 Chars::destroy(dbuf);
 
-if (elt->except.spec && match_special_tok(node, elt->except.spec, nlppp,
+if (match_elist_special(node, elt->except, nlppp,
 										attop))	// 07/08/03 AM.
 	return true;
 return false;
@@ -2531,8 +2525,8 @@ while (nd)															// FIX	// 06/07/00 AM.
 			break;
 		}
 
-	if (elt->match.spec &&
-				(success = match_special_tok(nd, elt->match.spec, nlppp,
+	if (
+				(success = match_elist_special(nd, elt->match, nlppp,
 										/*UP*/attop)))		// FIX	// 07/08/03 AM.
 																		// FIX.	// 08/09/02 AM.
 		break;
@@ -2571,7 +2565,7 @@ while (nd)															// FIX	// 07/05/06 AM.
 		if (find_str_nocase(pn->name_, elt->except.reg))
 			return false;
 		}
-	if (elt->except.spec && match_special_tok(nd, elt->except.spec, nlppp,
+	if (match_elist_special(nd, elt->except, nlppp,
 										attop))	// 07/08/03 AM.
 		return false;
 	attop = false;	// 07/08/03 AM.
@@ -2629,8 +2623,8 @@ while (nd)															// FIX	// 06/07/00 AM.
 		}
 	Chars::destroy(dbuf);
 
-	if (elt->match.spec &&
-				(success = match_special_tok(nd, elt->match.spec, nlppp,
+	if (
+				(success = match_elist_special(nd, elt->match, nlppp,
 										/*UP*/attop)))		// FIX	// 07/08/03 AM.
 																		// FIX.	// 08/09/02 AM.
 		break;
@@ -2681,7 +2675,7 @@ while (nd)															// FIX	// 07/05/06 AM.
 			}
 		}
 	Chars::destroy(dbuf);
-	if (elt->except.spec && match_special_tok(nd, elt->except.spec, nlppp,
+	if (match_elist_special(nd, elt->except, nlppp,
 										attop))	// 07/08/03 AM.
 		return false;
 	attop = false;	// 07/08/03 AM.
@@ -2740,8 +2734,8 @@ while (nd)															// FIX	// 06/07/00 AM.
 		}
 	Chars::destroy(dbuf);
 
-	if (elt->match.spec &&
-				(success = match_special_tok(nd, elt->match.spec, nlppp,
+	if (
+				(success = match_elist_special(nd, elt->match, nlppp,
 										/*UP*/attop)))		// FIX	// 07/08/03 AM.
 																		// FIX.	// 08/09/02 AM.
 		break;
@@ -2792,7 +2786,7 @@ while (nd)															// FIX	// 07/05/06 AM.
 			}
 		}
 	Chars::destroy(dbuf);
-	if (elt->except.spec && match_special_tok(nd, elt->except.spec, nlppp,
+	if (match_elist_special(nd, elt->except, nlppp,
 										attop))	// 07/08/03 AM.
 		return false;
 	attop = false;	// 07/08/03 AM.
@@ -2834,8 +2828,7 @@ while (nd)															// FIX	// 06/07/00 AM.
 		if ((success = find_str_nocase(pn->name_, elt->fail.reg)))
 			break;
 		}
-	if (elt->fail.spec &&										// FIX.	// 06/14/00 AM.
-				(success = match_special_tok(nd, elt->fail.spec, nlppp,
+	if ((success = match_elist_special(nd, elt->fail, nlppp,
 									attop)))	// 07/08/03 AM.
 																		// FIX.	// 08/09/02 AM.
 		break;
@@ -2872,7 +2865,7 @@ while (nd)															// FIX	// 07/05/06 AM.
 		if (find_str_nocase(pn->name_, elt->except.reg))
 			return true;
 		}
-	if (elt->except.spec && match_special_tok(nd, elt->except.spec, nlppp,
+	if (match_elist_special(nd, elt->except, nlppp,
 								attop))	// 07/08/03 AM.
 		return true;
 	attop = false;	// 07/08/03 AM.
@@ -2930,8 +2923,7 @@ while (nd)															// FIX	// 06/07/00 AM.
 			}
 		}
 	Chars::destroy(dbuf);
-	if (elt->fail.spec &&										// FIX.	// 06/14/00 AM.
-				(success = match_special_tok(nd, elt->fail.spec, nlppp,
+	if ((success = match_elist_special(nd, elt->fail, nlppp,
 									attop)))	// 07/08/03 AM.
 																		// FIX.	// 08/09/02 AM.
 		break;
@@ -2980,7 +2972,7 @@ while (nd)															// FIX	// 07/05/06 AM.
 			}
 		}
 	Chars::destroy(dbuf);
-	if (elt->except.spec && match_special_tok(nd, elt->except.spec, nlppp,
+	if (match_elist_special(nd, elt->except, nlppp,
 								attop))	// 07/08/03 AM.
 		return true;
 	attop = false;	// 07/08/03 AM.
@@ -3040,8 +3032,7 @@ while (nd)															// FIX	// 06/07/00 AM.
 			}
 		}
 	Chars::destroy(dbuf);
-	if (elt->fail.spec &&										// FIX.	// 06/14/00 AM.
-				(success = match_special_tok(nd, elt->fail.spec, nlppp,
+	if ((success = match_elist_special(nd, elt->fail, nlppp,
 									attop)))	// 07/08/03 AM.
 																		// FIX.	// 08/09/02 AM.
 		break;
@@ -3090,7 +3081,7 @@ while (nd)															// FIX	// 07/05/06 AM.
 			}
 		}
 	Chars::destroy(dbuf);
-	if (elt->except.spec && match_special_tok(nd, elt->except.spec, nlppp,
+	if (match_elist_special(nd, elt->except, nlppp,
 								attop))	// 07/08/03 AM.
 		return true;
 	attop = false;	// 07/08/03 AM.
@@ -3126,6 +3117,28 @@ for (ptr = arr; *ptr; ++ptr)
 return false;
 }
 
+
+/********************************************
+* FN:		MATCH_ELIST_SPECIAL
+* SUBJ:	Match a node against the special entries of a match/fail/except list.
+* NOTE:	Special tokens (_xALPHA, ...) are in elist.spec.  _xVAR("attr")
+*			entries (#837) are emitted at the front of elist.reg by codegen.
+********************************************/
+
+bool Arun::match_elist_special(NODE *node, const ELIST &elist, Nlppp *nlppp,
+	bool attop)
+{
+if (elist.spec && match_special_tok(node, elist.spec, nlppp, attop))
+	return true;
+const _TCHAR **ptr = elist.reg;
+if (!ptr || !node || !*ptr || _tcsncmp(*ptr, _T("_xVAR("), 6))
+	return false;
+Pn *pn = &(((Node<Pn> *)node)->data);
+for (; *ptr && !_tcsncmp(*ptr, _T("_xVAR("), 6); ++ptr)
+	if (Pat::xvarMatch((_TCHAR *) *ptr, pn))
+		return true;
+return false;
+}
 
 /********************************************
 * FN:		MATCH_SPECIAL_TOK
@@ -3656,7 +3669,7 @@ if (elt->except.reg && find_str_nocase(pn->name_, elt->except.reg))
 	return false;
 
 bool attop = true;	// 07/08/03 AM.
-if (elt->except.spec && match_special_tok(node, elt->except.spec, nlppp,
+if (match_elist_special(node, elt->except, nlppp,
 								attop))
 	return false;
 return true;
@@ -3697,7 +3710,7 @@ if (elt->except.reg && find_str_nocase(dbuf, elt->except.reg))
 Chars::destroy(dbuf);
 
 bool attop = true;	// 07/08/03 AM.
-if (elt->except.spec && match_special_tok(node, elt->except.spec, nlppp,
+if (match_elist_special(node, elt->except, nlppp,
 								attop))
 	return false;
 return true;
@@ -3739,7 +3752,7 @@ if (elt->except.reg && find_str_nocase(dbuf, elt->except.reg))
 Chars::destroy(dbuf);
 
 bool attop = true;
-if (elt->except.spec && match_special_tok(node, elt->except.spec, nlppp,
+if (match_elist_special(node, elt->except, nlppp,
 								attop))
 	return false;
 return true;
@@ -3792,7 +3805,7 @@ for (nd = (Node<Pn> *)node; nd; nd = ((Node<Pn> *)nd)->Down())
 	pn = &(((Node<Pn> *)nd)->data);
 	if (elt->except.reg && find_str_nocase(pn->name_, elt->except.reg))
 		return false;
-	if (elt->except.spec && match_special_tok(nd,elt->except.spec,nlppp,
+	if (match_elist_special(nd, elt->except,nlppp,
 							attop))	// 07/08/03 AM.
 		return false;
 	if (pn->getBase())
@@ -3855,7 +3868,7 @@ for (nd = (Node<Pn> *)node; nd; nd = ((Node<Pn> *)nd)->Down())
 		return false;
 		}
 	Chars::destroy(dbuf);
-	if (elt->except.spec && match_special_tok(nd,elt->except.spec,nlppp,
+	if (match_elist_special(nd, elt->except,nlppp,
 							attop))	// 07/08/03 AM.
 		return false;
 	if (pn->getBase())
@@ -3920,7 +3933,7 @@ for (nd = (Node<Pn> *)node; nd; nd = ((Node<Pn> *)nd)->Down())
 		return false;
 		}
 	Chars::destroy(dbuf);
-	if (elt->except.spec && match_special_tok(nd,elt->except.spec,nlppp,
+	if (match_elist_special(nd, elt->except,nlppp,
 							attop))	// 07/08/03 AM.
 		return false;
 	if (pn->getBase())
@@ -3949,7 +3962,7 @@ if (elt->except.reg
 	 && match_tree_list(node,elt->except,true,nlppp))
 	return false;
 bool attop = true;	// 07/08/03 AM.
-if (elt->except.spec && match_special_tok(node, elt->except.spec,nlppp,
+if (match_elist_special(node, elt->except,nlppp,
 							attop))		// 07/08/03 AM.
 	return false;
 return true;
