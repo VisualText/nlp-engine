@@ -509,6 +509,10 @@ Ifunc *Ifunc::htLookup(
 	void *htab
 	)
 {
+// A compiled analyzer never interns its spec, so it has no user-function
+// table: Arun::fnbridge reaches Fn::fnCall with a null one.
+if (!htab || !name)
+	return 0;
 Selt<tSym<Ifunc> > *selt = ((tHtab<Ifunc> *)htab)->hfind(name);
 if (!selt)
 	return 0;

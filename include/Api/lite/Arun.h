@@ -689,11 +689,11 @@ public:
 	static long long le(long long,float);
 	static long long le(float,float);
 
-	// `int` operand disambiguators (NLP-ENGINE-492 follow-up): codegen emits
-	// Arun::attrtype(...) (returns int) as a comparison operand, e.g.
-	// Arun::eq(Arun::attrtype(...), (long long)1). `int` converts equally well
-	// to long long and to float, so without these exact matches the call is
-	// ambiguous. Each one widens the int to long long and forwards.
+	// `int` operand disambiguators (#820): an int or bool operand converts
+	// equally well to long long and to float, so a call such as
+	// Arun::eq(Arun::attrexists(...), (long long)0) is ambiguous without these
+	// exact matches (bool promotes to int). Each one widens the int to long
+	// long and forwards. attrtype() itself now returns long long.
 	static long long eq(int,int); static long long eq(int,long long); static long long eq(long long,int); static long long eq(int,float);
 	static long long eq(float,int); static long long eq(int,RFASem*); static long long eq(RFASem*,int);
 	static long long ne(int,int); static long long ne(int,long long); static long long ne(long long,int); static long long ne(int,float);
@@ -889,8 +889,8 @@ public:
 	static RFASem *findattrs(Nlppp*,RFASem*);
 
 	static _TCHAR *attrname(Nlppp*,RFASem*);
-	static int attrtype(Nlppp*,RFASem*,_TCHAR*);
-	static int attrtype(Nlppp*,RFASem*,RFASem*);
+	static long long attrtype(Nlppp*,RFASem*,_TCHAR*);
+	static long long attrtype(Nlppp*,RFASem*,RFASem*);
 	static RFASem *attrvals(Nlppp*,RFASem*);
 
 	static RFASem *findvals(Nlppp*,RFASem*,_TCHAR*);

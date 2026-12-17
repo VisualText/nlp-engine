@@ -40,12 +40,49 @@ All rights reserved.
 * FN:		FNBRIDGE
 * SUBJ:	Call the interpreter's builtin NAME with already-evaluated ARGS.
 * RET:	The builtin's value (never 0: an error yields 0 as a number).
-* NOTE:	Mirrors Iaction::eval: the arguments become IASEM args of a
-*			temporary action, Fn::fnCall runs the builtin, and the argument
-*			list is freed with Iarg::delete_top, as Iaction::eval frees its
-*			evaluated arguments. The bridge owns ARGS, as an Arun:: builtin
-*			owns the RFASem* args the generated code hands it.
+* NOTE:	Mirrors Iaction::eval: each argument becomes an arg of a
+*			temporary action, converted as Iaction::eval converts an
+*			evaluated argument (see bridgeArg), Fn::fnCall runs the builtin,
+*			and the argument list is freed with Iarg::delete_top, as
+*			Iaction::eval frees its evaluated arguments. The bridge owns
+*			ARGS, as an Arun:: builtin owns the RFASem* args the generated
+*			code hands it.
 ********************************************/
+
+// Builtins read numbers and strings with Arg::num1, Arg::str1 and the
+// like, which accept IANUM/IASTR/IAFLOAT args only. Iaction::eval turns an
+// evaluated string, number or float into one of those; do the same here,
+// or a compiled analyzer passing abs(-5) gets "Arg must be integer".
+// Concepts, nodes, arrays and streams stay IASEM, as in Iaction::eval.
+static Iarg *bridgeArg(RFASem *sem)
+{
+if (!sem)
+	return new Iarg((long long)0);
+Iarg *iarg = new Iarg(sem);
+switch (sem->getType())
+	{
+	case RSSTR:
+	case RSNUM:
+	case RSNAME:
+		iarg->setType(IASTR);
+		iarg->setStr(sem->getName());
+		delete sem;
+		break;
+	case RSLONG:
+		iarg->setType(IANUM);
+		iarg->setNum(sem->getLong());
+		delete sem;
+		break;
+	case RSFLOAT:
+		iarg->setType(IAFLOAT);
+		iarg->setFloat(sem->getFloat());
+		delete sem;
+		break;
+	default:
+		break;
+	}
+return iarg;
+}
 
 RFASem *Arun::fnbridge(
 	Nlppp *nlppp,
@@ -55,7 +92,7 @@ RFASem *Arun::fnbridge(
 {
 Dlist<Iarg> *iargs = new Dlist<Iarg>();
 for (RFASem *sem : args)
-	iargs->rpush(new Iarg(sem ? sem : new RFASem(0LL)));
+	iargs->rpush(bridgeArg(sem));
 
 Iaction action(name, iargs, 0);
 bool badname = false;

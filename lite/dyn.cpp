@@ -63,8 +63,10 @@ HINSTANCE load_dll(_TCHAR *path)
 //    else *gerr << "Error in Load Library" << std::endl;			// 08/20/00 AM.
 	else
 		{
+		DWORD err = GetLastError();
 		std::_t_strstream gerrStr;
-		gerrStr << _T("[Couldn't load library:") << path << _T("]")		// 08/20/00 AM.
+		gerrStr << _T("[Couldn't load library:") << path			// 08/20/00 AM.
+					<< _T(" (Windows error ") << err << _T(")]")
 					<< std::ends;
 		errOut(&gerrStr,false);
 		}

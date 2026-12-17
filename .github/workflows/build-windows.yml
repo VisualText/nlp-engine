@@ -1895,8 +1895,16 @@ jobs:
           ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
           cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
           cmake --build "$FIX/build" --config Release
+          # The engine loads a compiled analyzer from bin/run.dll and quietly
+          # falls back to the interpreter when it can't, so stage the DLL there
+          # and make sure the run really was compiled.
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
           rm -rf "$FIX/input/text.txt_log" "$FIX/output"
           ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(compiled-bridge): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
           if ! diff bridge-interpreted.txt <(tr -d '\r' < "$FIX/input/text.txt_log/output.txt"); then
             echo "FAIL(compiled-bridge): compiled output differs from interpreted"; exit 1
           fi
@@ -1922,16 +1930,65 @@ jobs:
           grep -q "Arun::zones" "$FIX/run/analyzer.cpp"
           cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
           cmake --build "$FIX/build" --config Release
+          # The engine loads a compiled analyzer from bin/run.dll and quietly
+          # falls back to the interpreter when it can't, so stage the DLL there
+          # and make sure the run really was compiled.
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
           rm -rf "$FIX/input/text.txt_log" "$FIX/output"
           ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ -DEV "$FIX/input/text.txt" | tr -d '\r' | grep -E '^(zone|summary)' > zone-compiled.txt
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(compiled zone mode): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
           if ! diff zone-interpreted.txt zone-compiled.txt; then
             echo "FAIL(compiled zone mode): compiled output differs from interpreted"; exit 1
           fi
           if ! diff zone-trees.txt <(cd "$FIX/input/text.txt_log" && ls *.tree); then
             echo "FAIL(compiled zone mode): compiled -DEV trees differ from interpreted"; exit 1
           fi
-          rm -f "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" zone-interpreted.txt zone-compiled.txt zone-trees.txt
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" zone-interpreted.txt zone-compiled.txt zone-trees.txt
           echo "[compiled zone mode] a compiled analyzer runs the zone passes once per zone"
+
+      - name: Compiled analyzer uses int and bool builtins as operands
+        shell: bash
+        run: |
+          set -eo pipefail
+          # #820: attrtype() returned int, and an int or bool operand converts
+          # equally well to long long and to float, so generated calls such as
+          # Arun::eq(Arun::attrtype(...), (long long)1) were ambiguous and the
+          # KB template's JsonAttributes failed to compile. Build a fixture that
+          # uses attrtype() and attrexists() in every operator position, run it
+          # compiled, and compare with the interpreted run.
+          FIX=.github/workflows/tests/compiled-operands
+          LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+          mkdir -p "$FIX/logs"
+          ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          tr -d '\r' < "$FIX/input/text.txt_log/output.txt" > operands-interpreted.txt
+          n=$(wc -l < operands-interpreted.txt)
+          if [ "$n" -ne 15 ]; then
+            echo "FAIL(compiled operands): interpreted run printed $n lines, wanted 15:"; cat operands-interpreted.txt; exit 1
+          fi
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$FIX/build" --config Release
+          # The engine loads a compiled analyzer from bin/run.dll and quietly
+          # falls back to the interpreter when it can't, so stage the DLL there
+          # and make sure the run really was compiled.
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(compiled operands): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
+          if ! diff operands-interpreted.txt <(tr -d '\r' < "$FIX/input/text.txt_log/output.txt"); then
+            echo "FAIL(compiled operands): compiled output differs from interpreted"; exit 1
+          fi
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" operands-interpreted.txt
+          echo "[compiled operands] int and bool builtins compile as operands and match the interpreter"
 
       - name: Upload nlpengine-compile-libs.zip
         uses: actions/upload-artifact@v4

@@ -1004,6 +1004,10 @@ if (compiled &&	// Running compiled ana and						// 07/03/00 AM.
 	std::_t_strstream gerrStr;
 	gerrStr << _T("[No compiled analyzer; falling back to interpreted.]") << std::ends;
 	errOut(&gerrStr,false,0,0);
+	// Say so on the console too: a -COMPILED run that quietly interprets
+	// looks like a passing compiled run.
+	std::_t_cerr << _T("[Warning: no compiled analyzer (bin/run.dll) loaded; running interpreted.]")
+					 << std::endl;
 	}
 
 // GET ANALYZER SEQUENCE FROM KB IF PRESENT. ELSE FROM FILE.
