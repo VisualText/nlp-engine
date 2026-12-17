@@ -2,9 +2,9 @@
 # FILE:     output.nlp
 # SUBJ:     One line per _LINE: which wildcard-before-_xEND rules matched.
 #           Expected (interpreted and compiled alike):
-#           [Name:] star=Name: plus= min2= max1=
-#           [Name: Ana] star=Name: Ana plus=1 min2= max1=1
-#           [Name: Ana Souza] star=Name: Ana Souza plus=1 min2=1 max1=
+#           [Name:] star=Name: plus= min2= max1= tail= lead=
+#           [Name: Ana] star=Name: Ana plus=1 min2= max1=1 tail= lead=
+#           [Name: Ana Souza] star=Name: Ana Souza plus=1 min2=1 max1= tail= lead=
 ###############################################
 
 @CODE
@@ -14,7 +14,9 @@ while (L("k")) {
 		<< " star=" << pnvar(L("k"),"star")
 		<< " plus=" << pnvar(L("k"),"plus")
 		<< " min2=" << pnvar(L("k"),"min2")
-		<< " max1=" << pnvar(L("k"),"max1") << "\n";
+		<< " max1=" << pnvar(L("k"),"max1")
+		<< " tail=" << pnvar(L("k"),"tail")
+		<< " lead=" << pnvar(L("k"),"lead") << "\n";
 	L("k") = pnnext(L("k"));
 }
 @@CODE

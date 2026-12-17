@@ -2045,6 +2045,9 @@ jobs:
           # failed on every line with a value. Interpreted, the min of such a
           # wildcard was off by one ([plus] failed on one node) and not checked
           # at all on an empty end of phrase ([plus] matched nothing).
+          # #834: a bare wildcard as the first or last element (tail, lead)
+          # never matches in either engine; compiled code used to match it
+          # with the wildcard covering no nodes.
           FIX=.github/workflows/tests/wild-end
           LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
           rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
@@ -2052,9 +2055,9 @@ jobs:
           ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
           tr -d '\r' < "$FIX/input/text.txt_log/output.txt" > wild-interpreted.txt
           printf '%s\n' \
-            '[Name:] star=Name: plus= min2= max1=' \
-            '[Name: Ana] star=Name: Ana plus=1 min2= max1=1' \
-            '[Name: Ana Souza] star=Name: Ana Souza plus=1 min2=1 max1=' > wild-want.txt
+            '[Name:] star=Name: plus= min2= max1= tail= lead=' \
+            '[Name: Ana] star=Name: Ana plus=1 min2= max1=1 tail= lead=' \
+            '[Name: Ana Souza] star=Name: Ana Souza plus=1 min2=1 max1= tail= lead=' > wild-want.txt
           if ! diff wild-want.txt wild-interpreted.txt; then
             echo "FAIL(wild-end): interpreted output differs from expected"; exit 1
           fi

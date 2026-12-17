@@ -1,0 +1,15 @@
+###############################################
+# FILE:     tail.nlp
+# SUBJ:     A bare wildcard as the last element never matches, interpreted or compiled (#834). Write _xEND after it.
+###############################################
+
+@NODES _LINE
+
+@POST
+	pnreplaceval(X(),"tail",1);
+@RULES
+_xNIL <-
+	_xALPHA
+	\:
+	_xWILD [star]
+	@@

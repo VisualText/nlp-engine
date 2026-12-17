@@ -790,6 +790,24 @@ return true;
 * NOTE:	05/30/00 AM. Copying from match_right_wild.
 ********************************************/
 
+// A bare wildcard (no match or fail list, no @PRE) as the first or last
+// element of a rule. The interpreter has never matched such a rule
+// (Pat::warnWild); compiled code used to match it but give the wildcard no
+// nodes. Both now refuse it, with the interpreter's message, once (#834).
+// Anchor the wildcard instead: _xSTART _xWILD ... or ... _xWILD _xEND.
+static bool wild_at_edge(Nlppp *nlppp)
+{
+static bool warned = false;
+if (!warned)
+	{
+	warned = true;
+	std::_t_strstream gerrStr;
+	gerrStr << _T("[Unimplemented: wildcard trigger, start, or end.]") << std::ends;
+	errOut(&gerrStr,false);
+	}
+return false;
+}
+
 bool Arun::match_left_wild(
 	int ord,						// 05/18/00 AM.
 	Nlppp *nlppp
@@ -798,6 +816,9 @@ bool Arun::match_left_wild(
 COLL *coll;
 nlppp->ord_ = ord;
 const ELT *elt = &(nlppp->elts_[ord]);
+
+if (ord == 1 || ord == nlppp->len_)	// First or last element of the rule (#834).
+	return wild_at_edge(nlppp);
 
 if (!elt->min)									// Wildcard has no min constraint.
 	{
@@ -898,6 +919,9 @@ bool Arun::match_right_wild(
 COLL *coll;
 nlppp->ord_ = ord;
 const ELT *elt = &(nlppp->elts_[ord]);
+
+if (ord == 1 || ord == nlppp->len_)	// First or last element of the rule (#834).
+	return wild_at_edge(nlppp);
 
 if (!elt->min)									// Wildcard has no min constraint.
 	{
