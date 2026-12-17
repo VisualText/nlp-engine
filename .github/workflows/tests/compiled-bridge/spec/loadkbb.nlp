@@ -1,0 +1,15 @@
+###############################################
+# FILE:     loadkbb.nlp
+# SUBJ:     loadkbb() and loaddict() in interpreted and compiled
+#           analyzers. A compiled analyzer calls them through
+#           Arun::fnbridge (#828: they had no Arun:: function, so an
+#           analyzer that used them failed to compile).
+###############################################
+
+@CODE
+L("k") = loadkbb("bridge.kbb");
+L("d") = loaddict("bridge.dict");
+L("item") = findconcept(findconcept(findroot(),"bridgekbb"),"item");
+"output.txt" << "loadkbb: " << str(L("k")) << " " << strval(L("item"),"color") << "\n";
+"output.txt" << "loaddict: " << str(L("d")) << " " << strval(dictfindword("zzbridgeword"),"pos") << "\n";
+@@CODE

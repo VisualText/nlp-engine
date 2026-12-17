@@ -67,6 +67,9 @@ All rights reserved.
 
 #include "lite/vtrun.h"
 
+// In callana.cpp: this copy of the library's callanalyzer() entry points.
+const void *callanaEngine();
+
 // Keep track of the first instance of this class.
 //VTRun *VTRun_Ptr = 0;	// [DEGLOB]	// 10/15/20 AM.
 
@@ -92,6 +95,7 @@ VTRun::VTRun(
 	)
 {
 zero();
+callana_ = callanaEngine();	// This copy's callanalyzer(), the engine's (#827).
 //if (!VTRun_Ptr)	// Creating first instance.	// [DEGLOB]	// 10/15/20 AM.
 	{
 	init(logfile,rfbspecdir,silent);
@@ -227,6 +231,7 @@ logfile_ = 0;
 anas_   = 0;	// 01/06/03 AM.
 nlpa_ = nlpb_ = nlpc_ = 0;	// 06/30/03 AM.
 pnodefreelist_ = 0;	// 06/18/10 AM.
+callana_ = 0;
 }
 
 

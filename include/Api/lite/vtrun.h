@@ -158,6 +158,14 @@ private:
 	static int count_;						// Count objects currently allocated.
 #endif
 
+public:
+	// The engine's callanalyzer() and callconcept() (callana.cpp), set when the
+	// engine makes this runtime (#827). A compiled analyzer links its own copy
+	// of the engine library, with its own copy of callana.cpp's state, so its
+	// calls are routed here: a callee is then loaded, run and freed by the
+	// engine, and callconcept() in its passes sees the call. Kept last so the
+	// members before it stay where compiled analyzers expect them.
+	const void *callana_;
 };
 
 //extern LITE_API VTRun *VTRun_Ptr;	// 09/21/20 AM.	// [DEGLOB]	// 10/15/20 AM.

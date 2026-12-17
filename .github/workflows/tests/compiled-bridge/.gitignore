@@ -1,5 +1,6 @@
 run/
-kb/
+kb/*
+!kb/user/
 build/
 logs/
 output/

@@ -442,6 +442,46 @@ CONCEPT *root = cg->findRoot();
 return root ? cg->getConcept(root, STANDALONE_CONCEPT) : 0;
 }
 
+// WHICH COPY RUNS A CALL (#827). A compiled analyzer is a library that links
+// its own copy of the engine library, this file included, so a compiled caller
+// used to run callanalyzer() in that copy. The call went on that copy's calls
+// list, where callconcept() in the called analyzer's passes -- run by the
+// engine -- never saw it, so their results went to the stand-alone concept
+// instead of the one passed in. And the called analyzer was built by that copy
+// too, so its objects pointed at code in the compiled library, which is
+// unloaded before the engine frees them on exit: a crash. Each runtime holds
+// the engine's own entry points (VTRun::callana_, set when the engine makes it),
+// and every call goes through them, from whichever copy it starts in.
+struct CallanaFns
+	{
+	bool (*call)(Parse *, Node<Pn> *, CONCEPT *, _TCHAR *);
+	CONCEPT *(*concept)(Parse *);
+	};
+
+static const CallanaFns thisCopy = { callAnalyzer, callConcept };
+
+const void *callanaEngine()
+{
+return &thisCopy;
+}
+
+static const CallanaFns &engine(Parse *parse)
+{
+NLP *nlp = parse ? parse->getNLP() : 0;
+VTRun *vtrun = nlp ? nlp->getVTRun() : 0;
+return (vtrun && vtrun->callana_) ? *(const CallanaFns *) vtrun->callana_ : thisCopy;
+}
+
+static bool runCall(Parse *parse, Node<Pn> *node, CONCEPT *con, _TCHAR *given)
+{
+return engine(parse).call(parse, node, con, given);
+}
+
+static CONCEPT *getCallConcept(Parse *parse)
+{
+return engine(parse).concept(parse);
+}
+
 
 /********************************************
 * FN:		FNCALLANALYZER
@@ -483,7 +523,7 @@ Node<Pn> *node = (node_sem && node_sem->getType() == RSNODE)
 CONCEPT *con = (con_sem && con_sem->getType() == RS_KBCONCEPT)
 	? con_sem->getKBconcept() : 0;
 
-sem = new RFASem(callAnalyzer(parse, node, con, name) ? 1LL : 0LL);
+sem = new RFASem(runCall(parse, node, con, name) ? 1LL : 0LL);
 return true;
 }
 
@@ -512,7 +552,7 @@ Parse *parse = nlppp->parse_;
 if (!Arg::done((DELTS*)args,_T("callconcept"),parse))
 	return false;
 
-CONCEPT *con = callConcept(parse);
+CONCEPT *con = getCallConcept(parse);
 if (con)
 	sem = new RFASem(con, RS_KBCONCEPT, parse->getAna()->getCG());
 return true;
@@ -539,7 +579,7 @@ if (con_sem)
 		con = con_sem->getKBconcept();
 	delete con_sem;
 	}
-return callAnalyzer(nlppp->parse_, (Node<Pn> *) node, con, name) ? 1 : 0;
+return runCall(nlppp->parse_, (Node<Pn> *) node, con, name) ? 1 : 0;
 }
 
 // VARIANT.
@@ -597,6 +637,6 @@ RFASem *Arun::callconcept(
 	)
 {
 Parse *parse = nlppp->parse_;
-CONCEPT *con = callConcept(parse);
+CONCEPT *con = getCallConcept(parse);
 return con ? new RFASem(con, RS_KBCONCEPT, parse->getAna()->getCG()) : 0;
 }
