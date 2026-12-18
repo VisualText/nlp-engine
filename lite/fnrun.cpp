@@ -8773,6 +8773,36 @@ delete name_sem;
 return result;
 }
 
+// VARIANT. Node from N() or a variable (#852).
+bool Arun::pnremoveval(
+	Nlppp *nlppp,
+	RFASem *pnode_sem,
+	_TCHAR *name
+	)
+{
+if (!pnode_sem)
+	return false;
+NODE *pnode = pnode_sem->sem_to_node();
+delete pnode_sem;
+return pnremoveval(nlppp,pnode,name);
+}
+
+// VARIANT
+bool Arun::pnremoveval(
+	Nlppp *nlppp,
+	RFASem *pnode_sem,
+	RFASem *name_sem
+	)
+{
+NODE *pnode = 0;
+if (pnode_sem)
+	{
+	pnode = pnode_sem->sem_to_node();
+	delete pnode_sem;
+	}
+return pnremoveval(nlppp,pnode,name_sem);	// Frees name_sem.
+}
+
 
 /********************************************
 * FN:		PNRENAME
@@ -13726,6 +13756,34 @@ Node<Pn> *node = (Node<Pn> *)pnode;
 Pn *pn = node->getData();
 pn->setFired(fired);
 return fired;
+}
+
+// VARIANTS. Node and flag from N() or a variable (#852).
+bool Arun::pnsetfired(Nlppp *nlppp, NODE *pnode, long long fired)
+{
+return pnsetfired(nlppp,pnode,fired == 1);	// Only 0 and 1 are valid.
+}
+
+bool Arun::pnsetfired(Nlppp *nlppp, NODE *pnode, RFASem *fired_sem)
+{
+bool ok = false;
+long long fired = fired_sem ? fired_sem->sem_to_long(ok) : 0;
+delete fired_sem;
+return pnsetfired(nlppp,pnode,ok ? fired : 0LL);
+}
+
+bool Arun::pnsetfired(Nlppp *nlppp, RFASem *pnode_sem, long long fired)
+{
+NODE *pnode = pnode_sem ? pnode_sem->sem_to_node() : 0;
+delete pnode_sem;
+return pnsetfired(nlppp,pnode,fired);
+}
+
+bool Arun::pnsetfired(Nlppp *nlppp, RFASem *pnode_sem, RFASem *fired_sem)
+{
+NODE *pnode = pnode_sem ? pnode_sem->sem_to_node() : 0;
+delete pnode_sem;
+return pnsetfired(nlppp,pnode,fired_sem);
 }
 
 

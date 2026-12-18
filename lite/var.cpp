@@ -1736,11 +1736,8 @@ if (dlist)
 		pr = delt->getData();
 		if (!_tcscmp(name, pr->getKey()))
 			{
-			Delt<Ipair> *left = delt->Left();
-			Delt<Ipair> *right = delt->Right();
-			left->setRight(delt->Right());
-			right->setLeft(delt->Left());
-			delete delt;
+			// Also fixes up the list's ends and position cache (#852).
+			delete dlist->exciseElt(delt);
 			return true;	
 			}
 		}

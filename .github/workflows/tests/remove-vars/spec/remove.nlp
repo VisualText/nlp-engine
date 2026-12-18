@@ -1,0 +1,57 @@
+###############################################
+# FILE:     remove.nlp
+# SUBJ:     pnremoveval() at every position of a node's variables (#852).
+# NOTE:     Removing the first, last or only variable crashed. Compiled, a
+#           node from N() or a variable was read as the wrong type.
+#           Interpreted and compiled output must match.
+###############################################
+
+@DECL
+fill(L("n")) {
+pnremoveval(L("n"),"new"); pnremoveval(L("n"),"a"); pnremoveval(L("n"),"b"); pnremoveval(L("n"),"c");
+pnmakevar(L("n"),"a",1); pnmakevar(L("n"),"b",2); pnmakevar(L("n"),"c",3);
+}
+show(L("w"),L("n")) {
+"out.txt" << L("w") << ": a=" << pnvar(L("n"),"a") << " b=" << pnvar(L("n"),"b")
+          << " c=" << pnvar(L("n"),"c") << " new=" << pnvar(L("n"),"new")
+          << " only=" << pnvar(L("n"),"only") << "\n";
+}
+@@DECL
+
+@NODES _ROOT
+
+@POST
+fill(N(1)); pnremoveval(N(1),"a"); show("N a",N(1));
+pnmakevar(N(1),"new",4); show("N a then new",N(1));
+fill(N(1)); pnremoveval(N(1),"b"); show("N b",N(1));
+pnmakevar(N(1),"new",4); show("N b then new",N(1));
+fill(N(1)); pnremoveval(N(1),"c"); show("N c",N(1));
+pnmakevar(N(1),"new",4); show("N c then new",N(1));
+fill(N(1)); pnremoveval(N(1),"z"); show("N z",N(1));
+pnmakevar(N(1),"new",4); show("N z then new",N(1));
+fill(N(1)); pnremoveval(N(1),"a"); pnremoveval(N(1),"b"); pnremoveval(N(1),"c"); pnremoveval(N(1),"new"); show("N all",N(1));
+pnremoveval(N(1),"a"); show("N from empty",N(1));
+pnmakevar(N(1),"only",1); pnremoveval(N(1),"only"); show("N only",N(1));
+pnmakevar(N(1),"a",7); show("N refilled",N(1));
+L("n") = N(2);
+fill(L("n")); pnremoveval(L("n"),"a"); show("L a",L("n"));
+pnmakevar(L("n"),"new",4); show("L a then new",L("n"));
+fill(L("n")); pnremoveval(L("n"),"b"); show("L b",L("n"));
+pnmakevar(L("n"),"new",4); show("L b then new",L("n"));
+fill(L("n")); pnremoveval(L("n"),"c"); show("L c",L("n"));
+pnmakevar(L("n"),"new",4); show("L c then new",L("n"));
+fill(L("n")); pnremoveval(L("n"),"z"); show("L z",L("n"));
+pnmakevar(L("n"),"new",4); show("L z then new",L("n"));
+fill(L("n")); pnremoveval(L("n"),"a"); pnremoveval(L("n"),"b"); pnremoveval(L("n"),"c"); pnremoveval(L("n"),"new"); show("L all",L("n"));
+pnremoveval(L("n"),"a"); show("L from empty",L("n"));
+pnmakevar(L("n"),"only",1); pnremoveval(L("n"),"only"); show("L only",L("n"));
+pnmakevar(L("n"),"a",7); show("L refilled",L("n"));
+# The name in a variable too.
+L("name") = "a";
+fill(L("n")); pnremoveval(L("n"),L("name")); show("named",L("n"));
+pnremoveval(N(2),L("name")); show("named again",N(2));
+pnsetfired(N(1),1); L("one") = 1; pnsetfired(L("n"),L("one"));
+"out.txt" << "fired\n";
+
+@RULES
+_xNIL <- alpha beta @@
