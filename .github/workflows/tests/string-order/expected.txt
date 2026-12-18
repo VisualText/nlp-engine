@@ -1,0 +1,19 @@
+less 1010
+greater 0101
+same 0011
+prefix 1010
+case 1010
+digits 1010
+empty first 1010
+empty second 0101
+both empty 0011
+numbers 0101
+var literal 1010
+literal var 0101
+literals 1010
+function literal 1010
+functions 1010
+in range
+loops 3
+node text
+node text

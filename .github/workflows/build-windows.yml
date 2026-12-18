@@ -2116,6 +2116,37 @@ jobs:
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* ev-want.txt
           echo "[empty-vars] a variable holding \"\" prints nothing, interpreted and compiled"
 
+      - name: "Strings with < > <= >=, interpreted and compiled (#851)"
+        shell: bash
+        run: |
+          set -eo pipefail
+          # Compiled, ordering a string literal or string function did not build,
+          # and two string variables were a run-time error.
+          FIX=.github/workflows/tests/string-order
+          LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+          mkdir -p "$FIX/logs"
+          ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+            echo "FAIL(string-order): interpreted output differs from expected"; exit 1
+          fi
+          cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$FIX/build" --config Release
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(string-order): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
+          if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+            echo "FAIL(string-order): compiled output differs from expected"; exit 1
+          fi
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.*
+          echo "[string-order] strings compare alphabetically, interpreted and compiled"
+
       - name: Wildcard before _xEND, interpreted and compiled
         shell: bash
         run: |

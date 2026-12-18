@@ -721,6 +721,21 @@ public:
 	static long long le(int,int); static long long le(int,long long); static long long le(long long,int); static long long le(int,float);
 	static long long le(float,int); static long long le(int,RFASem*); static long long le(RFASem*,int);
 
+	// Ordering with a plain string operand: a literal, or a builtin that
+	// returns one. Two strings compare by strcmp, as interpreted.
+	static long long gt(RFASem*,_TCHAR*); static long long gt(_TCHAR*,RFASem*); static long long gt(_TCHAR*,_TCHAR*);
+	static long long gt(_TCHAR*,long long); static long long gt(long long,_TCHAR*); static long long gt(_TCHAR*,int);
+	static long long gt(int,_TCHAR*); static long long gt(_TCHAR*,float); static long long gt(float,_TCHAR*);
+	static long long lt(RFASem*,_TCHAR*); static long long lt(_TCHAR*,RFASem*); static long long lt(_TCHAR*,_TCHAR*);
+	static long long lt(_TCHAR*,long long); static long long lt(long long,_TCHAR*); static long long lt(_TCHAR*,int);
+	static long long lt(int,_TCHAR*); static long long lt(_TCHAR*,float); static long long lt(float,_TCHAR*);
+	static long long ge(RFASem*,_TCHAR*); static long long ge(_TCHAR*,RFASem*); static long long ge(_TCHAR*,_TCHAR*);
+	static long long ge(_TCHAR*,long long); static long long ge(long long,_TCHAR*); static long long ge(_TCHAR*,int);
+	static long long ge(int,_TCHAR*); static long long ge(_TCHAR*,float); static long long ge(float,_TCHAR*);
+	static long long le(RFASem*,_TCHAR*); static long long le(_TCHAR*,RFASem*); static long long le(_TCHAR*,_TCHAR*);
+	static long long le(_TCHAR*,long long); static long long le(long long,_TCHAR*); static long long le(_TCHAR*,int);
+	static long long le(int,_TCHAR*); static long long le(_TCHAR*,float); static long long le(float,_TCHAR*);
+
 	static long long vtand(RFASem *, long long);
 	static long long vtand(RFASem*,float);
 	static long long vtand(RFASem *, RFASem *);
