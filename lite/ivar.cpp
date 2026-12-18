@@ -2400,6 +2400,8 @@ switch (iarg->getType())
 			}
 		break;
 	case IASTR:
+		if (!iarg->getStr() || !*iarg->getStr())	// No number to compare; stoll would throw.
+			return false;
 		aval = std::stoll(iarg->getStr());
 		return lessThan? aval < nval : aval > nval;
 		break;

@@ -1960,6 +1960,42 @@ jobs:
           fi
           echo "[callanalyzer] called analyzer ran on the given nodes, loaded once"
 
+      - name: Empty strings in variables and arguments (#849) (Non-20.04)
+        if: matrix.id != 'docker-ubuntu-20.04'
+        shell: bash
+        run: |
+          set -eo pipefail
+          # The interpreted output compiled code must match (see the Windows step).
+          FIX=.github/workflows/tests/empty-vars
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
+          mkdir -p "$FIX/logs"
+          ./bin/nlp -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          printf '%s\n' \
+            'literal [] len 0 false empty plus [x]' \
+            'local [] len 0 false empty plus [x]' \
+            'global [] len 0 false empty plus [x]' \
+            'trimmed [] len 0 false empty plus [x]' \
+            'returned [] len 0 false empty plus [x]' \
+            'passed through [] len 0 false empty plus [x]' \
+            'element [] len 0 false empty plus [x]' \
+            'nonempty [z] len 1 true plus [zx]' \
+            'zero [0] len 0 false empty plus [x]' \
+            'direct []' \
+            'emptied []' \
+            'refilled [full]' \
+            'was a number []' \
+            'chained []' \
+            'built [012]' \
+            'missing attribute []' \
+            'trimmed to nothing []' \
+            'node []' \
+            'suggested []' > ev-want.txt
+          if ! diff ev-want.txt "$FIX/input/text.txt_log/out.txt"; then
+            echo "FAIL(empty-vars): output differs from expected"; exit 1
+          fi
+          rm -f ev-want.txt
+          echo "[empty-vars] a variable holding \"\" prints nothing"
+
       - name: Rule-level debug server (Non-20.04)
         if: matrix.id != 'docker-ubuntu-20.04'
         shell: bash

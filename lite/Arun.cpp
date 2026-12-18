@@ -8661,6 +8661,34 @@ return vtand(sem, 1LL) != 0;		// Note: DELETES sem.
 }
 
 
+// Compiled arithmetic and ordering take "" as 0. They always have: a variable
+// assigned "" held no value. Now it holds "" (#849), and without this such an
+// operation would be a type error with a result of 0, changing sums such as
+// L("n") + 1 in analyzers that work.
+static void emptyToZero(RFASem *sem)
+{
+if (!sem)
+	return;
+switch (sem->getType())
+	{
+	case RSSTR:
+	case RSNAME:
+	case RSNUM:
+		{
+		_TCHAR *str = sem->getName();
+		if (!str || !*str)
+			{
+			sem->setType(RSLONG);
+			sem->setLong(0);
+			}
+		}
+		break;
+	default:
+		break;
+	}
+}
+
+
 /********************************************
 * FN:		PLUS
 * CR:		05/13/00 AM.
@@ -8670,6 +8698,7 @@ return vtand(sem, 1LL) != 0;		// Note: DELETES sem.
 
 RFASem *Arun::plus(RFASem *sem1, long long num, Nlppp *nlppp)
 {
+emptyToZero(sem1);
 RFASem *sem=0;																	// 08/17/01 AM.
 
 if (sem1)																		// 03/13/02 AM.
@@ -8722,6 +8751,7 @@ return sem;																		// 08/17/01 AM.
 // VARIANT.																		// 08/17/01 AM.
 float Arun::plus(RFASem *sem1, float fnum, Nlppp *nlppp)			// 08/17/01 AM.
 {
+emptyToZero(sem1);
 float res = 0;
 if (sem1)																		// 03/13/02 AM.
 	{
@@ -8789,6 +8819,8 @@ return newstr;
 
 RFASem *Arun::plus(RFASem *sem1, RFASem *sem2, Nlppp *nlppp)
 {
+emptyToZero(sem1);
+emptyToZero(sem2);
 RFASem *sem=0;				// New sem.
 
 if (!sem1 && !sem2)												// FIX	// 08/10/08 AM.
@@ -8974,6 +9006,7 @@ return num1 + num2;
 
 RFASem *Arun::plus(long long num, RFASem *sem2, Nlppp *nlppp)
 {
+emptyToZero(sem2);
 RFASem *sem = 0;																// 08/17/01 AM.
 
 if (sem2)																		// 03/13/02 AM.
@@ -9022,6 +9055,7 @@ return sem;																		// 08/17/01 AM.
 
 float Arun::plus(float fnum, RFASem *sem2, Nlppp *nlppp)			// 08/17/01 AM.
 {
+emptyToZero(sem2);
 RFASem *sem = 0;
 
 float res;
@@ -9798,6 +9832,7 @@ return flg;																		// 09/03/01 AM.
 
 RFASem *Arun::minus(RFASem *sem1, long long num)
 {
+emptyToZero(sem1);
 RFASem *sem=0;																	// 08/17/01 AM.
 if (!sem1)																		// 03/13/02 AM.
 	{
@@ -9831,6 +9866,7 @@ return sem;																		// 08/17/01 AM.
 
 float Arun::minus(RFASem *sem1, float fnum)							// 08/17/01 AM.
 {
+emptyToZero(sem1);
 float res=0.0;
 if (!sem1)																		// 03/13/02 AM.
 	{
@@ -9858,6 +9894,8 @@ return res;
 
 RFASem *Arun::minus(RFASem *sem1, RFASem *sem2)
 {
+emptyToZero(sem1);
+emptyToZero(sem2);
 bool ok = true;
 long long num = 0;															// FIX	// 08/17/01 AM.
 float fnum;																		// 08/17/01 AM.
@@ -9978,6 +10016,7 @@ return num1 - num2;
 
 RFASem *Arun::minus(long long num, RFASem *sem2)
 {
+emptyToZero(sem2);
 RFASem *sem=0;																	// 08/17/01 AM.
 switch (sem2->getType())													// 08/17/01 AM.
 	{
@@ -10006,6 +10045,7 @@ return sem;
 
 float Arun::minus(float fnum, RFASem *sem2)							// 08/17/01 AM.
 {
+emptyToZero(sem2);
 float res = 0.0;
 if (!sem2)																		// 03/13/02 AM.
 	{
@@ -10064,6 +10104,7 @@ return -fnum;
 
 RFASem *Arun::minus(RFASem *sem1)
 {
+emptyToZero(sem1);
 RFASem *sem=0;																	// 08/18/01 AM.
 bool ok = true;																// 04/28/01 AM.
 if (!sem1)																		// 03/13/02 AM.
@@ -10106,6 +10147,7 @@ return sem;
 
 RFASem *Arun::times(RFASem *sem1, long long num)							// 08/17/01 AM.
 {
+emptyToZero(sem1);
 RFASem *sem=0;
 if (!sem1)																		// 03/13/02 AM.
 	{
@@ -10139,6 +10181,7 @@ return sem;
 
 float Arun::times(RFASem *sem1, float fnum)							// 08/17/01 AM.
 {
+emptyToZero(sem1);
 float res=0.0;
 if (!sem1)																		// 03/13/02 AM.
 	return (float)0.0;														// 03/13/02 AM.
@@ -10165,6 +10208,8 @@ return res;
 
 RFASem *Arun::times(RFASem *sem1, RFASem *sem2)
 {
+emptyToZero(sem1);
+emptyToZero(sem2);
 RFASem *sem=0;
 bool ok = true;
 
@@ -10251,6 +10296,7 @@ return num1 * num2;
 
 RFASem *Arun::times(long long num, RFASem *sem2)
 {
+emptyToZero(sem2);
 RFASem *sem =0;
 if (!sem2)																		// 03/13/02 AM.
 	return 0;																	// 03/13/02 AM.
@@ -10282,6 +10328,7 @@ return sem;
 
 float Arun::times(float fnum, RFASem *sem2)
 {
+emptyToZero(sem2);
 float res=0.0;
 if (!sem2)																		// 03/13/02 AM.
 	return (float)0.0;														// 03/13/02 AM.
@@ -10328,6 +10375,7 @@ return fnum1 * fnum2;
 
 RFASem *Arun::divide(RFASem *sem1, long long num)
 {
+emptyToZero(sem1);
 RFASem *sem=0;
 if (!num)																		// 03/13/02 AM.
 	{
@@ -10368,6 +10416,7 @@ return sem;
 
 float Arun::divide(RFASem *sem1, float fnum)
 {
+emptyToZero(sem1);
 // NEED A FLOAT DIVIDE BY ZERO TEST.									// 03/13/02 AM.
 // NEED OVERFLOW TESTS FOR MATH FNS...									// 03/13/02 AM.
 #ifdef LINUX
@@ -10418,6 +10467,8 @@ switch (sem1->getType())
 
 RFASem *Arun::divide(RFASem *sem1, RFASem *sem2)
 {
+emptyToZero(sem1);
+emptyToZero(sem2);
 RFASem *sem=0;
 bool ok = true;
 // Need better checking here...											// 03/13/02 AM.
@@ -10506,6 +10557,7 @@ return num1 / num2;
 
 RFASem *Arun::divide(long long num, RFASem *sem2)
 {
+emptyToZero(sem2);
 RFASem *sem=0;
 if (!sem2)																		// 03/13/02 AM.
 	{
@@ -10542,6 +10594,7 @@ return sem;
 
 float Arun::divide(float fnum, RFASem *sem2)
 {
+emptyToZero(sem2);
 if (!sem2)																		// 03/13/02 AM.
 	{
 	std::_t_strstream gerrStr;						// 03/13/02 AM.
@@ -11718,6 +11771,7 @@ return empty(str1) ? 0 : 1;
 
 long long Arun::gt(RFASem *sem, long long num)
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 //	return 1;	// Dummy recovery.							// FIX	// 08/10/08 AM.
@@ -11744,6 +11798,7 @@ return res;
 
 long long Arun::gt(RFASem *sem, float num)									// 08/18/01 AM.
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 //	return 1;	// Dummy recovery.							// FIX	// 08/10/08 AM.
@@ -11771,6 +11826,8 @@ return res;
 
 long long Arun::gt(RFASem *sem1, RFASem *sem2)	// VARIANT
 {
+emptyToZero(sem1);
+emptyToZero(sem2);
 bool ok = true;
 long long num = 0L;
 if (!sem1 && !sem2)												// FIX	// 08/10/08 AM.
@@ -11867,6 +11924,7 @@ return num1 > num2;
 
 long long Arun::gt(long long num, RFASem *sem)
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (num > 0);												// FIX	// 08/10/08 AM.
@@ -11892,6 +11950,7 @@ return res;
 
 long long Arun::gt(float num, RFASem *sem)									// 08/18/01 AM.
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (num > -0.00001);									// FIX	// 08/10/08 AM.
@@ -11939,6 +11998,7 @@ return num1 > num2;
 
 long long Arun::lt(RFASem *sem, long long num)
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (0 < num);												// FIX	// 08/10/08 AM.
@@ -11964,6 +12024,7 @@ return res;
 
 long long Arun::lt(RFASem *sem, float num)									// 08/18/01 AM.
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (-0.00001 < num);									// FIX	// 08/10/08 AM.
@@ -11990,6 +12051,8 @@ return res;
 
 long long Arun::lt(RFASem *sem1, RFASem *sem2)
 {
+emptyToZero(sem1);
+emptyToZero(sem2);
 bool ok = true;
 long long num = 0L;
 if (!sem1 && !sem2)												// FIX	// 08/10/08 AM.
@@ -12088,6 +12151,7 @@ return num1 < num2;
 
 long long Arun::lt(long long num, RFASem *sem)
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (num < 0);												// FIX	// 08/10/08 AM.
@@ -12113,6 +12177,7 @@ return res;
 
 long long Arun::lt(float num, RFASem *sem)									// 08/18/01 AM.
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (num < -0.00001);									// FIX	// 08/10/08 AM.
@@ -12161,6 +12226,7 @@ return num1 < num2;
 
 long long Arun::ge(RFASem *sem, long long num)
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (0 >= num);											// FIX	// 08/10/08 AM.
@@ -12186,6 +12252,7 @@ return res;
 
 long long Arun::ge(RFASem *sem, float num)									// 08/18/01 AM.
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (-0.00001 >= num);									// FIX	// 08/10/08 AM.
@@ -12212,6 +12279,8 @@ return res;
 
 long long Arun::ge(RFASem *sem1, RFASem *sem2)
 {
+emptyToZero(sem1);
+emptyToZero(sem2);
 bool ok = true;
 long long num = 0L;
 if (!sem1 && !sem2)												// FIX	// 08/10/08 AM.
@@ -12310,6 +12379,7 @@ return num1 >= num2;
 
 long long Arun::ge(long long num, RFASem *sem)
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (num >= 0);											// FIX	// 08/10/08 AM.
@@ -12335,6 +12405,7 @@ return res;
 
 long long Arun::ge(float num, RFASem *sem)									// 08/18/01 AM.
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (num >= -0.00001);									// FIX	// 08/10/08 AM.
@@ -12383,6 +12454,7 @@ return num1 >= num2;
 
 long long Arun::le(RFASem *sem, long long num)
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (0 <= num);											// FIX	// 08/10/08 AM.
@@ -12408,6 +12480,7 @@ return res;
 
 long long Arun::le(RFASem *sem, float num)									// 08/18/01 AM.
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (-0.00001 <= num);									// FIX	// 08/10/08 AM.
@@ -12434,6 +12507,8 @@ return res;
 
 long long Arun::le(RFASem *sem1, RFASem *sem2)
 {
+emptyToZero(sem1);
+emptyToZero(sem2);
 bool ok = true;
 long long num = 0L;
 
@@ -12533,6 +12608,7 @@ return num1 <= num2;
 
 long long Arun::le(long long num, RFASem *sem)
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (num <= 0);											// FIX	// 08/10/08 AM.
@@ -12558,6 +12634,7 @@ return res;
 
 long long Arun::le(float num, RFASem *sem)									// 08/18/01 AM.
 {
+emptyToZero(sem);
 long long res;
 if (!sem)																		// 03/13/02 AM.
 	return (num <= -0.00001);												// 08/10/08 AM.

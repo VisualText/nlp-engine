@@ -797,28 +797,22 @@ bool Var::setVal(
 	_TCHAR *str
 	)
 {
-// BUG: EMPTY STRING CLEARS VALUE	// FIX.	// 08/29/14 AM.
-//if (!pairx || !str)	// FIX.	// 08/29/14 AM.
-if (!pairx)					// FIX.	// 08/29/14 AM.
+// "" is a value like any other, as in the interpreter. It used to clear the
+// variable, which then read back as unset and printed 0 (#849). A null string
+// is what compiled string functions return for "" or for nothing found, such as
+// strval() on a missing attribute, so it is stored as "" too.
+// Compiled assignments (Arun::assign) are what call this.
+if (!pairx)
 	return false;
 
-Dlist<Iarg> *args;
-Iarg *arg = 0;
-args = pairx->getVals();
+if (!str)
+	str = Parse::emptyStr();
 
-// IF ALREADY EMPTY, DONE.	// FIX.	// 08/29/14 AM.
-if (!args && !(str && *str))	// FIX.	// 08/29/14 AM.
-  return true;	// FIX. // 08/29/14 AM.
-
-if (str && *str)	// FIX.	// 08/29/14 AM.
-  arg = new Iarg(str);		// Build an arg for the given str.
-
-if (!args
-	&& (str && *str))	// FIX.	// 08/29/14 AM.
+Dlist<Iarg> *args = pairx->getVals();
+if (!args)
 	{
-	// Create a list, put value on, and return.
-	args = new Dlist<Iarg>(arg);
-	pairx->setVals(args);
+	// Create a list with the value.
+	pairx->setVals(new Dlist<Iarg>(new Iarg(str)));
 	return true;
 	}
 
@@ -830,8 +824,7 @@ if (args->getFirst())
 	args->setLast(0);
 	}
 
-if (arg)	// FIX.	// 08/29/14 AM.
-  args->rpush(arg);			// Add it to the vals list.
+args->rpush(new Iarg(str));	// Add it to the vals list.
 
 return true;
 }

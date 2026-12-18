@@ -2065,6 +2065,57 @@ jobs:
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* call-interpreted.txt call-compiled.log
           echo "[compiled callanalyzer] a compiled caller gets the called analyzer's results, compiled or not"
 
+      - name: Empty strings in variables and arguments, interpreted and compiled
+        shell: bash
+        run: |
+          set -eo pipefail
+          # #849: compiled code stored no value for "", so a variable or argument
+          # holding it read back as unset and printed 0.
+          FIX=.github/workflows/tests/empty-vars
+          LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+          mkdir -p "$FIX/logs"
+          printf '%s\n' \
+            'literal [] len 0 false empty plus [x]' \
+            'local [] len 0 false empty plus [x]' \
+            'global [] len 0 false empty plus [x]' \
+            'trimmed [] len 0 false empty plus [x]' \
+            'returned [] len 0 false empty plus [x]' \
+            'passed through [] len 0 false empty plus [x]' \
+            'element [] len 0 false empty plus [x]' \
+            'nonempty [z] len 1 true plus [zx]' \
+            'zero [0] len 0 false empty plus [x]' \
+            'direct []' \
+            'emptied []' \
+            'refilled [full]' \
+            'was a number []' \
+            'chained []' \
+            'built [012]' \
+            'missing attribute []' \
+            'trimmed to nothing []' \
+            'node []' \
+            'suggested []' > ev-want.txt
+          ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! diff ev-want.txt <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+            echo "FAIL(empty-vars): interpreted output differs from expected"; exit 1
+          fi
+          cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$FIX/build" --config Release
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(empty-vars): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
+          if ! diff ev-want.txt <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+            echo "FAIL(empty-vars): compiled output differs from expected"; exit 1
+          fi
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* ev-want.txt
+          echo "[empty-vars] a variable holding \"\" prints nothing, interpreted and compiled"
+
       - name: Wildcard before _xEND, interpreted and compiled
         shell: bash
         run: |
