@@ -47,12 +47,6 @@ All rights reserved.
 
 #include "kbm_priv.h"			// 04/25/00 AM.
 
-void
-con_to_path_r(
-	CON *con,
-	/*UP*/
-	_TCHAR* &end			// First empty loc in buffer.
-	);
 
 //#define DEBUG
 #define MAXSTR 256
@@ -1065,9 +1059,7 @@ _TCHAR *start = 0;				// First position of current component of path.
 									// If not set, then at end of double quote region.
 bool esc = false;				// If prev char was an escaping backslash.
 bool inside = false;			// If inside double quotes.
-_TCHAR buf[MAXSTR];				// Store current component of path.
-buf[0] = '\0';
-_TCHAR *bptr = buf;				// Ptr to component.
+std::string buf;				// Current component of path, any length.
 //con = c_cg_CONCEPT;		// Start at root.
 // Traverse each piece of path.  Simultaneously traverse concept hierarchy.
 for (;;)
@@ -1075,8 +1067,7 @@ for (;;)
 	switch (*ptr)				// Look at current char.
 		{
 		case '\0':
-			*bptr = '\0';
-			con = get_component(con, buf);	// Get final component of path, if any.
+			con = get_component(con, (_TCHAR *) buf.c_str());	// Get final component of path, if any.
 			if (!con)
 				std::_t_cerr << _T("[path_to_con: Warn: Couldn't find con for path=") << path << _T("]") << std::endl;
 			return con;			// Chars exhausted, return concept found.
@@ -1088,33 +1079,29 @@ for (;;)
 				 || inside)		// Or we're inside double quotes.
 				{
 				// Treat as ordinary char.
-				*bptr++ = *ptr++;
+				{ buf += *ptr++; esc = false; }
 				}
 			else					// Else, it's a separator.
 				{
-				*bptr = '\0';		// Terminate component.
-				if (!(con = get_component(con, buf)))	// Get latest part of path.
+				if (!(con = get_component(con, (_TCHAR *) buf.c_str())))	// Get latest part of path.
 					return 0;		// Failed.
-				buf[0] = '\0';		// Reset.
-				bptr = buf;			// Reset.
+				buf.clear();		// Reset.
 				++ptr;
 				}
 			break;
 		case '\"':				// Start or end of component.
 			if (esc)
-				*bptr++ = *ptr++;		// Ordinary char.
+				{ buf += *ptr++; esc = false; }		// Ordinary char.
 			else if (inside)	// End of component.
 				{
-				*bptr = '\0';
-				if (!(con = get_component(con, buf)))	// Get latest part of path.
+				if (!(con = get_component(con, (_TCHAR *) buf.c_str())))	// Get latest part of path.
 					return 0;		// Failed.
 				++ptr;
-				buf[0] = '\0';
-				bptr = buf;			// Reset.
+				buf.clear();
 				inside = false;
 				}
-			else if (buf[0])	// In the middle of a component.
-				*bptr++ = *ptr++;		// Grukky.  eg, "ab\"c".
+			else if (!buf.empty())	// In the middle of a component.
+				{ buf += *ptr++; esc = false; }		// Grukky.  eg, "ab\"c".
 			else							// Start of component.
 				{
 				inside = true;
@@ -1124,7 +1111,7 @@ for (;;)
 		case '\\':				// Backslash.
 			if (esc)				// Prev was an escaping backslash.
 				{
-				*bptr++ = *ptr++;	// Convert current to a simple backslash.
+				{ buf += *ptr++; esc = false; }	// Convert current to a simple backslash.
 				}
 			else
 				{
@@ -1134,7 +1121,7 @@ for (;;)
 			break;
 		default:					// Accumulate char.
 			// Should probably have punct marks be separators, but who cares for now.
-			*bptr++ = *ptr++;
+			{ buf += *ptr++; esc = false; }
 			break;
 		}
 	}
@@ -1472,51 +1459,40 @@ if (!con)
 	return (_TCHAR *) NULL;
 	}
 
-// Glom my ancestors, then glom me.
-_TCHAR *end;
-end = buf;
-con_to_path_r(con, /*UP*/ end);	// Recursive.
-*end = '\0';							// Terminate path string.
-return buf;
+return _tcscpy(buf, con_path(con).c_str());
 }
 
 
 /**************************************************
-*						CON_TO_PATH_R
-* FUN:	con_to_path_r
-* SUBJ:	Build hierarchy path string for concept. Recursive.
-* CR:		04/29/99 AM.
-* OPT:	Using non-optimal but simple recursion.
+*						CON_PATH
+* FUN:	con_path
+* SUBJ:	Build hierarchy path string for concept, of any length (#861).
+* NOTE:	con_to_path() needs a buffer that the caller can't size.
 *
 **************************************************/
 
-void ACON::con_to_path_r(
-	CON *con,
-	/*UP*/
-	_TCHAR* &end			// First empty loc in buffer.
-	)
+std::string ACON::con_path(CON *con)
 {
-CON *parent;
-if ((parent = con_parent(con)))
-	{
-	// Glom my ancestors.
-	con_to_path_r(parent, end);
+std::string path;
+if (!con)
+	return path;
 
-	// I had ancestors, so separate me from them.
-	*end++ = ' ';					// Add separation space.
+CON *parent = con_parent(con);
+if (parent)
+	{
+	path = con_path(parent);
+	path += ' ';					// Add separation space.
 	}
 
-// Glom me.
-_TCHAR *str;
-_TCHAR buf[2048];
-str = con_str(con);
-prep_str(buf, str);
-str = buf;
-*end++ = '"';
-while ((*end++ = *str++))	// Concept's string.
-	;							// Copy string into buffer.
-//end--;						// Back to first empty space.
-*(end-1) = '"';
+path += '"';
+for (_TCHAR *str = con_str(con); *str; ++str)
+	{
+	if (*str == '"' || *str == '\\')
+		path += '\\';			// Escape, as prep_str() does.
+	path += *str;
+	}
+path += '"';
+return path;
 }
 
 

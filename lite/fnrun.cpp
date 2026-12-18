@@ -15,6 +15,8 @@ All rights reserved.
 
 #include "StdAfx.h"
 #include <filesystem>		// #323.
+#include <vector>
+#include <string>
 #ifdef LINUX
 #ifdef _ODBC
 #include <sql.h>
@@ -436,9 +438,8 @@ if (sem->getType() != RS_KBATTR)
 ATTR *attr = sem->getKBattr();
 
 // Get attr name from kb.
-_TCHAR buf[NAMESIZ];
-cg->attrName(attr, buf, NAMESIZ);
-if (!buf[0])														// FIX.	// 02/09/01 AM.
+_TCHAR *buf = cg->attrNameStr(attr);	// Any length. (#861)
+if (!buf || !*buf)														// FIX.	// 02/09/01 AM.
 	{
 	delete sem;														// FIX.	// 02/09/01 AM.
 	return 0;														// FIX.	// 02/09/01 AM.
@@ -1089,9 +1090,9 @@ if (sem->getType() != RS_KBCONCEPT)
 	}
 CONCEPT *conc = sem->getKBconcept();
 
-_TCHAR buf[PATHSIZ];
+std::string path = cg->conceptPathStr(conc);	// Any length. (#861)
+_TCHAR *buf = (_TCHAR *) path.c_str();
 _TCHAR *str;
-cg->conceptPath(conc, /*UP*/ buf);
 
 // Intern the name here.
 parse->internStr(buf, /*UP*/ str);
@@ -1123,9 +1124,9 @@ Parse *parse = nlppp->getParse();
 CG *cg = parse->getAna()->getCG();
 
 
-_TCHAR buf[PATHSIZ];
+std::string path = cg->wordPathStr(str1);	// Any length. (#861)
+_TCHAR *buf = (_TCHAR *) path.c_str();
 _TCHAR *str;
-cg->wordPath(str1, /*UP*/ buf);
 
 // Intern the name here.
 parse->internStr(buf, /*UP*/ str);
@@ -1169,9 +1170,9 @@ Parse *parse = nlppp->getParse();
 CG *cg = parse->getAna()->getCG();
 
 
-_TCHAR buf[PATHSIZ];
+std::string path = cg->findWordpathStr(str1);	// Any length. (#861)
+_TCHAR *buf = (_TCHAR *) path.c_str();
 _TCHAR *str;
-cg->findWordpath(str1, /*UP*/ buf);
 if (!*buf)															// FIX.	// 09/07/00 AM.
 	return 0;														// FIX.	// 09/07/00 AM.
 
@@ -9281,7 +9282,8 @@ if (!name1 || !*name1)
 	return 0;
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(_tcsclen(name1) + 2);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 clean_str(name1, buf);
 
 _TCHAR *str;
@@ -9339,7 +9341,8 @@ if (!name1 || !*name1)
 	return 0;
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(_tcsclen(name1) + 1);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_trim(name1, buf);
 
 _TCHAR *str;
@@ -9963,7 +9966,8 @@ if (!name1 || !*name1)
 	return 0;
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(2 * _tcsclen(name1) + 2);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_wrap(name1, wrapSize, buf);
 
 _TCHAR *str;
@@ -10104,7 +10108,8 @@ if (!name1 || !*name1)
 	return 0;
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(subst_size(name1, oldStr, newStr));	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_subst(name1, oldStr, newStr, buf);
 if (!buf[0])														// FIX.	// 02/09/01 AM.
 	return 0;														// FIX.	// 02/09/01 AM.
@@ -11114,11 +11119,11 @@ bool cap = (is_upper((_TUCHAR)*str1) ? true : false);		// 12/16/01 AM.
 // Forget about mix cap!
 
 // Convert to lowercase.													// 09/28/00 AM.
-_TCHAR *lcstr1 = Chars::create(_tcsclen(str1) + 1);						// 09/28/00 AM.
+_TCHAR *lcstr1 = Chars::create(3 * _tcsclen(str1) + 4);						// 09/28/00 AM.
 str_to_lower(str1, lcstr1);												// 09/28/00 AM.
 
-_TCHAR buf[SPELL_BUF_LEN+1];
-buf[0] = '\0';
+std::vector<_TCHAR> room(_tcsclen(str2) + 1);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_spell_candidate(lcstr1, str2, buf);
 
 Chars::destroy(lcstr1);														// 09/28/00 AM.
@@ -11133,7 +11138,7 @@ Parse *parse = nlppp->getParse();
 // Convert best candidate to the letter case of given word.		// 09/28/00 AM.
 if (allcap)	// Orig word was all caps.									// 09/28/00 AM.
 	{
-	_TCHAR *ucstr = Chars::create(_tcsclen(buf) + 1);					// 09/28/00 AM.
+	_TCHAR *ucstr = Chars::create(3 * _tcsclen(buf) + 4);					// 09/28/00 AM.
 	str_to_upper(buf, ucstr);												// 09/28/00 AM.
 	parse->internStr(ucstr, /*UP*/ str);								// 09/28/00 AM.
 	Chars::destroy(ucstr);													// 09/28/00 AM.
@@ -11222,8 +11227,8 @@ if (!nlppp || !str1 || !*str1 || !str2 || !*str2)
 	return 0;														// FIX.	// 08/11/02 AM.
 
 // Convert both strings to lowercase.									// 09/28/00 AM.
-_TCHAR *lcstr1 = Chars::create(_tcsclen(str1) + 1);						// 09/28/00 AM.
-_TCHAR *lcstr2 = Chars::create(_tcsclen(str2) + 1);						// 09/28/00 AM.
+_TCHAR *lcstr1 = Chars::create(3 * _tcsclen(str1) + 4);						// 09/28/00 AM.
+_TCHAR *lcstr2 = Chars::create(3 * _tcsclen(str2) + 4);						// 09/28/00 AM.
 str_to_lower(str1, lcstr1);												// 09/28/00 AM.
 str_to_lower(str2, lcstr2);												// 09/28/00 AM.
 
@@ -11307,7 +11312,7 @@ if (!nlppp || !str || !*str)
 	return 0;
 
 // Convert to lowercase.													// 09/28/00 AM.
-_TCHAR *lcstr = Chars::create(_tcsclen(str) + 1);						// 09/28/00 AM.
+_TCHAR *lcstr = Chars::create(3 * _tcsclen(str) + 4);						// 09/28/00 AM.
 str_to_lower(str, lcstr);													// 09/28/00 AM.
 
 _TCHAR buf[SPELL_BUF_LEN];
@@ -11373,7 +11378,7 @@ long long len = _tcsclen(str);
 if (len > MAXWORDLENGTH)										// FIX	// 11/13/01 AM.
 	return false;													// FIX	// 11/13/01 AM.
 
-_TCHAR *lcstr = Chars::create(len + 1);
+_TCHAR *lcstr = Chars::create(3 * len + 4);
 str_to_lower(str, lcstr);
 
 long pos;	// kept as `long` to match binary_spell's long& reference param
@@ -11448,7 +11453,7 @@ long long len = _tcsclen(str);														// 10/16/00 AM.
 if (len > MAXWORDLENGTH)			// Forget it.			// FIX	// 11/13/01 AM.
 	return 0;														// FIX	// 11/13/01 AM.
 
-_TCHAR *lcstr = Chars::create(len + 1);									// 09/28/00 AM.
+_TCHAR *lcstr = Chars::create(3 * len + 4);									// 09/28/00 AM.
 str_to_lower(str, lcstr);													// 09/28/00 AM.
 
 Parse *parse = nlppp->getParse();
@@ -11486,7 +11491,7 @@ if (!str || !*str)
 // Convert best candidate to the letter case of given word.		// 09/28/00 AM.
 if (allcap)	// Orig word was all caps.									// 09/28/00 AM.
 	{
-	_TCHAR *ucstr = Chars::create(_tcsclen(str) + 1);					// 09/28/00 AM.
+	_TCHAR *ucstr = Chars::create(3 * _tcsclen(str) + 4);					// 09/28/00 AM.
 	str_to_upper(str, ucstr);												// 09/28/00 AM.
 	parse->internStr(ucstr, /*UP*/ istr);								// 09/28/00 AM.
 	Chars::destroy(ucstr);													// 09/28/00 AM.
@@ -12486,7 +12491,8 @@ if (!name1 || !*name1)
 	return 0;
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(2 * _tcsclen(name1) + 1);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_escape(name1, charsToEscapeStr, escapeChar[0], buf);
 if (!buf[0])														// FIX.	// 02/09/01 AM.
 	return 0;														// FIX.	// 02/09/01 AM.
@@ -12693,7 +12699,8 @@ if (!name1 || !*name1)
 	return 0;
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(_tcsclen(name1) + 1);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_unescape(name1, charsToEscapeStr, escapeChar[0], buf);
 if (!buf[0])														// FIX.	// 02/09/01 AM.
 	return 0;														// FIX.	// 02/09/01 AM.
@@ -13524,7 +13531,7 @@ if (!fname || !*fname)
 sem = Arun::openfile(nlppp,fname, _T("app"));
 if (!sem)
 	{
-	_stprintf(Errbuf,_T("[coutreset: Couldn't set up file=%s.]"), fname);
+	snprintf(Errbuf, MAXSTR, _T("[coutreset: Couldn't set up file=%s.]"), fname);
 	errOut(true); // UNFIXED
 	return 0;
 	}
@@ -17644,7 +17651,9 @@ _TCHAR *Arun::resolveurl(
 {
 Parse *parse = nlppp->parse_;
 
-_TCHAR buf[1024];
+std::vector<_TCHAR> room(2 * ((burl ? _tcsclen(burl) : 0)
+	+ (eurl ? _tcsclen(eurl) : 0)) + 64);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 if (!resolve_url(burl,eurl,parse,/*DU*/buf))
 	{
 	_stprintf(Errbuf,_T("[resolveurl: Could not resolve url.]"));
@@ -17760,7 +17769,7 @@ ok = std::filesystem::is_directory(dp, ec);
 
 if (!ok)
 	{
-	_stprintf(Errbuf,_T("[mkdir: Warning. Couldn't create directory=%s.]"),str);
+	snprintf(Errbuf, MAXSTR, _T("[mkdir: Warning. Couldn't create directory=%s.]"),str);
 	return parse->errOut(true); // UNFIXED
 	}
 

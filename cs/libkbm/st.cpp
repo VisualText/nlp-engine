@@ -124,7 +124,25 @@ If string fits in current segment, great.
 Else, allocate a new segment.  Zero out end of the old seg.
 Copy in string.
 Update globals.
+A string longer than a whole segment gets a segment of its own (#861).
 */
+
+size_t full = _tcslen(str);
+if (full >= (size_t) ST_SEG_SIZE)
+   {
+   if (St_segs_tot >= ST_SEGS_MAX)
+      {
+      _ftprintf(stderr, _T("[st_add: String segment table overflow.]\n"));
+      return(false);
+      }
+   _TCHAR *seg = (_TCHAR *) kbm_alloc((long) full + 1, sizeof(_TCHAR));
+   _tcscpy(seg, str);
+   St_segs[St_segs_tot] = seg;
+   St_seg_curr = St_segs_tot++;
+   St_seg_p = seg + ST_SEG_SIZE - 1;	/* Nothing more fits here. */
+   *ptr = seg;
+   return(true);
+   }
 
 avail = st_avail() - (long) 1;			/* minus one space for '\0' */
 if (strlen_cmp(str, avail) > 0)			/* Not enough space left.	*/

@@ -116,6 +116,7 @@ bool UTL_GetMBCSFromUnicodeString(                                   // 03/06/05
 
 _TCHAR *str_to_title(_TCHAR *str, _TCHAR *buf);								// 08/21/00 DD.
 _TCHAR *str_wrap(_TCHAR *str, long wrapSize, _TCHAR *buf);           // 09/22/00 DD.
+size_t subst_size(_TCHAR *str, _TCHAR *oldstr, _TCHAR *newstr);	// Room str_subst needs. (#862)
 _TCHAR *str_subst(_TCHAR *str,													// 09/22/00 DD.
 	_TCHAR *oldSubStr,
 	_TCHAR *newSubStr,

@@ -46,6 +46,7 @@ All rights reserved.
 #include "lite/nlppp.h"
 #include "lite/nlpdebug.h"
 #include "chars.h"					// 06/02/00 AM.
+#include "str.h"
 #include "xml.h"						// 03/28/05 AM.
 #include "pat.h"
 #include "rec.h"						// 06/01/00 AM.
@@ -14391,8 +14392,11 @@ bool Arun::hash_str_nocase(
 {
 // Hash to location.
 _TCHAR buf[MAXSTR+1];
-str_to_lower(name,buf);										// 06/15/00 AM.
-long long index = Htab::hashfn(buf, elist.hsize);
+bool alloced;		// Case changes can lengthen. (#862)
+_TCHAR *lc = str_to_lower_safe(name, buf, MAXSTR+1, /*UP*/ alloced);
+long long index = Htab::hashfn(lc, elist.hsize);
+if (alloced)
+	Chars::destroy(lc);
 const _TCHAR **arr = elist.htab[index];
 
 // Then use
@@ -14421,23 +14425,28 @@ if (!name || !*name || !htab || hsize <= 0)
 
 // Hash to table index.
 // (Make sure string is lowercase.)
-_TCHAR buf[MAXSTR];
-str_to_lower(name, buf);
+_TCHAR sbuf[MAXSTR];
+bool alloced;		// Case changes can lengthen. (#862)
+_TCHAR *buf = str_to_lower_safe(name, sbuf, MAXSTR, /*UP*/ alloced);
 //long long index = Htab::hashfn(buf,hsize);	// WRONG HASH CLASS, but same fn.
 long long index = tHtab<Slist<Irule> >::hashfn(buf,hsize);	// FIX.	// 07/08/03 AM.
 
 // Traverse down conflict chain looking for a match.
 const RHASH *chain;
+const int *rules = 0;
 for (chain = htab[index]; chain && (chain->length > 0); ++chain)
 	{
 	// Return array of rule nums if match found.
 	if (!_tcscmp(buf,chain->name))
 		{
 		len = chain->length;
-		return chain->rules;
+		rules = chain->rules;
+		break;
 		}
 	}
-return 0;			// Did not find in hash table.
+if (alloced)
+	Chars::destroy(buf);
+return rules;			// 0 if not in hash table.
 }
 
 

@@ -71,6 +71,7 @@ public:
 
 	bool initStab();					// Initialize string table.
 	bool cleanStab();					// Wipe out string table.
+	_TCHAR *bigSeg(long);			// Segment for one oversized string. (#861)
 	void resetStab();					// Reset the string table (keeping perm).
 	void prettyStab();				// Pretty-print the string table.
 	long currSize();					// Remaining space in current segment.

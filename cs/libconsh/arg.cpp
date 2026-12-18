@@ -105,14 +105,13 @@ while ((str = ALIST::list_pop_buf(&args,buf)))						// 08/14/02 AM.
 *
 **************************************************/
 
-LIBCONSH_API bool
-args_read(
+static bool
+args_read_words(
 	std::_t_istream *fp,						/* Stream to read.			*/
 	std::_t_ostream *out,						/* Stream to echo to.		*/
 	bool silent_f,					/* True if not echoing.		*/
 	ALIST *alist,		// List manager.									// 08/14/02 AM.
-	_TCHAR *buf,						/* Buffer for args.			*/
-	long bufsiz,		// Length of buffer.								// 07/22/04 AM.
+	ArgBuf &buf,					/* Buffer for args.			*/
 	/*DU*/
 	LIST **args					/* List of ptrs to args.	*/
 	)
@@ -120,11 +119,10 @@ args_read(
 _TCHAR cc;						/* Char to process. 		*/
 bool ok;						/* Successful read.			*/
 LIST *end;						/* End of args list.		*/
-int len = 0;
 int ci = 0;
 
 *args = end = LNULL;
-alist->list_add_buf(buf);
+buf.clear();
 
 cc = fp->get();
 
@@ -133,7 +131,6 @@ if (fp->eof())																	// 12/18/01 AM.
 ok = true;						/* Everything good so far.	*/
 for (;;)						/* While getting args.		*/
    {
-   *buf = '\0';					/* Initialize current arg.	*/
    //cc = skip_blanks(cc, fp);	/* Skip leading blanks.		*/
 	cc = skip_b(cc, fp);				// 04/21/99 AM.
    switch (cc)
@@ -158,7 +155,7 @@ for (;;)						/* While getting args.		*/
 			if (fp->peek() != '*')
 				{
 				// A lone '/' starts an ordinary arg (eg an unquoted path).
-				ok = arg_get(fp, alist, &cc, &buf, args, &end, len);
+				ok = arg_get(fp, alist, &cc, buf, args, &end);
 				break;
 				}
 			{
@@ -187,10 +184,10 @@ for (;;)						/* While getting args.		*/
       case '"':					/* Get string arg.			*/
          ci = fp->get();
          ok = arg_get_str(fp, alist, out,								// 06/21/03 AM.
-													ci, &cc, &buf, args, &end, len);	// 08/14/02 AM.
+													ci, &cc, buf, args, &end);	// 08/14/02 AM.
          break;
       default:					/* Get regular arg.			*/
-         ok = arg_get(fp, alist, &cc, &buf, args, &end, len);			// 08/14/02 AM.
+         ok = arg_get(fp, alist, &cc, buf, args, &end);			// 08/14/02 AM.
          break;
       }
       
@@ -201,6 +198,22 @@ for (;;)						/* While getting args.		*/
 if (!silent_f)		/* If echoing input. */
    args_pp(*args, out, buf);
 return(ok);
+}
+
+LIBCONSH_API bool
+args_read(
+	std::_t_istream *fp,
+	std::_t_ostream *out,
+	bool silent_f,
+	ALIST *alist,
+	ArgBuf &buf,
+	/*DU*/
+	LIST **args
+	)
+{
+bool ok = args_read_words(fp, out, silent_f, alist, buf, args);
+alist->list_add_buf(buf);		// What the args' offsets lead into.
+return ok;
 }
 
 
@@ -220,14 +233,12 @@ arg_get(
 	ALIST *alist,		// List manager.									// 08/14/02 AM.
 	/*DU*/
 	_TCHAR *cup,			/* Lookahead char.					*/
-	_TCHAR **pos,			/* Buffer for placing arg.			*/
+	ArgBuf &buf,			/* Buffer for placing arg.			*/
 	LIST **args,
-	LIST **end,			/* Args to add to.					*/
-    int &len
+	LIST **end			/* Args to add to.					*/
 	)
 {
 _TCHAR cc;			/* Lookahead char.					*/
-_TCHAR *buf;			/* Buffer pointer.	*/
 int f_esc;			/* If backslash escape pending.		*/
 bool ok;			/* If successful read.				*/
 
@@ -235,9 +246,8 @@ ok = true;
 cc = *cup;
 if (fp->eof())																	// 12/18/01 AM.
 	cc = '\0';																	// 12/18/01 AM.
-buf = *pos;
 f_esc = 0;
-int lenIn = len;
+long start = buf.size();
 
 for (;;)			/* While getting arg */
    {
@@ -250,7 +260,7 @@ for (;;)			/* While getting arg */
          return(false);
          }
 
-      *buf++ = cc;		/* Add char to current arg. */
+      buf.add(cc);		/* Add char to current arg. */
       f_esc = 0;
       cc = fp->get();
 		if (fp->eof())															// 12/18/01 AM.
@@ -262,11 +272,10 @@ for (;;)			/* While getting arg */
       {
 		case '\0':																// 12/16/01 AM.
  //     case EOF:																// 12/16/01 AM.
-         *buf++ = '\0';
+         buf.add('\0');
          //*args = alist->list_add(*args, (long) *pos, end);		// 08/14/02 AM.
-         *args = alist->list_add(*args, lenIn, end);		// 08/14/02 AM.
+         *args = alist->list_add(*args, start, end);		// 08/14/02 AM.
          *cup = cc;
-         *pos = buf;
          return(ok);
       case '\\':
          f_esc = 1;
@@ -275,18 +284,15 @@ for (;;)			/* While getting arg */
       case '\n':
       case '\t':
       case '\r':
-         *buf++ = '\0';
+         buf.add('\0');
          //*args = alist->list_add(*args, (long) *pos, end);
-         *args = alist->list_add(*args, lenIn, end);
+         *args = alist->list_add(*args, start, end);
          while (cc == '\r')	// In case of cr-lf format.	// 10/31/06 AM.
             cc = fp->get();
          *cup = cc;
-         *pos = buf;
-         len++;
          return(ok);
       default:
-         *buf++ = cc;	/* Add char to current arg. */
-         len++;
+         buf.add(cc);	/* Add char to current arg. */
          break;
       }
    cc = fp->get();
@@ -425,14 +431,12 @@ arg_get_str(
 	/*DU*/
    int ci,
 	_TCHAR *cup,			/* Lookahead char.				*/
-	_TCHAR **pos,			/* Buffer for arg.				*/
+	ArgBuf &buf,			/* Buffer for arg.				*/
 	LIST **args,
-	LIST **end,		/* Args to add to.					*/
-    int &len
+	LIST **end		/* Args to add to.					*/
 	)
 {
 _TCHAR cc;			/* Lookahead char.				*/
-_TCHAR *buf;			/* Buffer pointer.				*/
 int f_esc;			/* If backslash escape pending. */
 bool ok;			/* If successful read.			*/
 
@@ -440,9 +444,8 @@ ok = true;
 cc = (_TCHAR)ci;
 if (fp->eof())																	// 12/18/01 AM.
 	cc = '\0';																	// 12/18/01 AM.
-buf = *pos;
 f_esc = 0;
-int lenIn = len;
+long start = buf.size();
 int extras = getutf8(fp,ci);
 
 for (;;)			/* While getting arg */
@@ -456,7 +459,7 @@ for (;;)			/* While getting arg */
          return(false);
          }
 
-      *buf++ = cc;		/* Add char to current arg. */
+      buf.add(cc);		/* Add char to current arg. */
       f_esc = 0;
       cc = fp->get();
 		if (fp->eof())															// 12/18/01 AM.
@@ -468,15 +471,13 @@ for (;;)			/* While getting arg */
       {
 		case '\0':																// 12/16/01 AM.
 //    case EOF:																// 12/16/01 AM.
-         *buf++ = '\0';
+         buf.add('\0');
           *out																	// 06/21/03 AM.
 				<< _T("[arg_get_str: Error. EOF in middle of string.]") << std::endl;
-			*out << _T("[str=") << *pos << _T("]") << std::endl;						// 06/21/03 AM.
+			*out << _T("[str=") << (buf + start) << _T("]") << std::endl;						// 06/21/03 AM.
          //*args = alist->list_add(*args, (long)*pos, end);
-         *args = alist->list_add(*args, lenIn, end);
+         *args = alist->list_add(*args, start, end);
          *cup = cc;
-         *pos = buf;
-         len++;                 //01/25/21 Dd.
          return(false);
       case '\\':
          f_esc = 1;
@@ -490,21 +491,17 @@ for (;;)			/* While getting arg */
             *out << _T("[arg_get_str: Arg glommed to end of string.]") << std::endl;
             return(false);
             }
-         *buf++ = '\0';
+         buf.add('\0');
          //*args = alist->list_add(*args, (long)*pos, end);
-         *args = alist->list_add(*args, lenIn, end);
+         *args = alist->list_add(*args, start, end);
          *cup = cc;
-         *pos = buf;
-         len++;
          return(ok);
       default:
          int i = 0;
-         *buf++ = cc;
-         len++;
+         buf.add(cc);
          while (i++ < extras) {
             cc = fp->get();
-            *buf++ = cc;
-            len++;
+            buf.add(cc);
          }
          extras = 0;
          break;

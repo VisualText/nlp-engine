@@ -1,0 +1,17 @@
+###############################################
+# FILE:     kbname.nlp
+# SUBJ:     Long text: kbname.
+###############################################
+
+@CODE
+L("k") = 10;
+while (L("k") <= 17) {
+L("s") = bigtext(L("k"));
+"out.txt" << strlength(L("s")) << ":";
+L("c") = makeconcept(findroot(),L("s"));
+L("d") = makeconcept(L("c"),"child");
+"out.txt" << " " << strlength(conceptname(L("c"))) << " " << strlength(conceptpath(L("d"))) << " " << (pathconcept(conceptpath(L("d"))) == L("d")) << " " << (findconcept(findroot(),L("s")) == L("c")) << " " << (findhierconcept("child",L("c")) == L("d"));
+"out.txt" << "\n";
+if (L("k") == 10) L("k") = 13; else if (L("k") == 13) L("k") = 14; else if (L("k") == 14) L("k") = 17; else L("k") = 18;
+}
+@@CODE

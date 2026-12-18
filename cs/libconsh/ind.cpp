@@ -202,7 +202,7 @@ bool ok;
 CON *con, *slot, *c_val;
 PVAL p_val;
 PKIND p_kind;
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 bool added;
 LIST *vals;
 long ord;			/* Ordinality of proxy in con's phrase. */
@@ -248,7 +248,7 @@ for (;;)
    {
 	if (!silent)															// 02/21/00 AM.
 		*out << _T("val>  ");
-   ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &vals);
+   ok  = args_read(in, out, silent,alist, buf, &vals);
    if (!ok)
 		return(false);
    
@@ -325,7 +325,7 @@ bool ok;
 CON *con, *slot, *c_val;
 PVAL p_val;
 PKIND p_kind;
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 bool added;
 LIST *vals;
 long ord;			/* Ordinality of proxy in con's phrase. */
@@ -372,7 +372,7 @@ for (;;)
    {
 	if (!silent)															// 02/21/00 AM.
 		*out << _T("val>  ");
-   ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &vals);
+   ok  = args_read(in, out, silent,alist, buf, &vals);
    if (!ok)
 		return(false);
    
@@ -460,7 +460,7 @@ bool ok;
 CON *wcon, *slot, *c_val;
 PVAL p_val;
 PKIND p_kind;
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 bool added;
 LIST *vals;
 long ord;			/* Ordinality of proxy in con's phrase. */
@@ -506,7 +506,7 @@ for (;;)
    {
 	if (!silent)															// 02/21/00 AM.
 		*out << _T("val>  ");
-   ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &vals);
+   ok  = args_read(in, out, silent,alist, buf, &vals);
    if (!ok)
 		return(false);
    
@@ -568,7 +568,7 @@ bool ind_childs(
 {
 bool ok;
 CON *con;
-_TCHAR buf[CMD_SIZE], nbuf[CMD_SIZE];
+ArgBuf buf, nbuf;
 _TCHAR *str;
 LIST *names, *save, *ends;
 ALIST *alist = cg->alist_;
@@ -584,11 +584,11 @@ ok = ui_read_con(_T("con>  "), in, out, i_flag, silent,cg, /*UP*/ &con);
 if (!ok) return(false);
 
 *out << _T("childs> ");
-ok  = args_read(in, out, silent,alist, nbuf,CMD_SIZE, &names);
+ok  = args_read(in, out, silent,alist, nbuf, &names);
 if (!ok) return(false);
 
 *out << _T("end>  ");
-ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &ends);
+ok  = args_read(in, out, silent,alist, buf, &ends);
 if (!ok)
    {
    alist->list_free(names, LNULL);
@@ -638,7 +638,7 @@ bool ind_named_phrase(
 {
 bool ok;
 CON *con, *proxy, *elt, *word;
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 CON *elts[MAX_PHRASE_ELTS];
 int count,			/* Count of elements. */
     ii;
@@ -662,7 +662,7 @@ for (;;)
    {
 	if (!silent)															// 02/21/00 AM.
 		*out << _T("elt>  ");
-   ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &list);
+   ok  = args_read(in, out, silent,alist, buf, &list);
    if (!ok) return(false);
    
    /* First word = "end" terminates the addition. */
@@ -742,7 +742,7 @@ bool ind_phrase(
 {
 bool ok;
 CON *con, *proxy, *elt;
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 CON *elts[MAX_PHRASE_ELTS];
 int count,			/* Count of elements. */
     ii;
@@ -771,7 +771,7 @@ for (;;)
 	if (!silent)															// 02/21/00 AM.
 		*out << _T("elt>  ");
 //	*cgerr << "elt>  "; // 10/05/99 AM.
-   ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &list);
+   ok  = args_read(in, out, silent,alist, buf, &list);
    if (!ok)
 		{
 		*cgerr << _T("[ind phrase: Can't get elt.]") << std::endl;
@@ -866,7 +866,7 @@ bool ok;
 CON *con, *slot, *c_val, *prox;
 PVAL p_val;
 PKIND p_kind;
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 bool added;
 LIST *vals;
 long ord;			/* Ordinality of proxy in phrase. */
@@ -903,7 +903,7 @@ for (;;)
    {
 	if (!silent)															// 02/21/00 AM.
 		*out << _T("val>  "));
-   ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &vals);
+   ok  = args_read(in, out, silent,alist, buf, &vals);
    if (!ok) return(false);
    
    if (!vals || !_tcscmp(_T("end"), ALIST::list_str(&vals,buf)))

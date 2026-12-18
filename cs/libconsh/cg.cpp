@@ -957,6 +957,12 @@ _tcscpy(buf, name);
 return true;
 }
 
+// attrName without the caller's buffer, which refused a long name (#861).
+_TCHAR *CG::attrNameStr(ATTR *attr)
+{
+return attr ? kbm_->attrs_name((PTR *) attr) : 0;
+}
+
 int CG::attrValType(CONCEPT *con, _TCHAR *attr) {
 int type = 0;
 PTR *pval;
@@ -1159,10 +1165,8 @@ if (!tree)
 	return 0;
 
 // Look at me.
-//char buf[128];
-_TCHAR buf[MAXSTR];	// 12/17/03 AM.
-conceptName(tree, /*UP*/ buf);
-if (!_tcscmp(name, buf))
+_TCHAR *str = conceptNameStr(tree);
+if (str && !_tcscmp(name, str))
 	return tree;
 
 // Look at my phrase.
@@ -1170,8 +1174,8 @@ CON *node;
 node = (CON *) findPhrase(tree);
 for (; node; node = node->next)
 	{
-	conceptName(node, /*UP*/ buf);
-	if (!_tcscmp(name, buf))
+	str = conceptNameStr(node);
+	if (str && !_tcscmp(name, str))
 		return tree;				// Return the concept owning the phrase.
 	}
 
@@ -1297,6 +1301,16 @@ return true;
 }
 
 
+// Copy a path into the caller's buffer, cutting one that does not fit.
+static bool copyPath(const std::string &path, /*UP*/ _TCHAR *buf, int bufsize)
+{
+if (path.empty())
+	return false;
+size_t len = path.copy(buf, (size_t) bufsize - 1);
+buf[len] = '\0';
+return true;
+}
+
 /********************************************
 * FN:		CONCEPTPATH
 * SUBJ:	Get path to given concept.
@@ -1304,7 +1318,7 @@ return true;
 * ARG:	User supplies buffer and buffer size.
 * NOTE:	Path is a string of double-quoted concept names separated
 *			by blanks.  eg "root" "gram" "Simple".
-* WARN:	bufsize not handled internally.
+* NOTE:	A path that does not fit is cut; see the ...Str() variants. (#861)
 ********************************************/
 
 bool CG::conceptPath(CONCEPT *conc, /*DU*/ _TCHAR *buf, int bufsize)
@@ -1312,11 +1326,12 @@ bool CG::conceptPath(CONCEPT *conc, /*DU*/ _TCHAR *buf, int bufsize)
 *buf = '\0';
 if (!conc || bufsize < PATHSIZ)
 	return false;
-kbm_->acon_->con_to_path((CON *) conc, /*DU*/ buf);
-if (!*buf)
-	return false;
-buf[bufsize-1] = '\0';	// At least be sure the string terminates somewhere.
-return true;
+return copyPath(conceptPathStr(conc), /*UP*/ buf, bufsize);
+}
+
+std::string CG::conceptPathStr(CONCEPT *conc)
+{
+return kbm_->acon_->con_path((CON *) conc);
 }
 
 
@@ -1343,7 +1358,7 @@ return kbm_->acon_->path_to_con(path);
 * ARG:	User supplies buffer and buffer size.
 * NOTE:	Path is a string of double-quoted concept names separated
 *			by blanks.  eg "root" "gram" "Simple".
-* WARN:	bufsize not handled internally.
+* NOTE:	A path that does not fit is cut; see the ...Str() variants. (#861)
 ********************************************/
 
 bool CG::wordPath(_TCHAR *str, /*DU*/ _TCHAR *buf, int bufsize)
@@ -1352,27 +1367,20 @@ bool CG::wordPath(_TCHAR *str, /*DU*/ _TCHAR *buf, int bufsize)
 if (!str || !*str || bufsize < PATHSIZ)
 	return false;
 
-#ifdef OLD_030629_
-if (!(word = kbm_->dict_find_word(str)))
-	{
-	if (!(word = kbm_->dict_add_word(str)))									// 05/12/00 AM.
-		return false;
-	dirty_ = true;																// 05/12/00 AM.
-	}
-#endif
+return copyPath(wordPathStr(str), /*UP*/ buf, bufsize);
+}
 
+std::string CG::wordPathStr(_TCHAR *str)
+{
+if (!str || !*str)
+	return std::string();
 bool dirt;																		// 06/29/03 AM.
 CON *word = kbm_->dict_get_word(str,dirt);							// 06/29/03 AM.
 if (!word)																		// 06/29/03 AM.
-	return false;																// 06/29/03 AM.
+	return std::string();
 if (dirt)																		// 06/29/03 AM.
 	dirty_ = true;																// 06/29/03 AM.
-
-kbm_->acon_->con_to_path(word, /*DU*/ buf);
-if (!*buf)
-	return false;
-buf[bufsize-1] = '\0';	// At least be sure the string terminates somewhere.
-return true;
+return kbm_->acon_->con_path(word);
 }
 
 
@@ -1385,7 +1393,7 @@ return true;
 *			by blanks.  eg "root" "gram" "Simple".
 *			Unlike wordPath, does not add the word if it is not already in
 *			the dictionary.  (Per Dave's request.)
-* WARN:	bufsize not handled internally.
+* NOTE:	A path that does not fit is cut; see the ...Str() variants. (#861)
 ********************************************/
 
 bool CG::findWordpath(_TCHAR *str, /*DU*/ _TCHAR *buf, int bufsize)
@@ -1393,14 +1401,14 @@ bool CG::findWordpath(_TCHAR *str, /*DU*/ _TCHAR *buf, int bufsize)
 *buf = '\0';
 if (!str || !*str || bufsize < PATHSIZ)
 	return false;
-CON *word;
-if (!(word = kbm_->dict_find_word(str)))
-	return false;
-kbm_->acon_->con_to_path(word, /*DU*/ buf);
-if (!*buf)
-	return false;
-buf[bufsize-1] = '\0';	// At least be sure the string terminates somewhere.
-return true;
+return copyPath(findWordpathStr(str), /*UP*/ buf, bufsize);
+}
+
+std::string CG::findWordpathStr(_TCHAR *str)
+{
+if (!str || !*str)
+	return std::string();
+return kbm_->acon_->con_path(kbm_->dict_find_word(str));
 }
 
 
@@ -1474,13 +1482,9 @@ bool CG::attrExistsrec(CONCEPT *tree, bool root, _TCHAR *attr, _TCHAR *val)
 if (!tree)
 	return false;
 
-_TCHAR ptr[MAXPATH];				// Fix.	// 10/01/99 AM.
-ptr[0] = '\0';						// Fix.	// 10/01/99 AM.
-if (findVal(tree, attr, /*UP*/ ptr))
-	{
-	if (ptr && *ptr && !_tcscmp(val, ptr))			// FOUND IT!
-		return true;
-	}
+_TCHAR *ptr = strVal(tree, attr);
+if (ptr && *ptr && !_tcscmp(val, ptr))			// FOUND IT!
+	return true;
 
 // If first in list of concepts, manage it.
 if (!root && !((CON *)tree)->prev)
@@ -1519,18 +1523,14 @@ if (!tree)
 	return false;
 
 // Look for attribute in concept's phrase.
-_TCHAR ptr[MAXPATH];
 CON *node;
 if ((node = kbm_->acon_->con_phrase((CON *) tree)))
 	{
 	for (; node; node = node->next)
 		{
-		ptr[0] = '\0';
-		if (findVal(node, attr, /*UP*/ ptr))
-			{
-			if (ptr && *ptr && !_tcscmp(val, ptr))		// FOUND IT!
-				return true;
-			}
+		_TCHAR *ptr = strVal(node, attr);
+		if (ptr && *ptr && !_tcscmp(val, ptr))		// FOUND IT!
+			return true;
 		}
 	}
 
@@ -1584,10 +1584,9 @@ void CG::attrChangerec(
 if (!tree)
 	return;
 
-_TCHAR ptr[MAXPATH];		// FIX.	// 08/12/99 AM.
-ptr[0] = '\0';				// FIX.	// 08/12/99 AM.
 // Look for attribute in the current concept.
-if (findVal(tree, attr, /*UP*/ ptr))
+_TCHAR *ptr = strVal(tree, attr);
+if (ptr)
 	{
 	if (ptr && *ptr && !_tcscmp(val, ptr))			// FOUND IT!
 		{
@@ -1603,8 +1602,8 @@ if ((node = kbm_->acon_->con_phrase((CON *) tree)))
 	{
 	for (; node; node = node->next)
 		{
-		ptr[0] = '\0';
-		if (findVal(node, attr, /*UP*/ ptr))
+		ptr = strVal(node, attr);
+		if (ptr)
 			{
 			if (ptr && *ptr && !_tcscmp(val, ptr))		// FOUND IT!
 				{
@@ -3120,20 +3119,19 @@ std::_t_ofstream *f_attr = new std::_t_ofstream(TCHAR2A(o_attr));	// 07/01/03 AM
 
 // GET PATH TO "root" CONCEPT.
 CONCEPT *parent = Up(root);
-_TCHAR spath[MAXPATH];
+std::string spath;		// Any length. (#861)
 if (!parent)			// Root of hierarchy
 	{
-	spath[0] ='\0';
 	f_hier << _T("add empty") << std::endl;
 	f_hier << _T("add root") << std::endl;
 	}
 else
-	kbm_->acon_->con_to_path((struct con *)parent, /*UP*/ spath);
+	spath = conceptPathStr(parent);
 
 // Traverse the subtree.  Write out the goodies.
 long n_attr=0;												// 07/01/03 AM.
 long c_attr=0;												// 07/01/03 AM.
-if (!writeTree(root, true, f_hier,f_word,f_phr, spath,
+if (!writeTree(root, true, f_hier,f_word,f_phr, (_TCHAR *) spath.c_str(),
 			f_attr,n_attr,c_attr,0,0))					// 07/01/03 AM.
 	{
 	delete f_attr;											// 08/07/03 AM.
@@ -3188,6 +3186,15 @@ return true;
 /////////                      UTILITIES                  /////////////////
 ///////////////////////////////////////////////////////////////////////////
 
+// A string with special chars escaped, of any length (#861).
+static std::string prepStr(_TCHAR *str)
+{
+if (!str || !*str)
+	return std::string();
+std::vector<_TCHAR> buf(2 * _tcslen(str) + 1);
+return prep_str(&buf[0], str);
+}
+
 /********************************************
 * FN:		WRITETREE
 * SUBJ:	Traverse and write the knowledge base in memory to files.
@@ -3214,16 +3221,14 @@ bool CG::writeTree(
 if (!root)
 	return true;
 
-//char name[128];
-_TCHAR name[MAXSTR];	// 12/17/03 AM.
-if (!conceptName(root, name))
+_TCHAR *name = conceptNameStr(root);
+if (!name)
 	{
 	*cgerr << _T("[writeTree: No concept name.]") << std::endl;
 	return false;
 	}
 
-_TCHAR buf[MAXMSG];
-prep_str(buf, name);
+std::string buf = prepStr(name);
 
 // Print information for the current concept.
 CON *con;
@@ -3290,17 +3295,17 @@ switch (con->kind)
 	}
 
 // Make path to concept itself.
-_TCHAR conpath[MAXPATH*2];
+std::string cpath;
 if (path && *path)
-	_stprintf(conpath, _T("%s \"%s\""), path, buf);
-else if (*buf && !_tcscmp(buf,_T("concept")))				// CHECK.	// 12/28/01 AM.
-	_stprintf(conpath, _T("\"%s\""), buf);
+	cpath = std::string(path) + " \"" + buf + "\"";
+else if (buf == _T("concept"))				// CHECK.	// 12/28/01 AM.
+	cpath = "\"" + buf + "\"";
 else																				// 12/28/01 AM.
 	{
 	*cgerr << _T("[writeTree:  Bad path.]") << std::endl;						// 12/28/01 AM.
 	return false;																// 12/28/01 AM.
 	}
-	//strcpy(conpath, name);
+_TCHAR *conpath = (_TCHAR *) cpath.c_str();
 
 // Print attributes for current concept.
 // Print phrase for current concept.
@@ -3388,8 +3393,7 @@ CON *slot;
 _TCHAR *str, *s_slot;
 _TCHAR *s_kind;
 _TCHAR buf[MAXPATH];					// 04/29/99 AM.
-_TCHAR sbuf[MAXPATH];					// 04/29/99 AM.
-_TCHAR strbuf[MAXPATH*2];				// 04/30/99 AM.
+std::string sbuf, strbuf;				// Any length. (#861)
 int val_pos = 0;	// If concept value is a node.	// 10/09/05 AM.
 
 while (attrs)
@@ -3407,8 +3411,8 @@ while (attrs)
 		}
 
    vals   = p_slot->next;
-	kbm_->acon_->con_to_path(slot, /*UP*/ sbuf);		// 04/29/99 AM.
-   s_slot = sbuf;								// 04/29/99 AM.
+	sbuf = kbm_->acon_->con_path(slot);
+   s_slot = (_TCHAR *) sbuf.c_str();
    while (vals)
       {
 		/*
@@ -3450,27 +3454,25 @@ while (attrs)
 					{
 					// Get position of the node.								// 10/09/05 AM.
 					val_pos = kbm_->acon_->con_ord(qcon);					// 10/09/05 AM.
-					kbm_->acon_->con_to_path(hcon, /*UP*/ buf);			// 10/09/05 AM.
+					strbuf = kbm_->acon_->con_path(hcon);
 					}
 				else																	// 10/09/05 AM.
-					kbm_->acon_->con_to_path(vals->v.vcon, /*UP*/ buf);// 04/29/99 AM.
+					strbuf = kbm_->acon_->con_path(vals->v.vcon);
 				//str = kbm_->acon_->con_str(vals->v.vcon);				// 04/29/99 AM.
-				str = buf;															// 04/29/99 AM.
+				str = (_TCHAR *) strbuf.c_str();
 				s_kind = _T("pcon");
 				}
 				break;
          case pSYM:
 				str = vals->v.vsym->str;
-				prep_str(buf, str);											// 04/30/99 AM.
-				_stprintf(strbuf, _T("\"%s\""), buf);							// 04/30/99 AM.
-				str = strbuf;													// 04/30/99 AM.
+				strbuf = "\"" + prepStr(str) + "\"";
+				str = (_TCHAR *) strbuf.c_str();
 				s_kind = _T("psym");
 				break;
          case pST:
 				str = vals->v.vst;
-				prep_str(buf, str);											// 04/30/99 AM.
-				_stprintf(strbuf, _T("\"%s\""), buf);							// 04/30/99 AM.
-				str = strbuf;													// 04/30/99 AM.
+				strbuf = "\"" + prepStr(str) + "\"";
+				str = (_TCHAR *) strbuf.c_str();
 				s_kind = _T("pst");
 				break;
          case pNUM:
@@ -3566,7 +3568,6 @@ if (!(phr = kbm_->acon_->con_phrase(con)))
 
 CON *ptr;				// For traversing.
 CON *bas;				// Node's basic concept.
-_TCHAR buf[MAXPATH];
 
 // Traverse phrase and write it out.
 o_phr << _T("ind phrase") << std::endl;
@@ -3574,8 +3575,7 @@ o_phr << path << std::endl;
 for (ptr = phr; ptr; ptr = ptr->next)
 	{
 	bas = kbm_->acon_->nc(ptr);
-	kbm_->acon_->con_to_path(bas, /*UP*/ buf);
-	o_phr << buf << std::endl;
+	o_phr << kbm_->acon_->con_path(bas) << std::endl;
 	}
 o_phr << _T("end ind") << std::endl << std::endl;
 

@@ -1,0 +1,12 @@
+###############################################
+# FILE:     vars.nlp
+# SUBJ:     A long string in a node variable and an error message.
+###############################################
+
+@NODES _ROOT
+@POST
+S("long") = bigtext(14);
+"out.txt" << "var " << strlength(S("long")) << "\n";
+single();
+@RULES
+_test <- Long _xWHITE text @@

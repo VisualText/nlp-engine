@@ -180,13 +180,13 @@ ui_read_con(
 	CON **con
 	)
 {
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 LIST *args;
 bool ok;
 
 if (!silent)																	// 02/21/00 AM.
 	*out << prompt << std::flush;
-ok  = args_read(in, out, silent,cg->alist_, buf,CMD_SIZE, &args);
+ok  = args_read(in, out, silent,cg->alist_, buf, &args);
 if (!ok) return(false);
 ok = path_to_con(args,cg, /*UP*/ con);
 cg->alist_->list_free(args, LNULL);
@@ -213,13 +213,13 @@ ui_read_end(
 	ALIST *alist
 	)
 {
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 LIST *args;
 bool ok;
 
 if (!silent)																// 02/21/00 AM.
 	*out << prompt << std::flush;
-ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &args);
+ok  = args_read(in, out, silent,alist, buf, &args);
 if (!ok) return(false);
 
 if (!_tcscmp(_T("end"), ALIST::list_str(&args,buf)))
@@ -252,14 +252,14 @@ ui_read_num(
 	long *num
 	)
 {
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 LIST *args;
 bool ok;
 ALIST *alist = cg->alist_;
 
 if (!silent)																// 02/21/00 AM.
 	*out << prompt << std::flush;
-ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &args);
+ok  = args_read(in, out, silent,alist, buf, &args);
 if (!ok) return(false);
 if (!args)	// 10/31/06 AM.
    {
@@ -300,14 +300,14 @@ ui_read_pkind(
 	PKIND *pkind
 	)
 {
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 LIST *args;
 bool ok;
 ALIST *alist = cg->alist_;
 
 if (!silent)																// 02/21/00 AM.
 	*out << prompt << std::endl;
-ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &args);
+ok  = args_read(in, out, silent,alist, buf, &args);
 if (!ok) return(false);
 if (args->next)
    {
@@ -343,7 +343,7 @@ ui_read_sym(
 	SYM **sym
 	)
 {
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 LIST *args;
 bool ok;
 ALIST *alist = cg->alist_;
@@ -351,7 +351,7 @@ ALIST *alist = cg->alist_;
 ok = true;
 if (!silent)																// 02/21/00 AM.
 	*out << prompt << std::endl;
-ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &args);
+ok  = args_read(in, out, silent,alist, buf, &args);
 if (!ok) return(false);
 if (args->next)
    {
@@ -391,7 +391,7 @@ ui_read_word(
 	)
 {
 *wcon = 0;
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 LIST *args;
 bool ok;
 ALIST *alist = cg->alist_;
@@ -399,7 +399,7 @@ ALIST *alist = cg->alist_;
 ok = true;
 if (!silent)
 	*out << prompt << std::endl;
-ok  = args_read(in, out, silent,alist, buf,CMD_SIZE, &args);
+ok  = args_read(in, out, silent,alist, buf, &args);
 if (!ok) return(false);
 if (args->next)
    {

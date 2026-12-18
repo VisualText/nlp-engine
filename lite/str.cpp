@@ -1798,6 +1798,22 @@ return buf;
 
 
 /********************************************
+* FN:		SUBST_SIZE
+* SUBJ:	Room that str_subst() needs for its result, terminator included.
+********************************************/
+
+size_t subst_size(_TCHAR *str, _TCHAR *oldstr, _TCHAR *newstr)
+{
+size_t len = (str ? _tcsclen(str) : 0);
+size_t olen = (oldstr ? _tcsclen(oldstr) : 0);
+size_t nlen = (newstr ? _tcsclen(newstr) : 0);
+if (!olen || nlen <= olen)
+	return len + 1;
+return len + (len / olen) * (nlen - olen) + 1;
+}
+
+
+/********************************************
 * FN:	   STR_SUBST
 * CR:	   09/22/00 Dd.
 * SUBJ: Substitute a substring with a new string
@@ -2172,7 +2188,8 @@ if (empty(str) || empty(strList))
 
 // Rewriting this monstrosity.											// 10/16/00 AM.
 _TCHAR *save = strList;		// SAVE FOR DEBUGGING.					// 10/17/00 AM.
-_TCHAR buff[SPELL_BUF_LEN];	// Buffer for current candidate.
+std::vector<_TCHAR> cand(_tcsclen(strList) + 1);	// Any length. (#862)
+_TCHAR *buff = &cand[0];	// Buffer for current candidate.
 int weight = -1;				// Weight of current candidate.
 long len = 0;					// Length of current candidate.
 _TCHAR *candStr=0;				// Start of current candidate in strList.
@@ -3380,28 +3397,30 @@ if (!strcmp_ni(url_str,_T("http://"),7))
 
 // Now unpack both URLs and compare piecy parts.
 _TCHAR uscheme[64];
-_TCHAR unet_loc[256];
+std::vector<_TCHAR> uparts(4 * (_tcsclen(url_str) + 1));	// Any length. (#862)
+_TCHAR *unet_loc = &uparts[0];
 bool uabsflag = false;
 long upathlen = 0;
 Dlist<Iarg> *upath = 0;
 bool uendslash = false;
-_TCHAR uparams[256];
-_TCHAR uquery[256];
-_TCHAR ufragment[256];
+_TCHAR *uparams = unet_loc + 1 * (_tcsclen(url_str) + 1);
+_TCHAR *uquery = unet_loc + 2 * (_tcsclen(url_str) + 1);
+_TCHAR *ufragment = unet_loc + 3 * (_tcsclen(url_str) + 1);
 if (!unpack_url(url_str,parse,
 		/*DU*/
 		uscheme,unet_loc,uabsflag,upathlen,upath,uendslash,uparams,uquery,ufragment))
 	return false;
 
 _TCHAR bscheme[64];
-_TCHAR bnet_loc[256];
+std::vector<_TCHAR> bparts(4 * (_tcsclen(base_str) + 1));	// Any length. (#862)
+_TCHAR *bnet_loc = &bparts[0];
 bool babsflag = false;
 long bpathlen = 0;
 Dlist<Iarg> *bpath = 0;
 bool bendslash = false;
-_TCHAR bparams[256];
-_TCHAR bquery[256];
-_TCHAR bfragment[256];
+_TCHAR *bparams = bnet_loc + 1 * (_tcsclen(base_str) + 1);
+_TCHAR *bquery = bnet_loc + 2 * (_tcsclen(base_str) + 1);
+_TCHAR *bfragment = bnet_loc + 3 * (_tcsclen(base_str) + 1);
 if (!unpack_url(base_str,parse,
 		/*DU*/
 		bscheme,bnet_loc,babsflag,bpathlen,bpath,bendslash,bparams,bquery,bfragment))
@@ -3820,10 +3839,13 @@ bool combine_url(
 {
 buf[0] = '\0';
 
-_TCHAR pathbuf[1024];
-pathbuf[0] = '\0';
-_TCHAR *ptr = pathbuf;
 Delt<Iarg> *darg;
+size_t pathsize = 1;		// Any length. (#862)
+for (darg = (path ? path->getFirst() : 0); darg; darg = darg->Right())
+	pathsize += _tcsclen(darg->getData()->getStr()) + 1;
+std::vector<_TCHAR> pathvec(pathsize);
+_TCHAR *pathbuf = &pathvec[0];
+_TCHAR *ptr = pathbuf;
 Iarg *iarg;
 _TCHAR *strx = 0;
 if (path && (darg = path->getFirst()) )

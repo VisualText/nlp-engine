@@ -295,9 +295,8 @@ for (;;)
 	{
 	jr_ws(p);
 	++n;
-	_TCHAR name[MAXSTR];
-	_stprintf(name, "%s%ld", key, n);
-	CONCEPT *child = (cg && con) ? cg->makeConcept(con, name) : 0;
+	std::string name = std::string(key) + std::to_string(n);	// Any length. (#861)
+	CONCEPT *child = (cg && con) ? cg->makeConcept(con, (_TCHAR *) name.c_str()) : 0;
 
 	if (*p == '{')
 		{

@@ -1,0 +1,17 @@
+###############################################
+# FILE:     kbattr.nlp
+# SUBJ:     Long text: kbattr.
+###############################################
+
+@CODE
+L("k") = 10;
+while (L("k") <= 17) {
+L("s") = bigtext(L("k"));
+"out.txt" << strlength(L("s")) << ":";
+L("c") = makeconcept(findroot(),"attrs" + str(L("k")));
+addstrval(L("c"),L("s"),"v");
+"out.txt" << " " << strval(L("c"),L("s")) << " " << strlength(attrname(findattrs(L("c"))));
+"out.txt" << "\n";
+if (L("k") == 10) L("k") = 13; else if (L("k") == 13) L("k") = 14; else if (L("k") == 14) L("k") = 17; else L("k") = 18;
+}
+@@CODE
