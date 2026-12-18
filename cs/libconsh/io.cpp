@@ -174,9 +174,7 @@ switch(con->kind)
          }
 		
 		// 08/31/99 AM. Print path for concept!
-		_TCHAR buf[1024];
-		cg->acon_->con_to_path(con, /*DU*/ buf);
-		*out << _T("path=") << buf << std::endl;
+		*out << _T("path=") << cg->acon_->con_path(con) << std::endl;
 
       break;
    default:

@@ -1,0 +1,16 @@
+###############################################
+# FILE:     funcs.nlp
+# SUBJ:     Text of any length through the string functions (#862).
+# NOTE:     100,000 characters or more overran a fixed buffer on the stack.
+###############################################
+
+@DECL
+bigtext(L("n")) {	# 10 * 2^n characters.
+L("s") = "abcd efgh ";
+while (L("n") > 0) { L("s") = L("s") + L("s"); L("n")--; }
+return L("s");
+}
+@@DECL
+@NODES _ROOT
+@RULES
+_xNIL <- _xNIL @@

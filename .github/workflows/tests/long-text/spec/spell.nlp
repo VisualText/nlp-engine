@@ -1,0 +1,15 @@
+###############################################
+# FILE:     spell.nlp
+# SUBJ:     Long text: spell.
+###############################################
+
+@CODE
+L("k") = 10;
+while (L("k") <= 17) {
+L("s") = bigtext(L("k"));
+"out.txt" << strlength(L("s")) << ":";
+"out.txt" << " " << strspellcandidate("word",strsubst(L("s")," ","x") + " wordy") << " " << strspellcompare("word","words");
+"out.txt" << "\n";
+if (L("k") == 10) L("k") = 13; else if (L("k") == 13) L("k") = 14; else if (L("k") == 14) L("k") = 17; else L("k") = 18;
+}
+@@CODE

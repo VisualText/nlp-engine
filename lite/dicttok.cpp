@@ -313,19 +313,17 @@ bool DICTTok::ApplyDictFiles() {
 				vals = cg_->findVals(con, _T("l"));
 				litFlag = true;
 			}
-			_TCHAR suggName[MAXSTR];
+			std::string sugg;		// Any length. (#861)
 			bool reduces = true;
 			if (vals) {
 				suggested = popsval(vals);
-				if (!litFlag)
-					sprintf(suggName,_T("_%s"),suggested);
-				else
-					sprintf(suggName,_T("%s"),suggested);
+				sugg = std::string(litFlag ? "" : "_") + (suggested ? suggested : "");
 			} else if (length > 1) {
-				sprintf(suggName,_T("_phrase"));
+				sugg = "_phrase";
 			} else {
 				reduces = false;
 			}
+			_TCHAR *suggName = (_TCHAR *) sugg.c_str();
 
 			Pn *pn = node->getData();
 
@@ -587,9 +585,7 @@ bool DICTTok::splitToken(Node<Pn>* &node, CONCEPT *con) {
 	VAL *vals = cg_->findVals(con, _T("split"));
 	if (!vals || !cg_->isValStr(vals))
 		return false;
-	_TCHAR value[MAXSTR];
-	value[0] = '\0';
-	cg_->popSval(vals, value);
+	_TCHAR *value = cg_->valStr(vals);		// Any length. (#861)
 
 	std::vector<std::string> words;
 	std::string spelled;
@@ -708,13 +704,11 @@ void DICTTok::markSource(Node<Pn> *node, CONCEPT *entry) {
 		return;
 	if (Ivar::nodeVarhasval(node->getData(), _T("dictfile")))
 		return;
-	_TCHAR buf[MAXSTR];
 	_TCHAR *key, *val;
 	VAL *vals = cg_->findVals(entry, _T("dictfile"));
 	if (vals && cg_->isValStr(vals)) {
-		cg_->popSval(vals, buf);
 		parse_->internStr(_T("dictfile"), key);
-		parse_->internStr(buf, val);
+		parse_->internStr(cg_->valStr(vals), val);
 		replaceStr(node, key, val);
 	}
 	vals = cg_->findVals(entry, _T("dictline"));
@@ -1232,7 +1226,6 @@ inline bool DICTTok::findAttrs(Node<Pn> *node, CONCEPT *con, _TCHAR *str, bool i
 
 bool DICTTok::applyAttrs(Node<Pn> *node, CONCEPT *con) {
 	_TCHAR attrName[NAMESIZ];
-	_TCHAR bufval[NAMESIZ];
 	ATTR *attrs = cg_->findAttrs(con);
 	bool reduceIt = false;
 	_TCHAR *val;
@@ -1275,8 +1268,7 @@ bool DICTTok::applyAttrs(Node<Pn> *node, CONCEPT *con) {
 			&& _tcscmp(_T("join"),strattr) && _tcscmp(_T("split"),strattr)) {
 			// This needs to loop if there is more than one value for the same attribute
 			if (cg_->isValStr(vals)) {
-				cg_->popSval(vals,bufval);
-				parse_->internStr(bufval, strval);
+				parse_->internStr(cg_->valStr(vals), strval);	// Any length. (#861)
 				replaceStr(node,strattr,strval);
 			} else if (cg_->isValNum(vals)) {
 				long long num = 0L;
@@ -1303,9 +1295,9 @@ bool DICTTok::checkCase(_TCHAR *name, Node<Pn> *node, bool &lower, bool &cap, bo
 		}
 		else {
 			cap = true;
-			_TCHAR ucstr[MAXSTR];
-			str_to_upper(name, ucstr);
-			if (!_tcscmp(name,ucstr)) {
+			std::vector<_TCHAR> ucstr(3 * _tcslen(name) + 4);	// Can lengthen. (#862)
+			str_to_upper(name, &ucstr[0]);
+			if (!_tcscmp(name,&ucstr[0])) {
 				upper = true;
 			}
 			found = true;
@@ -1383,9 +1375,14 @@ inline _TCHAR *DICTTok::popsval(
 	)
 {
 
-_TCHAR buf[MAXSTR];
-cg_->popSval(val, /*UP*/ buf);
-if (!buf[0])		
+_TCHAR num[MAXSTR];
+_TCHAR *buf = cg_->valStr(val);		// Any length. (#861)
+if (!buf)
+	{
+	cg_->popSval(val, /*UP*/ num);
+	buf = num;
+	}
+if (!buf[0])
 	return 0;
 
 _TCHAR *str;

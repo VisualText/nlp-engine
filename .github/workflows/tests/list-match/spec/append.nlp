@@ -1,0 +1,15 @@
+###############################################
+# FILE:     append.nlp
+# SUBJ:     Building a string piece by piece (#859).
+# NOTE:     Compiled, every step was kept in one hash chain: 6000 appends took
+#           minutes instead of a fraction of a second. CI runs this with a limit.
+###############################################
+
+@CODE
+L("i") = 0;
+while (L("i") < 6000) { L("s") = L("s") + ", abcdefgh"; L("i")++; }
+"out.txt" << "appended " << strlength(L("s")) << "\n";
+G("x") = "abcdefghijklmnopqrstuvwxyz";
+L("a") = G("x") + "1"; L("b") = G("x") + "2"; L("c") = G("x") + "1";
+"out.txt" << "long strings " << (L("a") == L("b")) << (L("a") == L("c")) << "\n";
+@@CODE

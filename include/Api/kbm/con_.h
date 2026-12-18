@@ -16,6 +16,8 @@ All rights reserved.
 #ifndef ACON_H_
 #define ACON_H_
 
+#include <string>
+
 /* 10/19/95 AM. */
 /* Maximum number of phrase elements allowed. */
 // 08/09/99 AM. 25 NOT BIG ENOUGH!!
@@ -157,7 +159,7 @@ public:
 	static long con_ord(CON*);                                  // 10/09/05 AM.
 	static CON *con_last(CON*);
 	static _TCHAR *con_to_path(CON*,/*UP*/_TCHAR*);
-	static void con_to_path_r(CON*,/*UP*/_TCHAR*&);
+	static std::string con_path(CON*);		// Path of any length. (#861)
 	static bool con_remove(CON*);
 	static CON *con_parent(CON*);
 

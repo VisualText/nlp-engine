@@ -73,6 +73,12 @@ out += '"';
 return out;
 }
 
+// The KB's own string, of any length (#861); "" if there is none.
+static _TCHAR *json_str(_TCHAR *str)
+{
+return str ? str : (_TCHAR *) _T("");
+}
+
 /********************************************
 * FN:		JSON_INDENT
 * CR:		08/04/26 DD.
@@ -163,12 +169,9 @@ if (!cg || !str || !con)
 std::string first(str);
 first += "1";
 
-_TCHAR nbuf[MAXSTR];
 for (CONCEPT *child = cg->Down(con); child; child = cg->Next(child))
 	{
-	nbuf[0] = '\0';
-	cg->conceptName(child, /*UP*/ nbuf);
-	if (first == nbuf)
+	if (first == json_str(cg->conceptNameStr(child)))
 		return true;
 	}
 return false;
@@ -184,11 +187,9 @@ return false;
 
 static bool json_has_attributes(CG *cg, CONCEPT *con)
 {
-_TCHAR abuf[MAXSTR];
 for (ATTR *attrs = cg->findAttrs(con); attrs; cg->popAttr(attrs))
 	{
-	abuf[0] = '\0';
-	cg->attrName(attrs, /*UP*/ abuf, MAXSTR);
+	_TCHAR *abuf = json_str(cg->attrNameStr(attrs));
 	if (!is_count_con(cg, abuf, con))
 		return true;
 	}
@@ -217,13 +218,10 @@ if (!attrs)
 
 bool first_attr = true;
 bool has_attrs = false;
-_TCHAR abuf[MAXSTR];
-_TCHAR vbuf[MAXLINE];
 
 while (attrs)
 	{
-	abuf[0] = '\0';
-	cg->attrName(attrs, /*UP*/ abuf, MAXSTR);
+	_TCHAR *abuf = json_str(cg->attrNameStr(attrs));
 
 	if (!is_count_con(cg, abuf, con))
 		{
@@ -247,10 +245,7 @@ while (attrs)
 			{
 			CONCEPT *c = 0;
 			cg->popVal(vals, /*UP*/ c);
-			vbuf[0] = '\0';
-			if (c)
-				cg->conceptPath(c, /*UP*/ vbuf);
-			os << json_escape(vbuf).c_str();
+			os << json_escape(cg->conceptPathStr(c).c_str()).c_str();
 			}
 		else if (type == 3)
 			{
@@ -263,9 +258,7 @@ while (attrs)
 			}
 		else
 			{
-			vbuf[0] = '\0';
-			cg->popVal(vals, /*UP*/ vbuf);
-			os << json_escape(vbuf).c_str();
+			os << json_escape(json_str(cg->valStr(vals))).c_str();
 			}
 
 		first_attr = false;
@@ -307,13 +300,11 @@ CONCEPT *con = cg->Down(parent);
 bool first = true;
 bool in_array = false;
 std::string array_base;
-_TCHAR nbuf[MAXSTR];
 std::string base, num;
 
 while (con)
 	{
-	nbuf[0] = '\0';
-	cg->conceptName(con, /*UP*/ nbuf);
+	_TCHAR *nbuf = json_str(cg->conceptNameStr(con));
 	bool counted = separate_con_count(nbuf, /*UP*/ base, num);
 	bool continues = counted && in_array && base == array_base;
 
@@ -405,9 +396,7 @@ std::_t_ofstream os(TCHAR2CA(path));
 if (!os)
 	return false;
 
-_TCHAR nbuf[MAXSTR];
-nbuf[0] = '\0';
-cg->conceptName(con, /*UP*/ nbuf);
+_TCHAR *nbuf = json_str(cg->conceptNameStr(con));
 
 // NOTE: the top concept's name is emitted raw between quotes, not through
 // JsonStr.  Matching that, quirk and all.

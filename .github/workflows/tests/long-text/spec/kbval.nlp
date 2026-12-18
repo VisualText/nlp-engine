@@ -1,0 +1,19 @@
+###############################################
+# FILE:     kbval.nlp
+# SUBJ:     Long text: kbval.
+###############################################
+
+@CODE
+L("k") = 10;
+while (L("k") <= 17) {
+L("s") = bigtext(L("k"));
+"out.txt" << strlength(L("s")) << ":";
+L("c") = makeconcept(findroot(),"long" + str(L("k")));
+addstrval(L("c"),"text",L("s"));
+addstrval(L("c"),"after","short");
+"out.txt" << " " << strlength(strval(L("c"),"text")) << " " << (strval(L("c"),"text") == L("s")) << " " << strval(L("c"),"after") << " " << strlength(getstrval(findvals(L("c"),"text"))) << " " << strlength(getsval(findvals(L("c"),"text"))) << " " << strlength(inheritval(L("c"),"text",findroot()));
+"out.txt" << " " << attrexists(findroot(),"text",L("s")) << attrexists(findroot(),"text","none");
+"out.txt" << "\n";
+if (L("k") == 10) L("k") = 13; else if (L("k") == 13) L("k") = 14; else if (L("k") == 14) L("k") = 17; else L("k") = 18;
+}
+@@CODE

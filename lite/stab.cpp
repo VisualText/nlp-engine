@@ -12,6 +12,7 @@ All rights reserved.
 *******************************************************************************/
 
 #include "StdAfx.h"
+#include <string.h>
 #include "machine.h"	// 10/25/06 AM.
 #include "u_out.h"		// 01/19/06 AM.
 #include "lite/global.h"
@@ -168,11 +169,13 @@ _TCHAR *Stab::addStrNC(_TCHAR *str, long len)
 {
 if (len >= STAB_SEG_SIZE)		// Whopper string.
 	{
-	std::_t_strstream gerrStr;
-	gerrStr << _T("[Add string: String length ") << len
-		  << _T(" is too large for table.") << std::ends;
-	errOut(&gerrStr,false);
-	return 0;
+	_TCHAR *whole = bigSeg(len);
+	if (whole)
+		{
+		memcpy(whole, str, len * sizeof(_TCHAR));
+		whole[len] = '\0';
+		}
+	return whole;
 	}
 
 // If string too large for current segment, create a new one.
@@ -205,11 +208,10 @@ _TCHAR *Stab::addStrNC(long len)
 {
 if (len >= STAB_SEG_SIZE)		// Whopper string.
 	{
-	std::_t_strstream gerrStr;
-	gerrStr << _T("[Add string: String length ") << len
-		  << _T(" is too large for table.") << std::ends;
-	errOut(&gerrStr,false);
-	return 0;
+	_TCHAR *whole = bigSeg(len);
+	if (whole)
+		*whole = '\0';
+	return whole;
 	}
 
 // If string too large for current segment, create a new one.
@@ -233,6 +235,36 @@ if (len + 1 == currSize())
 	ptr_ = 0;					// Notify that this segment is full.
 
 return save;
+}
+
+
+/********************************************
+* FN:		BIGSEG
+* SUBJ:	Make a segment of its own for a string longer than a segment. (#861)
+* RET:	The segment, or 0 if the table is full.
+* NOTE:	The string table used to refuse these, so the string was lost.
+********************************************/
+
+_TCHAR *Stab::bigSeg(long len)
+{
+if (last_ + 1 >= STAB_SEG_MAX)
+	{
+	std::_t_strstream gerrStr;
+	gerrStr << _T("[String table is full.]") << std::ends;
+	errOut(&gerrStr,false);
+	return 0;
+	}
+_TCHAR *seg = Chars::create(len + 1);
+if (!seg)
+	return 0;
+
+// Goes right after the current segment, ahead of any spare ones.
+++last_;
+++curr_;
+seg_[last_] = seg_[curr_];
+seg_[curr_] = seg;
+ptr_ = 0;		// This segment is full.
+return seg;
 }
 
 

@@ -1,0 +1,8 @@
+@NODES _ROOT
+
+@POST
+"out.txt" << "hashed plain: " << phrasetext() << "\n";
+noop();
+
+@RULES
+_xNIL <- _xWILD [one match=(cafe filla fillb fillc filld fille fillf fillg fillh filli fillj fillk filll)] @@

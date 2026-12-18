@@ -12,6 +12,7 @@ All rights reserved.
 *******************************************************************************/
 
 #include "StdAfx.h"
+#include <stdio.h>
 #include <filesystem>		// #323.
 #include <limits.h>	//MAXINT,MAXLONG,MAX_INT,MAX_LONG			// 01/20/00 AM.
 #include <locale.h>	// For char handling.							// 01/06/03 AM.
@@ -1321,10 +1322,9 @@ if (sem1->getType() != RS_KBATTR)
 ATTR *attr1 = sem1->getKBattr();
 
 // Get attr name from kb.
-_TCHAR buf[NAMESIZ];
-cg->attrName(attr1, buf, NAMESIZ);
+_TCHAR *buf = cg->attrNameStr(attr1);	// Any length. (#861)
 
-if (!*buf)															// FIX.	// 08/07/00 AM.
+if (!buf || !*buf)															// FIX.	// 08/07/00 AM.
 	{
 	_stprintf(Errbuf,_T("[attrname: Error. Attr with no name.]"));		// 05/18/01 AM.
 	return parse->errOut(false); // UNFIXED 													// 05/18/01 AM.
@@ -1961,9 +1961,9 @@ if (sem1->getType() != RS_KBCONCEPT)
 	}
 CONCEPT *conc1 = sem1->getKBconcept();
 
-_TCHAR buf[PATHSIZ];
+std::string path = cg->conceptPathStr(conc1);	// Any length. (#861)
+_TCHAR *buf = (_TCHAR *) path.c_str();
 _TCHAR *str;
-cg->conceptPath(conc1, /*UP*/ buf);
 if (!buf || !*buf)												// FIX.	// 02/09/01 AM.
 	return true;													// FIX.	// 02/09/01 AM.
 
@@ -2009,9 +2009,9 @@ if (!str1)																		// 10/30/00 AM.
 // Need to get the current KB.
 CG *cg = parse->getAna()->getCG();
 
-_TCHAR buf[PATHSIZ];
+std::string path = cg->wordPathStr(str1);	// Any length. (#861)
+_TCHAR *buf = (_TCHAR *) path.c_str();
 _TCHAR *str;
-cg->wordPath(str1, /*UP*/ buf);
 if (!buf || !*buf)												// FIX.	// 02/09/01 AM.
 	return true;													// FIX.	// 02/09/01 AM.
 
@@ -2059,9 +2059,9 @@ if (!str1)																		// 10/30/00 AM.
 CG *cg = parse->getAna()->getCG();
 
 
-_TCHAR buf[PATHSIZ];
+std::string path = cg->findWordpathStr(str1);	// Any length. (#861)
+_TCHAR *buf = (_TCHAR *) path.c_str();
 _TCHAR *str;
-cg->findWordpath(str1, /*UP*/ buf);
 if (!*buf)															// FIX.	// 09/07/00 AM.
 	return true;													// FIX.	// 09/07/00 AM.
 
@@ -7316,7 +7316,8 @@ if (!name1)																		// 10/30/00 AM.
 	return parse->errOut(true); // UNFIXED 														// 05/18/01 AM.
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(2 * _tcsclen(name1) + 2);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_wrap(name1, wrapSize, buf);
 
 _TCHAR *str;
@@ -7368,7 +7369,8 @@ if (!name1)																		// 10/30/00 AM.
 	return parse->errOut(true); // UNFIXED 														// 05/18/01 AM.
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(subst_size(name1, oldStr, newStr));	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_subst(name1, oldStr, newStr, buf);
 if (!buf[0])														// FIX.	// 02/09/01 AM.
 	return true;													// FIX.	// 02/09/01 AM.
@@ -7664,11 +7666,11 @@ bool cap = (is_upper((_TUCHAR)*str1) ? true : false);		// 12/16/01 AM.
 // Forget about mix cap!
 
 // Convert to lowercase.													// 09/28/00 AM.
-_TCHAR *lcstr1 = Chars::create(_tcsclen(str1) + 1);						// 09/28/00 AM.
+_TCHAR *lcstr1 = Chars::create(3 * _tcsclen(str1) + 4);						// 09/28/00 AM.
 str_to_lower(str1, lcstr1);												// 09/28/00 AM.
 
-_TCHAR buf[SPELL_BUF_LEN+1];
-buf[0] = '\0';
+std::vector<_TCHAR> room(_tcsclen(str2) + 1);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_spell_candidate(lcstr1, str2, buf);
 
 Chars::destroy(lcstr1);														// 09/28/00 AM.
@@ -7680,7 +7682,7 @@ if (buf[0] == '\0')															// 09/28/00 AM.
 // Convert best candidate to the letter case of given word.		// 09/28/00 AM.
 if (allcap)	// Orig word was all caps.									// 09/28/00 AM.
 	{
-	_TCHAR *ucstr = Chars::create(_tcsclen(buf) + 1);					// 09/28/00 AM.
+	_TCHAR *ucstr = Chars::create(3 * _tcsclen(buf) + 4);					// 09/28/00 AM.
 	str_to_upper(buf, ucstr);												// 09/28/00 AM.
 	parse->internStr(ucstr, /*UP*/ str);								// 09/28/00 AM.
 	Chars::destroy(ucstr);													// 09/28/00 AM.
@@ -7734,8 +7736,8 @@ if (!str1 || !*str1 || !str2 || !*str2)								// 09/28/00 AM.
 	return true;
 
 // Convert both strings to lowercase.									// 09/28/00 AM.
-_TCHAR *lcstr1 = Chars::create(_tcsclen(str1) + 1);						// 09/28/00 AM.
-_TCHAR *lcstr2 = Chars::create(_tcsclen(str2) + 1);						// 09/28/00 AM.
+_TCHAR *lcstr1 = Chars::create(3 * _tcsclen(str1) + 4);						// 09/28/00 AM.
+_TCHAR *lcstr2 = Chars::create(3 * _tcsclen(str2) + 4);						// 09/28/00 AM.
 str_to_lower(str1, lcstr1);												// 09/28/00 AM.
 str_to_lower(str2, lcstr2);												// 09/28/00 AM.
 
@@ -7781,7 +7783,7 @@ if (!str || !*str)
 	return true;
 
 // Convert to lowercase.													// 09/28/00 AM.
-_TCHAR *lcstr = Chars::create(_tcsclen(str) + 1);						// 09/28/00 AM.
+_TCHAR *lcstr = Chars::create(3 * _tcsclen(str) + 4);						// 09/28/00 AM.
 str_to_lower(str, lcstr);													// 09/28/00 AM.
 
 _TCHAR buf[SPELL_BUF_LEN];
@@ -7834,7 +7836,7 @@ if (len > MAXWORDLENGTH)										// FIX	// 11/13/01 AM.
 	sem = new RFASem(0LL);									// FIX	// 11/13/01 AM.
 	return true;													// FIX	// 11/13/01 AM.
 	}
-_TCHAR *lcstr = Chars::create(len + 1);									// 09/28/00 AM.
+_TCHAR *lcstr = Chars::create(3 * len + 4);									// 09/28/00 AM.
 str_to_lower(str, lcstr);													// 09/28/00 AM.
 
 long pos;
@@ -7890,7 +7892,7 @@ long long len = _tcsclen(str);														// 10/16/00 AM.
 if (len > MAXWORDLENGTH)				// Forget it		// FIX	// 11/13/01 AM.
 	return true;													// FIX	// 11/13/01 AM.
 
-_TCHAR *lcstr = Chars::create(len + 1);									// 09/28/00 AM.
+_TCHAR *lcstr = Chars::create(3 * len + 4);									// 09/28/00 AM.
 str_to_lower(str, lcstr);													// 09/28/00 AM.
 
 _TCHAR *istr = 0;
@@ -7928,7 +7930,7 @@ if (!str || !*str)
 // Convert best candidate to the letter case of given word.		// 09/28/00 AM.
 if (allcap)	// Orig word was all caps.									// 09/28/00 AM.
 	{
-	_TCHAR *ucstr = Chars::create(_tcsclen(str) + 1);					// 09/28/00 AM.
+	_TCHAR *ucstr = Chars::create(3 * _tcsclen(str) + 4);					// 09/28/00 AM.
 	str_to_upper(str, ucstr);												// 09/28/00 AM.
 	parse->internStr(ucstr, /*UP*/ istr);								// 09/28/00 AM.
 	Chars::destroy(ucstr);													// 09/28/00 AM.
@@ -9226,7 +9228,8 @@ if (!filepath || !*filepath)
 // Parse filepath.
 Dlist<Iarg> *list = new Dlist<Iarg>();		// Make empty list of args.
 _TCHAR *ptr = filepath;
-_TCHAR buf[MAXSTR];
+std::vector<_TCHAR> room(_tcsclen(filepath) + 1);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 _TCHAR *bptr = buf;
 _TCHAR *str;
 Iarg *arg;
@@ -9566,7 +9569,8 @@ if (empty(name1))		// "" in, "" out -- not a warning.	// 09/21/26 DD.
 	return true;
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(_tcsclen(name1) + 2);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 clean_str(name1, buf);
 
 _TCHAR *str;
@@ -9612,7 +9616,8 @@ if (empty(name1))		// "" in, "" out -- not a warning.	// 09/21/26 DD.
 	return true;
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(_tcsclen(name1) + 1);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_trim(name1, buf);
 
 _TCHAR *str;
@@ -9658,7 +9663,8 @@ if (empty(name1))		// "" in, "" out -- not a warning.	// 09/21/26 DD.
 	return true;
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(_tcsclen(name1) + 1);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_unique_chars(name1, buf);
 
 _TCHAR *str;
@@ -10824,7 +10830,8 @@ if (!name1)																		// 10/30/00 AM.
 	return parse->errOut(true); // UNFIXED 														// 05/18/01 AM.
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(2 * _tcsclen(name1) + 1);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_escape(name1, charsToEscapeStr, escapeChar[0], buf);
 if (!buf[0])														// FIX.	// 02/09/01 AM.
 	return true;													// FIX.	// 02/09/01 AM.
@@ -10878,7 +10885,8 @@ if (!name1)																		// 10/30/00 AM.
 	return parse->errOut(true); // UNFIXED 														// 05/18/01 AM.
 	}
 
-_TCHAR buf[100000];
+std::vector<_TCHAR> room(_tcsclen(name1) + 1);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 str_unescape(name1, charsToUnescapeStr, escapeChar[0], buf);
 if (!buf[0])														// FIX.	// 02/09/01 AM.
 	return true;													// FIX.	// 02/09/01 AM.
@@ -11034,7 +11042,7 @@ p /= name1;
 
 if (!std::filesystem::exists(p))
 	{
-	_stprintf(Errbuf,_T("[loadkbb: File not found in kb/user=%s]"),name1);
+	snprintf(Errbuf, MAXSTR, _T("[loadkbb: File not found in kb/user=%s]"),name1);
 	return parse->errOut(false); // UNFIXED
 	}
 
@@ -11089,7 +11097,7 @@ p /= name1;
 
 if (!std::filesystem::exists(p))
 	{
-	_stprintf(Errbuf,_T("[loaddict: File not found in kb/user=%s]"),name1);
+	snprintf(Errbuf, MAXSTR, _T("[loaddict: File not found in kb/user=%s]"),name1);
 	return parse->errOut(false); // UNFIXED
 	}
 
@@ -11331,7 +11339,7 @@ ok = std::filesystem::is_directory(dp, ec);
 
 if (!ok)
 	{
-	_stprintf(Errbuf,_T("[mkdir: Warning. Couldn't create directory=%s.]"),str);
+	snprintf(Errbuf, MAXSTR, _T("[mkdir: Warning. Couldn't create directory=%s.]"),str);
 	sem = new RFASem(0LL);	// 04/12/03 AM.
 	return parse->errOut(true); // UNFIXED
 	}
@@ -11780,7 +11788,7 @@ std::string contents;
 std::string err;
 if (!read_file_util(path, /*UP*/ contents, err))
 	{
-	_stprintf(Errbuf,_T("[readfile: %s path=%s]"),err.c_str(),path);
+	snprintf(Errbuf, MAXSTR, _T("[readfile: %s path=%s]"),err.c_str(),path);
 	return parse->errOut(true); // UNFIXED
 	}
 
@@ -11836,7 +11844,7 @@ std::filesystem::path p(path);
 if (!std::filesystem::is_regular_file(p, ec) || ec)
 	{
 	empty_array_util(/*UP*/ sem);
-	_stprintf(Errbuf,_T("[readlines: Not a readable file. path=%s]"),path);
+	snprintf(Errbuf, MAXSTR, _T("[readlines: Not a readable file. path=%s]"),path);
 	return parse->errOut(true); // UNFIXED
 	}
 
@@ -11844,7 +11852,7 @@ std::ifstream in(p, std::ios::binary);
 if (!in)
 	{
 	empty_array_util(/*UP*/ sem);
-	_stprintf(Errbuf,_T("[readlines: Couldn't open file. path=%s]"),path);
+	snprintf(Errbuf, MAXSTR, _T("[readlines: Couldn't open file. path=%s]"),path);
 	return parse->errOut(true); // UNFIXED
 	}
 
@@ -11933,7 +11941,7 @@ std::filesystem::path d(dir);
 if (!std::filesystem::is_directory(d, ec) || ec)
 	{
 	empty_array_util(/*UP*/ sem);
-	_stprintf(Errbuf,_T("[dirlist: Not a directory. path=%s]"),dir);
+	snprintf(Errbuf, MAXSTR, _T("[dirlist: Not a directory. path=%s]"),dir);
 	return parse->errOut(true); // UNFIXED
 	}
 
@@ -11942,7 +11950,7 @@ std::filesystem::directory_iterator it(d, ec), end;
 if (ec)
 	{
 	empty_array_util(/*UP*/ sem);
-	_stprintf(Errbuf,_T("[dirlist: Couldn't read directory. path=%s]"),dir);
+	snprintf(Errbuf, MAXSTR, _T("[dirlist: Couldn't read directory. path=%s]"),dir);
 	return parse->errOut(true); // UNFIXED
 	}
 
@@ -12020,7 +12028,7 @@ const std::regex *re=0;
 std::string err;
 if (!re_compile_util(pat, nocase, /*UP*/ re, err))
 	{
-	_stprintf(Errbuf,_T("[rematch: Bad pattern=%s]"),pat);
+	snprintf(Errbuf, MAXSTR, _T("[rematch: Bad pattern=%s]"),pat);
 	return parse->errOut(true); // UNFIXED
 	}
 
@@ -12080,7 +12088,7 @@ std::string err;
 if (!re_compile_util(pat, nocase, /*UP*/ re, err))
 	{
 	empty_array_util(/*UP*/ sem);
-	_stprintf(Errbuf,_T("[refind: Bad pattern=%s]"),pat);
+	snprintf(Errbuf, MAXSTR, _T("[refind: Bad pattern=%s]"),pat);
 	return parse->errOut(true); // UNFIXED
 	}
 
@@ -12164,7 +12172,7 @@ const std::regex *re=0;
 std::string err;
 if (!re_compile_util(pat, nocase, /*UP*/ re, err))
 	{
-	_stprintf(Errbuf,_T("[resubst: Bad pattern=%s]"),pat);
+	snprintf(Errbuf, MAXSTR, _T("[resubst: Bad pattern=%s]"),pat);
 	return parse->errOut(true); // UNFIXED
 	}
 
@@ -12179,7 +12187,7 @@ try
 	}
 catch (const std::regex_error &e)
 	{
-	_stprintf(Errbuf,_T("[resubst: Bad replacement. %s]"),e.what());
+	snprintf(Errbuf, MAXSTR, _T("[resubst: Bad replacement. %s]"),e.what());
 	return parse->errOut(true); // UNFIXED
 	}
 
@@ -12815,20 +12823,19 @@ if (!con)
 
 // A relative name goes to the input's log directory, matching where the
 // NLP++ << operator puts it.  An absolute path is used as given.
-_TCHAR path[MAXSTR];
+std::string fpath = fname;		// Any length. (#861)
 _TCHAR *outdir = parse->getOutdir();
 bool absolute = (fname[0] == '/' || fname[0] == DIR_CH
 				|| (fname[0] && fname[1] == ':'));
 if (outdir && *outdir && !absolute)
-	_stprintf(path, _T("%s%c%s"), outdir, DIR_CH, fname);
-else
-	_tcscpy(path, fname);
+	fpath = std::string(outdir) + DIR_CH + fname;
+_TCHAR *path = (_TCHAR *) fpath.c_str();
 
 CG *cg = parse->getAna()->getCG();
 bool ok = json_write_kb(cg, path, con);
 if (!ok)
 	{
-	_stprintf(Errbuf,_T("[jsonwrite: Couldn't write file=%s]"),path);
+	snprintf(Errbuf, MAXSTR, _T("[jsonwrite: Couldn't write file=%s]"),path);
 	sem = new RFASem(0LL);
 	return parse->errOut(true); // UNFIXED
 	}
@@ -13003,7 +13010,7 @@ if (!Arg::done((DELTS*)args, _T("coutreset"),parse))
 sem = Arun::openfile(nlppp,fname, _T("app"));
 if (!sem)
 	{
-	_stprintf(Errbuf,_T("[coutreset: Couldn't set up file=%s.]"), str(fname));
+	snprintf(Errbuf, MAXSTR, _T("[coutreset: Couldn't set up file=%s.]"), str(fname));
 	return parse->errOut(true); // UNFIXED
 	}
 
@@ -14253,7 +14260,7 @@ if (!Arg::done((DELTS*)args, _T("urltofile"),parse))
 
 if (!safe_dir(outfile_s))
 	{
-	_stprintf(Errbuf,_T("[urltofile: Dangerous filename='%s'.]"), outfile_s);
+	snprintf(Errbuf, MAXSTR, _T("[urltofile: Dangerous filename='%s'.]"), outfile_s);
 	parse->errOut(false); // UNFIXED
 	return true;
 	}
@@ -14493,7 +14500,9 @@ if (!Arg::str1(_T("resolveurl"),(DELTS*&)args,eurl))
 if (!Arg::done((DELTS*)args, _T("resolveurl"),parse))
 	return false;
 
-_TCHAR buf[1024];
+std::vector<_TCHAR> room(2 * ((burl ? _tcsclen(burl) : 0)
+	+ (eurl ? _tcsclen(eurl) : 0)) + 64);	// Any length. (#862)
+_TCHAR *buf = &room[0];
 if (!resolve_url(burl,eurl,parse,/*DU*/buf))
 	{
 	_stprintf(Errbuf,_T("[resolveurl: Could not resolve url.]"));

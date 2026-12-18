@@ -11,6 +11,7 @@ All rights reserved.
 *******************************************************************************/
 
 #include "StdAfx.h"
+#include <string.h>
 #include "machine.h"	// 10/25/06 AM.
 #include "u_out.h"		// 01/19/06 AM.
 #include "lite/lite.h"				// 07/07/03 AM.
@@ -29,6 +30,7 @@ All rights reserved.
 #include "parse.h"		// 07/23/07 AM.
 #include "iarg.h"
 #include "str.h"			// 06/07/99 AM.
+#include <vector>
 
 // WARNING: Must match iarg.h/enum Iargtype definition.
 static _TCHAR *Iargtype_s[] =
@@ -925,17 +927,17 @@ CG *cg = 0;
 Dlist<Iarg> *iargs=0;														// 08/08/02 AM.
 
 // FIX. Strings may have newlines and other junk.					// 05/10/07 AM.
-_TCHAR cbuf[MAXLINE];	// For converting to C string. // FIX.	// 02/19/08 AM.
+std::vector<_TCHAR> room;	// Any length. (#862)
 
 switch (arg->getType())
 	{
 	case IASTR:
 //		ofile << arg->getStr();		// 07/11/99 AM.
 		// This may not be sufficient....
-		cbuf[0] = '\0';																// 05/10/07 AM.
-		clean_str(arg->getStr(), /*UP*/ cbuf);								// 05/10/07 AM.
+		room.resize((arg->getStr() ? _tcsclen(arg->getStr()) : 0) + 2);
+		clean_str(arg->getStr(), /*UP*/ &room[0]);						// 05/10/07 AM.
 		ofile << _T("\"");								// 02/17/00 AM.
-		Iarg::genName(cbuf, ofile);
+		Iarg::genName(&room[0], ofile);
 		ofile << _T("\"");					// 02/17/00 AM.
 		break;
 	case IANUM:
@@ -969,10 +971,10 @@ switch (arg->getType())
 			case RSNAME:														// 05/21/01 AM.
 			case RSSTR:															// 05/21/01 AM.
 			case RSNUM:															// 05/21/01 AM.
-				cbuf[0] = '\0';												// 05/10/07 AM.
-				clean_str(sem->getName(), /*UP*/ cbuf);				// 05/10/07 AM.
+				room.resize((sem->getName() ? _tcsclen(sem->getName()) : 0) + 2);
+				clean_str(sem->getName(), /*UP*/ &room[0]);			// 05/10/07 AM.
 				ofile << _T("\"");													// 05/21/01 AM.
-				Iarg::genName(cbuf, ofile);								// 05/21/01 AM.
+				Iarg::genName(&room[0], ofile);								// 05/21/01 AM.
 				ofile << _T("\"");										// 05/21/01 AM.
 				break;															// 05/21/01 AM.
 			case RSLONG:														// 05/21/01 AM.

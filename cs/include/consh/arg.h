@@ -17,16 +17,30 @@ All rights reserved.
 *******************************************************************************/
 #include "prim/unicu.h"
 
+// The words of one KB command, of any length (#861). Args are kept as
+// offsets into it, since it moves as it grows.
+#include <vector>
+class ArgBuf
+{
+public:
+	ArgBuf() : v_(1) {}
+	operator _TCHAR *()		{ return &v_[0]; }
+	void clear()				{ v_.assign(1, '\0'); }
+	void add(_TCHAR ch)		{ v_.back() = ch; v_.push_back('\0'); }
+	long size() const			{ return (long) v_.size() - 1; }
+private:
+	std::vector<_TCHAR> v_;	// Always ends with an extra '\0'.
+};
+
 extern LIBCONSH_API bool
 arg_get(
 	std::_t_istream *fp,			/* Stream to read from.				*/
 	ALIST *alist,		// List manager.									// 08/14/02 AM.
 	/*DU*/
 	_TCHAR *cup,			/* Lookahead char.					*/
-	_TCHAR **pos,			/* Buffer for placing arg.			*/
+	ArgBuf &buf,			/* Buffer for placing arg.			*/
 	LIST **args,
-	LIST **end,			/* Args to add to.					*/
-	int &len
+	LIST **end			/* Args to add to.					*/
 	);
 extern LIBCONSH_API bool
 arg_get_comment(
@@ -49,10 +63,9 @@ arg_get_str(
 	/*DU*/
 	int ci,
 	_TCHAR *cup,			/* Lookahead char.				*/
-	_TCHAR **pos,			/* Buffer for arg.				*/
+	ArgBuf &buf,			/* Buffer for arg.				*/
 	LIST **args,
-	LIST **end,		/* Args to add to.					*/
-	int &len
+	LIST **end		/* Args to add to.					*/
 	);
 extern LIBCONSH_API void
 args_pp(
@@ -66,8 +79,7 @@ args_read(
 	std::_t_ostream *out,						/* Stream to echo to.		*/
 	bool silent_f,					/* True if not echoing.		*/
 	ALIST *alist,		// List manager.									// 08/14/02 AM.
-	_TCHAR *buf,						/* Buffer for args.			*/
-	long bufsiz,		// Length of buffer.								// 07/22/04 AM.
+	ArgBuf &buf,					/* Buffer for args.			*/
 	/*DU*/
 	LIST **args						/* List of ptrs to args.	*/
 	);

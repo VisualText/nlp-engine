@@ -1,0 +1,8 @@
+@NODES _ROOT
+
+@POST
+"out.txt" << "fail: " << phrasetext() << "\n";
+noop();
+
+@RULES
+_xNIL <- _xWILD [one fail=(\' \" _xALPHA _xWHITE)] @@

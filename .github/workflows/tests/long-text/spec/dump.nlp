@@ -1,0 +1,24 @@
+###############################################
+# FILE:     dump.nlp
+# SUBJ:     Write long names and values out as JSON and as a KB file, and
+#           read the KB file back in.
+###############################################
+
+@CODE
+L("s") = bigtext(14);
+L("con") = makeconcept(findroot(),"dumped");
+addstrval(L("con"),"text",L("s"));
+addstrval(makeconcept(L("con"),L("s")),"child","yes");
+"out.txt" << "json " << jsonwrite("kb.json",findroot()) << "\n";
+mkdir(G("$apppath") + "/output");
+L("file") = G("$apppath") + "/output/long.kb";
+"out.txt" << "dump " << kbdumptree(L("con"),L("file")) << "\n";
+rmconcept(L("con"));
+"out.txt" << "gone " << (findconcept(findroot(),"dumped") == 0) << "\n";
+take(L("file"));
+L("con") = findconcept(findroot(),"dumped");
+"out.txt" << "back " << (strval(L("con"),"text") == L("s"));
+"out.txt" << " " << (conceptname(down(L("con"))) == L("s"));
+"out.txt" << " " << strval(down(L("con")),"child") << "\n";
+G("long") = L("s");
+@@CODE

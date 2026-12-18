@@ -207,6 +207,7 @@ public:
 	_TCHAR *valStr(VAL *val);
 	_TCHAR *inheritStr(CONCEPT *con, _TCHAR *attr, CONCEPT *hier);
 	_TCHAR *conceptNameStr(CONCEPT *con);
+	_TCHAR *attrNameStr(ATTR *attr);		// attrName, any length. (#861)
 
 	// Look for an attribute up the hierarchy. (INHERIT).
 	// hier is the top of the concept hierarchy to be searched.
@@ -220,6 +221,12 @@ public:
 
 	// Get concept path.														// 07/21/99 AM.
 	bool conceptPath(CONCEPT *conc, /*UP*/ _TCHAR *buf, int bufsize = PATHSIZ);
+
+	// The paths without a buffer, so of any length (#861). Empty if none.
+	// wordPathStr adds the word if it is new; findWordpathStr does not.
+	std::string conceptPathStr(CONCEPT *conc);
+	std::string wordPathStr(_TCHAR *str);
+	std::string findWordpathStr(_TCHAR *str);
 
 	// Get concept path for a string.									// 03/06/00 AM.
 	bool wordPath(_TCHAR *str, /*UP*/ _TCHAR *buf, int bufsize = PATHSIZ);

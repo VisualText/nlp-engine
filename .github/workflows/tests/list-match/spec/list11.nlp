@@ -1,0 +1,8 @@
+@NODES _ROOT
+
+@POST
+"out.txt" << "hashed accent: " << phrasetext() << "\n";
+noop();
+
+@RULES
+_xNIL <- _xWILD [one match=(café filla fillb fillc filld fille fillf fillg fillh filli fillj fillk filll)] @@

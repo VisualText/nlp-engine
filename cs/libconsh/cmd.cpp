@@ -110,7 +110,7 @@ cmd_top(
 	bool silent				// If silent mode.							// 02/15/00 AM.
 	)
 {
-_TCHAR buf[CMD_SIZE];
+ArgBuf buf;
 _TCHAR *str;
 LIST *args, *list;
 bool ok;
@@ -123,7 +123,7 @@ for (;;)		/* Execute commands till quit or abort. */
    /* Read command line arguments. */
 	if (!silent)																// 02/21/00 AM.
 		*out << prompt << std::flush;
-   ok = args_read(in,out,silent,alist,buf,CMD_SIZE,&args);		// 07/22/04 AM.
+   ok = args_read(in,out,silent,alist,buf,&args);		// 07/22/04 AM.
    if (!ok)
       {
       if (!args)

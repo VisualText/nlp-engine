@@ -1,0 +1,17 @@
+###############################################
+# FILE:     cases.nlp
+# SUBJ:     Long text: cases.
+###############################################
+
+@CODE
+L("k") = 10;
+while (L("k") <= 17) {
+L("s") = bigtext(L("k"));
+"out.txt" << strlength(L("s")) << ":";
+"out.txt" << " " << strlength(strtoupper(L("s")));
+"out.txt" << " " << (strtolower(strtoupper(L("s"))) == L("s"));
+"out.txt" << " " << strlength(strpiece(L("s"),1,strlength(L("s")) - 2));
+"out.txt" << "\n";
+if (L("k") == 10) L("k") = 13; else if (L("k") == 13) L("k") = 14; else if (L("k") == 14) L("k") = 17; else L("k") = 18;
+}
+@@CODE

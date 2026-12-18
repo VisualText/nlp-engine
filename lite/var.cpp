@@ -25,6 +25,7 @@ All rights reserved.
 #include "inline.h"															// 09/26/01 AM.
 #include "lite/iarg.h"		// 05/14/03 AM.
 #include "str.h"
+#include "chars.h"
 #include "io.h"
 #include "string.h"
 #include "tree.h"	// 02/26/01 AM.
@@ -2213,8 +2214,11 @@ for (dval = list->getFirst(); dval; dval = dval->Right())
 		// Convert to lowercase, intern, and set.
 		if (upstr && *upstr)
 			{
-			str_to_lower(upstr, /*UP*/ buf);
-			parse->internStr(buf, /*UP*/ str);
+			bool alloced;		// Any length. (#862)
+			_TCHAR *lc = str_to_lower_safe(upstr, buf, MAXSTR, /*UP*/ alloced);
+			parse->internStr(lc, /*UP*/ str);
+			if (alloced)
+				Chars::destroy(lc);
 			arg->setStr(str);
 			}
 		}
