@@ -350,6 +350,38 @@ jobs:
           fi
           echo "[kb-comments] # comments in .dict and .kbb files"
 
+      - name: "adoptconcepts and makeparentconcept (#835) (Non-20.04)"
+        if: matrix.id != 'docker-ubuntu-20.04'
+        shell: bash
+        run: |
+          set -eo pipefail
+          # Both were implemented in 2004 but never reached by Fn::fnCall.
+          FIX=.github/workflows/tests/kb-move
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
+          mkdir -p "$FIX/logs"
+          ./bin/nlp -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          printf '%s\n' \
+            'start top(a b c d e)' \
+            'makeparentconcept grp b..d -> grp' \
+            '  top(a grp(b c d) e)' \
+            'adoptconcepts a c..d -> 1' \
+            '  top(a(c d) grp(b) e)' \
+            'makeparentconcept front a..a -> front' \
+            '  top(front(a(c d)) grp(b) e)' \
+            'adoptconcepts c a..a (a cycle) -> 0' \
+            'adoptconcepts a a..a (itself) -> 0' \
+            'adoptconcepts top e..grp (end left of start) -> 0' \
+            'makeparentconcept bad e..grp -> 0' \
+            'makeparentconcept bad root -> 0' \
+            '  top(front(a(c d)) grp(b) e)' \
+            'returnstmt(41) -> 42' \
+            'done' > km-want.txt
+          if ! diff km-want.txt "$FIX/input/text.txt_log/output.txt"; then
+            echo "FAIL(kb-move): output differs from expected"; exit 1
+          fi
+          rm -f km-want.txt
+          echo "[kb-move] adoptconcepts and makeparentconcept move runs of sibling concepts"
+
       - name: "Long string values and slash-led openfile paths (#842 #843) (Non-20.04)"
         if: matrix.id != 'docker-ubuntu-20.04'
         shell: bash
