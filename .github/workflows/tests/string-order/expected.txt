@@ -17,3 +17,11 @@ in range
 loops 3
 node text
 node text
+strisalpha 111010
+strisdigit 111001
+strcontains 11110010
+strcontainsnocase 11110011
+unset is false
+grown 128 384
+upper 1 title 1
+STRASSE i̇x J̌abc
