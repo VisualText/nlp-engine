@@ -11,3 +11,8 @@ N("callee",1) = 1;
 
 @RULES
 _xNIL <- _xALPHA @@
+
+# Was skipped when this analyzer was called and interpreted (#833).
+@POSTCODE
+addnumval(callconcept(),"postcode",1);
+@@POSTCODE

@@ -35,6 +35,13 @@ All rights reserved.
 //   - no per-pass .tree dumps, which are named by pass number and would
 //     overwrite the caller's.
 //
+// WHEN IT RUNS COMPILED (#833). If the analyzer being run is compiled, so is
+// each one it calls that has a compiled library (bin/run.<dll|so|dylib>): the
+// library's run_callee() runs the passes as above, and the rules are not read.
+// A callee with no such library, or with one that won't load or was generated
+// before there was a run_callee(), is interpreted, as is every callee of an
+// interpreted run.
+//
 // WHAT IS REFUSED. An analyzer cannot call itself, directly or around a cycle
 // (A calls B calls A). Its passes are a single set of objects, and they hold
 // state while they run.
@@ -84,6 +91,7 @@ All rights reserved.
 #include "lite/vtrun.h"
 #include "lite/nlpdebug.h"
 #include "lite/Arun.h"
+#include "lite/code.h"	// Code::execPostcode.
 #include "fn.h"
 
 // What callconcept() returns when the analyzer is not being called: somewhere
@@ -222,7 +230,23 @@ if (!vtrun->makeCG(dir, false, nlp, true))
 	callError(parse, "Couldn't make a knowledge base object for " + name + ".");
 	return 0;
 	}
-if (!nlp->make_analyzer(keepPath(seqfile), dir, false, silent, 0, false, false))
+
+// A compiled run calls the compiled analyzer if there is one (#833).
+bool compiled = false;
+if (parse->getNLP()->isCompiled())
+	{
+	NLP::calleeLib lib = nlp->probeCallee(dir);
+	compiled = (lib == NLP::CALLEE_OK);
+	if (lib == NLP::CALLEE_BAD)
+		std::_t_cerr << _T("[callanalyzer: the compiled library of ") << name.c_str()
+			<< _T(" could not be loaded; running it interpreted.]") << std::endl;
+	else if (lib == NLP::CALLEE_OLD)
+		std::_t_cerr << _T("[callanalyzer: the compiled library of ") << name.c_str()
+			<< _T(" was made by an engine before 4.2.61; compile it again to run it")
+			<< _T(" compiled. Running it interpreted.]") << std::endl;
+	}
+
+if (!nlp->make_analyzer(keepPath(seqfile), dir, false, silent, 0, false, compiled))
 	{
 	vtrun->rmAna(nlp);
 	vtrun->deleteNLP(nlp);
@@ -232,7 +256,8 @@ if (!nlp->make_analyzer(keepPath(seqfile), dir, false, silent, 0, false, false))
 	}
 
 if (!silent)
-	std::_t_cerr << _T("[callanalyzer: loaded ") << name.c_str() << _T(": ")
+	std::_t_cerr << _T("[callanalyzer: loaded ") << name.c_str()
+		<< (compiled ? _T(" (compiled)") : _T("")) << _T(": ")
 		<< (double)(clock() - start) / CLOCKS_PER_SEC << _T(" sec]") << std::endl;
 return nlp;
 }
@@ -332,7 +357,12 @@ Node<Pn>::DeleteNodeAndData(root);
 static bool runCallee(Parse *parse, NLP *callee, Node<Pn> *node, CONCEPT *con)
 {
 Ana *ana = (Ana *) callee->getAna();
-if (!ana || !ana->getSeq())
+// An analyzer loaded compiled has only its library: its rules were not read.
+bool compiled = ana && !ana->getSeq() && callee->isCompiled();
+if (compiled && !callee->hasRunCallee())
+	return callError(parse, std::string(callee->getName()) + " was compiled by an"
+		+ " engine before 4.2.61. Compile it again to call it.");
+if (!ana || (!ana->getSeq() && !compiled))
 	return callError(parse, std::string(callee->getName()) + " has no passes.");
 
 Ana *caller = parse->getAna();
@@ -350,6 +380,7 @@ long currpass = parse->getCurrpass();
 long rulepass = parse->getRulepass();
 Dlist<Ipair> *vars = parse->getVars();
 std::string appdir = parse->getAppdir();
+bool codeexit = parse->getCodeexit();	// Else a callee's exitpass() would skip the caller's @POSTCODE.
 
 Node<Pn> *root = borrowChildren(parse, node);
 Tree<Pn> subtree(root);		// Does not own the nodes.
@@ -363,10 +394,19 @@ calls.push_back(call);
 
 bool ok = true;
 long num = 0;
-for (Delt<Seqn> *step = ana->getSeq(); step && ok; step = step->Right())
+if (compiled)
 	{
-	++num;
+	bool inCallee = parse->getInCallee();
+	parse->setInCallee(true);
+	ok = callee->runCallee(parse);
+	parse->setInCallee(inCallee);
+	}
+else for (Delt<Seqn> *step = ana->getSeq(); step && ok; step = step->Right())
+	{
 	Seqn *pass = step->getData();
+	if (pass->isZoneMarker())		// Zone lines take no pass number.
+		continue;
+	++num;
 	Algo *algo = pass->getAlgo();
 	_TCHAR *algoname = pass->getAlgoname();
 	if (!pass->getActive() || !algo || isTokenizer(algoname))
@@ -379,7 +419,11 @@ for (Delt<Seqn> *step = ana->getSeq(); step && ok; step = step->Right())
 	if (isDictTok(algoname))
 		((DICTTok *) algo)->applyToSubtree(parse, root);
 	else
+		{
 		ok = algo->Execute(parse, pass);
+		if (ok)
+			Code::execPostcode(parse, pass);	// @POSTCODE, as in stepExecute.
+		}
 	}
 
 calls.pop_back();
@@ -394,6 +438,7 @@ parse->setTree(tree);
 parse->setSeq(seq);
 parse->setCurrpass(currpass);
 parse->setRulepass(rulepass);
+parse->setCodeexit(codeexit);
 ana->setCG(ownCG);
 
 if (!ok)

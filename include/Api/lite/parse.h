@@ -705,6 +705,15 @@ private:
 	bool zoneSelected(long num);
 	std::vector<std::pair<long,long>> zoneRange_;	// [first, last], from 1.
 
+	// A compiled analyzer run by callanalyzer() is running its passes (#833).
+	// They write no pass trees or pass times (see zonePrefix): those are named
+	// by pass number and would overwrite the caller's.
+public:
+	bool getInCallee() {return inCallee_;}
+	void setInCallee(bool x) {inCallee_ = x;}
+private:
+	bool inCallee_ = false;
+
 #ifndef STABLE_
 public:
 	static int getCount();

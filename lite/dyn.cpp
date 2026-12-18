@@ -123,6 +123,11 @@ else
 return false;
 }
 
+CALLEEFN find_runCallee(HINSTANCE hLibrary)						// #833.
+{
+return hLibrary ? (CALLEEFN) GetProcAddress(hLibrary, "run_callee") : 0;
+}
+
 void unload_dll(HINSTANCE hLibrary)
 {
 FreeLibrary(hLibrary);	 // Unload DLL from memory
@@ -230,6 +235,11 @@ gerrStr << _T("Error in call_runAnalyzer (dlsym run_analyzer: ")
 errOut(&gerrStr,false);
 
 return false;
+}
+
+CALLEEFN find_runCallee(HINSTANCE hLibrary)						// #833.
+{
+return hLibrary ? (CALLEEFN) dlsym(hLibrary, "run_callee") : 0;
 }
 
 #endif

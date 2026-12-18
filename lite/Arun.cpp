@@ -333,6 +333,52 @@ return parse->runZones(ztype, zonefn, endfn);
 
 
 /********************************************
+* FN:		CALLEE
+* SUBJ:	Run a compiled analyzer's passes for callanalyzer() (#833).
+* NOTE:	The generated run_callee() hands its passes to this. They run on the
+*			caller's parse, whose tree is the subtree the callee was given. A
+*			compiled caller is in the middle of a pass of its own, matching with
+*			the parse's nlppp_ and collect_, so the callee gets its own and the
+*			caller's are put back.
+********************************************/
+
+bool Arun::callee(Parse *parse, bool (*passes)(Parse *))
+{
+if (!parse)
+	return false;
+COLL *collect = parse->getCollect();
+Nlppp *nlppp = parse->getNlppp();
+if (!Arun::init_analyzer(parse))		// Sets the parse's nlppp_ and collect_.
+	return false;
+
+bool ok = passes(parse);
+
+delete [] parse->getCollect();
+delete parse->getNlppp();
+parse->setCollect(collect);
+parse->setNlppp(nlppp);
+return ok;
+}
+
+
+/********************************************
+* FN:		CALLEEDICT
+* SUBJ:	A dicttok or dicttokz pass in a compiled callee (#833).
+* NOTE:	The tree exists already, so look its words up instead of tokenizing,
+*			as callanalyzer() does for an interpreted callee.
+********************************************/
+
+bool Arun::calleeDict(Parse *parse, int num)
+{
+parse->setCurrpass(num);
+parse->setRulepass(num);
+Tree<Pn> *tree = (Tree<Pn> *) parse->getTree();
+DICTTok dicttok;
+return tree && dicttok.applyToSubtree(parse, tree->getRoot());
+}
+
+
+/********************************************
 * FN:		RUNPOSTCODE
 * SUBJ:	Run a compiled pass's @POSTCODE region, after its rules (#392).
 *			Skipped when the @CODE region exited the pass.
