@@ -1702,6 +1702,7 @@ if (len < HTHRESH)		// Too short to bother with hash table.
 long hsize;			// Size of hash table.
 hsize = Htab::makesize(len);		// Doc table size.		// 06/15/00 AM.
 htab = new Htab(Htab::getGstab(), hsize);		// Add hash table.
+htab->setPrefixHash(true);	// Compiled code looks these up with Htab::hashfn.
 
 Delt<Iarg> *darg = 0;
 Iarg *arg = 0;

@@ -46,6 +46,7 @@ Htab::Htab(							// Default constructor.
 // 12/12/98 AM. Allocate new hash table array.
 parr_ = new Slist<Sym> [size];
 size_ = size;								// 12/12/98 AM.
+prefix_ = false;
 
 stab_ = stab;								// 11/19/98 AM.
 
@@ -96,6 +97,7 @@ long  Htab::getSize()			{return size_;}
 void Htab::setStab(Stab  *x)	{stab_  = x;}
 void Htab::setGstab(Stab *x)	{gstab_ = x;}
 void Htab::setSize(long   x)	{size_  = x;}
+void Htab::setPrefixHash(bool x)	{prefix_ = x;}
 
 /********************************************
 * FN:		GETCOUNT
@@ -133,6 +135,28 @@ if (count_)
 ********************************************/
 
 /********************************************
+* FN:		HASHREST
+* SUBJ:	Finish a hash past its first HASH_MAX characters. (#859)
+* RET:	Index within the table.
+* NOTE:	Stopping there put every long string with the same start in one
+*			chain, so building a string piece by piece took cubic time.
+*			LEN - characters left, or negative to run to the end of the string.
+********************************************/
+
+long Htab::hashrest(unsigned long val, const _TCHAR *str, long len)
+{
+if (!prefix_)
+	{
+	unsigned int rest = (unsigned int) val;
+	for (; len && *str; ++str, --len)
+		rest = (rest ^ (_TUCHAR) *str) * 16777619u;		// FNV-1a.
+	val = rest;
+	}
+return (long) (val % (unsigned long) size_);
+}
+
+
+/********************************************
 * FN:		HASH
 * CR:		11/18/98 AM.
 * SUBJ:	Compute a hash table offset for given string.
@@ -164,7 +188,7 @@ while ((ch = *str++) != '\0')
 	if (val > (unsigned long) size_)										// 11/21/00 AM.
 		val = val % size_;										// FIX.	// 09/27/00 AM.
 	if (++ii > HASH_MAX)														// 06/24/03 AM.
-		return val;																// 06/24/03 AM.
+		return hashrest(val, str, -1);
 	}
 return val % size_;
 }
@@ -198,7 +222,7 @@ while ((ch = *str++) != '\0'  && (len-- > 0))
 	if (val > (unsigned long) size_)							// FIX.	// 09/27/00 AM.
 		val = val % size_;										// FIX.	// 09/27/00 AM.
 	if (++ii > max)															// 06/24/03 AM.
-		return val;																// 06/24/03 AM.
+		return hashrest(val, str, len);
 	}
 return val % size_;
 }
@@ -235,7 +259,7 @@ while ((ch = *str++) != '\0')
 	if (val > (unsigned long) hsize)							// FIX.	// 06/21/02 AM.
 		val = val % hsize;										// FIX.	// 09/27/00 AM.
 	if (++ii > HASH_MAX)														// 06/24/03 AM.
-		return val;																// 06/24/03 AM.
+		return val % hsize;	// val can equal hsize.
 	}
 return val % hsize;
 }

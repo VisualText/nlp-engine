@@ -55,6 +55,7 @@ public:
 	// Modify
 	void setStab(Stab *);
 	void setSize(long);		// 12/12/98 AM.
+	void setPrefixHash(bool);	// Hash as hashfn() does. Set while empty. (#859)
 
 	// General
 	long hash(_TCHAR *);			// Get hash location in table.
@@ -110,6 +111,8 @@ private:
 	long size_;							// Hash table size.			// 12/12/98 AM.
 
 	Stab *stab_;						// String table.		// 11/19/98 AM.
+	bool prefix_;						// Hash HASH_MAX chars only, as hashfn() does.
+	long hashrest(unsigned long, const _TCHAR *, long);
 
 #ifndef STABLE_
 public:

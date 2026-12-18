@@ -1,0 +1,14 @@
+dicttokz	nil	# tokenize
+nlp	list1	# single quote
+nlp	list2	# double quote
+nlp	list3	# quotes
+nlp	list4	# curly
+nlp	list5	# fail
+nlp	list6	# except
+nlp	list7	# plain word
+nlp	list8	# accented word
+nlp	list9	# hashed quote
+nlp	list10	# hashed plain
+nlp	list11	# hashed accent
+nlp	list12	# hashed long
+nlp	append	# long strings with the same start

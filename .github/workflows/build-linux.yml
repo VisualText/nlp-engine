@@ -2138,7 +2138,7 @@ jobs:
           rm -rf "$FIX/bin" "$FIX/run" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/input" call-interpreted.txt call-compiled.log
           echo "[compiled callee] a compiled caller runs a compiled callee"
 
-      - name: "Strings, operand order and pnremoveval, interpreted and compiled (#849 #851 #852 #854 #855) (Non-20.04)"
+      - name: "Strings, lists, operand order and pnremoveval, interpreted and compiled (#849 #851 #852 #854 #855 #858 #859) (Non-20.04)"
         if: matrix.id != 'docker-ubuntu-20.04'
         shell: bash
         run: |
@@ -2151,6 +2151,9 @@ jobs:
           # operand-order (#855 #854): operands ran in the order the C++ compiler
           # chose (g++: right to left), and + lost a string that pnmakevar() had
           # copied from a variable.
+          # list-match (#858 #859): compiled, a plain quote or letter in a list
+          # also matched curly quotes and accents, and building a long string
+          # piece by piece took minutes, hence the time limit.
           TESTS=.github/workflows/tests
           check() {
             local FIX="$TESTS/$1"
@@ -2166,7 +2169,7 @@ jobs:
               -Wl,-z,defs -Wl,--start-group compile-libs/lib/*.a -Wl,--end-group -ldl -lpthread
             rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
             mkdir -p "$FIX/logs"
-            ./bin/nlp -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+            timeout 60 ./bin/nlp -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
             if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
               echo "FAIL($1): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
             fi
@@ -2174,17 +2177,18 @@ jobs:
               echo "FAIL($1): compiled output differs from interpreted"; exit 1
             fi
           }
-          for f in string-order remove-vars operand-order; do
+          for f in string-order remove-vars operand-order list-match; do
             check $f
             if ! diff <(tr -d '\r' < $TESTS/$f/expected.txt) $f-interpreted.txt; then
               echo "FAIL($f): output differs from expected"; exit 1
             fi
           done
           check empty-vars
-          rm -rf $TESTS/{string-order,remove-vars,operand-order,empty-vars}/{bin,run} {string-order,remove-vars,operand-order,empty-vars}-interpreted.txt
+          rm -rf $TESTS/{string-order,remove-vars,operand-order,list-match,empty-vars}/{bin,run} {string-order,remove-vars,operand-order,list-match,empty-vars}-interpreted.txt
           echo "[string-order] strings compare alphabetically, interpreted and compiled"
           echo "[remove-vars] pnremoveval works at every position, interpreted and compiled"
           echo "[operand-order] operands run left to right, interpreted and compiled"
+          echo "[list-match] lists match the same words, interpreted and compiled"
 
       # ===============================
       # Run Tests

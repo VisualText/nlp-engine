@@ -1,0 +1,35 @@
+single quote: '
+double quote: "
+double quote: "
+quotes: '
+quotes: "
+quotes: "
+curly: ’
+curly: “
+fail: ’
+fail: ‘
+fail: “
+fail: ”
+fail: –
+fail: -
+fail: .
+except: ’
+except: ‘
+except: “
+except: ”
+except: –
+except: -
+except: .
+plain word: cafe
+plain word: Cafe
+accented word: café
+accented word: CAFÉ
+hashed quote: '
+hashed plain: cafe
+hashed plain: Cafe
+hashed accent: café
+hashed accent: CAFÉ
+hashed long: abcdefghijklmnopqrstuvwxyzone
+hashed long: abcdefghijklmnopqrstuvwxyztwo
+appended 60000
+long strings 01

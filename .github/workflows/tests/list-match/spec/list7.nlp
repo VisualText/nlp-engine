@@ -1,0 +1,8 @@
+@NODES _ROOT
+
+@POST
+"out.txt" << "plain word: " << phrasetext() << "\n";
+noop();
+
+@RULES
+_xNIL <- _xWILD [one match=(cafe)] @@

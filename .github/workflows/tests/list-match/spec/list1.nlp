@@ -1,0 +1,15 @@
+###############################################
+# FILE:     list1.nlp
+# SUBJ:     What match, fail and except lists match (#858).
+# NOTE:     Compiled, a plain quote or letter in a list also matched curly
+#           quotes and accented letters. Long lists are looked up by hash.
+###############################################
+
+@NODES _ROOT
+
+@POST
+"out.txt" << "single quote: " << phrasetext() << "\n";
+noop();
+
+@RULES
+_xNIL <- _xWILD [one match=(\')] @@
