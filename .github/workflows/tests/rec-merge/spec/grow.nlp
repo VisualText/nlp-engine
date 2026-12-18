@@ -1,0 +1,5 @@
+@NODES _ROOT
+@POST
+merge();
+@RULES
+_SIG <- _LINE _SIG @@

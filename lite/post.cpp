@@ -6640,6 +6640,8 @@ while (curr)
 		}
 
 	// Delete the current node.
+	if (next)				// As redMerge does (#845).
+		next->setLeft(0);
 	curr->setDown(0);
 	curr->setLeft(0);									// FMR PURIFY.	// 07/27/03 AM.
 	curr->setRight(0);
@@ -6650,9 +6652,12 @@ while (curr)
 	curr = next;	// Next top-level node.
 	}
 
+// first_ and last_ end on the new node, as in redMerge, so a rec pass
+// restarts at the top level. Left on the dissolved children, the compiled
+// rec pass restarted inside the new node and stopped after one merge (#845).
 if (!first)			// Nothing underneath any node.
 	{
-	nlppp->first_ = nlppp->last_ = 0;
+	nlppp->first_ = nlppp->last_ = sub;
 	nlppp->red_ = sub;
 	return true;
 	}
@@ -6667,6 +6672,7 @@ Node<Pn>::linkNodes(bottom, nlppp->first_);
 
 // Notify that a reduce node has been built.
 nlppp->red_ = sub;
+nlppp->first_ = nlppp->last_ = sub;
 
 // Clean up.
 // Caller will clean up the collect nodes.
