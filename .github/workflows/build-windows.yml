@@ -2189,6 +2189,61 @@ jobs:
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* sc-interpreted.txt sc-want.txt
           echo "[short-circuit] && and || run left to right and stop early, interpreted and compiled"
 
+      - name: "Long string values and slash-led openfile paths, interpreted and compiled (#842 #843)"
+        shell: bash
+        run: |
+          set -eo pipefail
+          # getstrval, getsval, inheritval and conceptname copied values into
+          # 512-character stack buffers; compiled runs aborted past ~520.
+          # Compiled openfile appended a /-led path to the output folder, so
+          # nothing was written. The probe drops the drive letter so Windows
+          # takes the /-led path too; that needs an absolute -ANA.
+          FIX=.github/workflows/tests/long-strings
+          ANA="$(cygpath -m "$GITHUB_WORKSPACE")/$FIX"
+          LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+          mkdir -p "$FIX/logs"
+          ./bin/Release/nlp.exe -ANA "$ANA" -WORK ./ "$FIX/input/text.txt"
+          printf '%s\n' \
+            '1024: strval 1024' \
+            '1024: getstrval 1024' \
+            '1024: getsval 1024' \
+            '1024: inheritval 1024' \
+            '1024: conceptname 1024' \
+            '32768: strval 32768' \
+            '32768: getstrval 32768' \
+            '32768: getsval 32768' \
+            '32768: inheritval 32768' \
+            '32768: conceptname 32768' \
+            'getsval number 42' \
+            'slash path' \
+            'done' > ls-want.txt
+          check() {
+            if ! diff ls-want.txt <(tr -d '\r' < "$FIX/input/text.txt_log/output.txt"); then
+              echo "FAIL(long-strings): $1 output differs from expected"; exit 1
+            fi
+            grep -q 'written by absolute path' "$FIX/logs/absolute.txt" \
+              || { echo "FAIL(long-strings): $1 openfile with a /-led path wrote nothing"; exit 1; }
+            grep -q 'written by relative path' "$FIX/input/text.txt_log/relative.txt" \
+              || { echo "FAIL(long-strings): $1 openfile with a relative path wrote nothing"; exit 1; }
+          }
+          check interpreted
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output" "$FIX/logs/absolute.txt"
+          cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$FIX/build" --config Release
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log" "$FIX/logs/absolute.txt"
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          ./bin/Release/nlp.exe -COMPILED -ANA "$ANA" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(long-strings): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
+          check compiled
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* ls-want.txt
+          echo "[long-strings] values of any length; /-led openfile paths are absolute, interpreted and compiled"
+
       - name: Upload nlpengine-compile-libs.zip
         uses: actions/upload-artifact@v4
         with:

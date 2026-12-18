@@ -1807,6 +1807,66 @@ if (ptr->kind != pCON)
 return true;
 }
 
+// The value's string, not a copy (#842). 0 if not a string value.
+_TCHAR *CG::valStr(VAL *val)
+{
+if (!val)
+	return 0;
+PTR *ptr = (PTR *) val;
+if (ptr->kind != pST)
+	return 0;
+return ptr->v.vst;
+}
+
+// inheritVal without the caller's buffer (#842): the first string value
+// of attr from con up to hier, as the KB holds it.
+_TCHAR *CG::inheritStr(CONCEPT *con, _TCHAR *attr, CONCEPT *hier)
+{
+if (!con || !attr || !*attr)
+	return 0;
+if (!hier)
+	hier = findRoot();
+for (; con; con = Up(con))
+	{
+	_TCHAR *str = strVal(con, attr);
+	if (str && *str)
+		return str;
+	if (con == hier)
+		return 0;
+	}
+return 0;
+}
+
+// conceptName without the caller's buffer (#842).
+_TCHAR *CG::conceptNameStr(CONCEPT *con)
+{
+if (!con)
+	return 0;
+SYM *sym;
+switch (((CON *)con)->kind)
+	{
+	case cBASIC:
+		sym = ((CON *)con)->v.vname;
+		break;
+	case cWORD:
+		sym = ((CON *)con)->v.vsym;
+		break;
+	case cPROXY:
+		sym = ((CON *)con)->v.vcon->v.vsym;
+		break;
+	case cNO_CON:
+	default:
+		*cgerr << _T("[conceptName: Not basic or word concept.]") << std::endl;
+		return 0;
+	}
+if (!sym || !sym->str)
+	{
+	*cgerr << _T("[conceptName: Concept has no name.]") << std::endl;
+	return 0;
+	}
+return sym->str;
+}
+
 bool CG::isValStr(VAL* &vals)
 {
 if (!vals)

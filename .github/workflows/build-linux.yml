@@ -350,6 +350,42 @@ jobs:
           fi
           echo "[kb-comments] # comments in .dict and .kbb files"
 
+      - name: "Long string values and slash-led openfile paths (#842 #843) (Non-20.04)"
+        if: matrix.id != 'docker-ubuntu-20.04'
+        shell: bash
+        run: |
+          set -eo pipefail
+          # getstrval, getsval, inheritval and conceptname copied values into
+          # 512-character stack buffers (stack smashing past ~520). openfile
+          # appended a /-led path to the output folder, so nothing was written.
+          FIX=.github/workflows/tests/long-strings
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
+          mkdir -p "$FIX/logs"
+          ./bin/nlp -ANA "$PWD/$FIX" -WORK ./ "$FIX/input/text.txt"
+          printf '%s\n' \
+            '1024: strval 1024' \
+            '1024: getstrval 1024' \
+            '1024: getsval 1024' \
+            '1024: inheritval 1024' \
+            '1024: conceptname 1024' \
+            '32768: strval 32768' \
+            '32768: getstrval 32768' \
+            '32768: getsval 32768' \
+            '32768: inheritval 32768' \
+            '32768: conceptname 32768' \
+            'getsval number 42' \
+            'slash path' \
+            'done' > ls-want.txt
+          if ! diff ls-want.txt "$FIX/input/text.txt_log/output.txt"; then
+            echo "FAIL(long-strings): output differs from expected"; exit 1
+          fi
+          grep -qx 'written by absolute path' "$FIX/logs/absolute.txt" \
+            || { echo "FAIL(long-strings): openfile with a /-led path wrote nothing"; exit 1; }
+          grep -qx 'written by relative path' "$FIX/input/text.txt_log/relative.txt" \
+            || { echo "FAIL(long-strings): openfile with a relative path wrote nothing"; exit 1; }
+          rm -f ls-want.txt
+          echo "[long-strings] values of any length; /-led openfile paths are absolute"
+
       - name: Inputs over 2 GB are refused with a message (Non-20.04)
         if: matrix.id != 'docker-ubuntu-20.04'
         shell: bash
