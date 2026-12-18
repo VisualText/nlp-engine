@@ -1,0 +1,56 @@
+###############################################
+# FILE:     order.nlp
+# SUBJ:     Strings compared with < > <= >= (#851).
+# NOTE:     Compiled, a comparison with a string literal or a string function
+#           did not build, and two string variables were a run-time error.
+#           Interpreted and compiled output must match.
+###############################################
+
+@DECL
+order(L("w"),L("a"),L("b")) {
+"out.txt" << L("w") << " " << (L("a") < L("b")) << (L("a") > L("b"))
+          << (L("a") <= L("b")) << (L("a") >= L("b")) << "\n";
+}
+@@DECL
+
+@CODE
+# Two variables.
+order("less","apple","banana");
+order("greater","pear","banana");
+order("same","kiwi","kiwi");
+order("prefix","app","apple");
+order("case","Zoo","apple");
+order("digits","10","9");
+order("empty first","","a");
+order("empty second","a","");
+order("both empty","","");
+order("numbers",10,9);
+
+# A literal on either side.
+L("k") = "kiwi";
+"out.txt" << "var literal " << (L("k") < "lime") << (L("k") > "lime")
+          << (L("k") <= "lime") << (L("k") >= "lime") << "\n";
+"out.txt" << "literal var " << ("lime" < L("k")) << ("lime" > L("k"))
+          << ("lime" <= L("k")) << ("lime" >= L("k")) << "\n";
+"out.txt" << "literals " << ("a" < "b") << ("a" > "b")
+          << ("a" <= "b") << ("a" >= "b") << "\n";
+
+# String functions.
+"out.txt" << "function literal " << (strtolower("KIWI") < "lime") << (strtolower("KIWI") > "lime")
+          << (strtolower("KIWI") <= "lime") << (strtolower("KIWI") >= "lime") << "\n";
+"out.txt" << "functions " << (strtolower("A") < strtolower("B")) << (strtolower("A") > strtolower("B"))
+          << (strtolower("A") <= strtolower("B")) << (strtolower("A") >= strtolower("B")) << "\n";
+
+# In conditions.
+if (L("k") >= "a" && L("k") <= "z") "out.txt" << "in range\n";
+L("i") = 0; L("s") = "";
+while (L("s") < "xxx") { L("s") = L("s") + "x"; L("i")++; }
+"out.txt" << "loops " << L("i") << "\n";
+@@CODE
+
+@POST
+if (N("$text",1) < "zzz") "out.txt" << "node text\n";
+single();
+
+@RULES
+_one <- _xALPHA [one] @@

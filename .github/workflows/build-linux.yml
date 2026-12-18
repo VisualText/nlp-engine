@@ -1960,6 +1960,42 @@ jobs:
           fi
           echo "[callanalyzer] called analyzer ran on the given nodes, loaded once"
 
+      - name: Empty strings in variables and arguments (#849) (Non-20.04)
+        if: matrix.id != 'docker-ubuntu-20.04'
+        shell: bash
+        run: |
+          set -eo pipefail
+          # The interpreted output compiled code must match (see the Windows step).
+          FIX=.github/workflows/tests/empty-vars
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
+          mkdir -p "$FIX/logs"
+          ./bin/nlp -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          printf '%s\n' \
+            'literal [] len 0 false empty plus [x]' \
+            'local [] len 0 false empty plus [x]' \
+            'global [] len 0 false empty plus [x]' \
+            'trimmed [] len 0 false empty plus [x]' \
+            'returned [] len 0 false empty plus [x]' \
+            'passed through [] len 0 false empty plus [x]' \
+            'element [] len 0 false empty plus [x]' \
+            'nonempty [z] len 1 true plus [zx]' \
+            'zero [0] len 0 false empty plus [x]' \
+            'direct []' \
+            'emptied []' \
+            'refilled [full]' \
+            'was a number []' \
+            'chained []' \
+            'built [012]' \
+            'missing attribute []' \
+            'trimmed to nothing []' \
+            'node []' \
+            'suggested []' > ev-want.txt
+          if ! diff ev-want.txt "$FIX/input/text.txt_log/out.txt"; then
+            echo "FAIL(empty-vars): output differs from expected"; exit 1
+          fi
+          rm -f ev-want.txt
+          echo "[empty-vars] a variable holding \"\" prints nothing"
+
       - name: Rule-level debug server (Non-20.04)
         if: matrix.id != 'docker-ubuntu-20.04'
         shell: bash
@@ -2101,6 +2137,45 @@ jobs:
           done
           rm -rf "$FIX/bin" "$FIX/run" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/input" call-interpreted.txt call-compiled.log
           echo "[compiled callee] a compiled caller runs a compiled callee"
+
+      - name: "Strings with < > <= >= and empty strings, compiled (#849 #851) (Non-20.04)"
+        if: matrix.id != 'docker-ubuntu-20.04'
+        shell: bash
+        run: |
+          set -eo pipefail
+          # Compiled, ordering a string literal or string function did not build,
+          # and two string variables were a run-time error. Interpreted and
+          # compiled output must both match; empty-vars must match itself.
+          TESTS=.github/workflows/tests
+          check() {
+            local FIX="$TESTS/$1"
+            rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
+            mkdir -p "$FIX/logs" "$FIX/bin"
+            ./bin/nlp -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+            cp "$FIX/input/text.txt_log/out.txt" "$1-interpreted.txt"
+            ./bin/nlp -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+            g++ -std=c++17 -O1 -fPIC -shared -w -DLINUX \
+              -include $TESTS/compiled-bridge/StdAfx.h \
+              -I"$FIX" -I"$FIX/run" -Iinclude/Api -Iinclude/Api/lite -Ics/include -Iinclude \
+              -Ivcpkg_installed/x64-linux/include "$FIX"/run/*.cpp -o "$FIX/bin/run.so" \
+              -Wl,-z,defs -Wl,--start-group compile-libs/lib/*.a -Wl,--end-group -ldl -lpthread
+            rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
+            mkdir -p "$FIX/logs"
+            ./bin/nlp -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+            if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+              echo "FAIL($1): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+            fi
+            if ! diff "$1-interpreted.txt" "$FIX/input/text.txt_log/out.txt"; then
+              echo "FAIL($1): compiled output differs from interpreted"; exit 1
+            fi
+          }
+          check string-order
+          if ! diff <(tr -d '\r' < $TESTS/string-order/expected.txt) string-order-interpreted.txt; then
+            echo "FAIL(string-order): output differs from expected"; exit 1
+          fi
+          check empty-vars
+          rm -rf $TESTS/{string-order,empty-vars}/{bin,run} string-order-interpreted.txt empty-vars-interpreted.txt
+          echo "[string-order] strings compare alphabetically, interpreted and compiled"
 
       # ===============================
       # Run Tests

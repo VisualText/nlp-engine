@@ -1,0 +1,65 @@
+###############################################
+# FILE:     empty.nlp
+# SUBJ:     "" held in a variable or passed as an argument (#849).
+# NOTE:     Compiled code stored no value for "", so the variable read back as
+#           unset and printed 0. Interpreted and compiled output must match.
+###############################################
+
+@DECL
+show(L("w"),L("s")) {
+"out.txt" << L("w") << " [" << L("s") << "] len " << strlength(L("s"));
+if (L("s")) "out.txt" << " true"; else "out.txt" << " false";
+if (L("s") == "") "out.txt" << " empty";
+"out.txt" << " plus [" << L("s") + "x" << "]\n";
+}
+nothing() { return ""; }
+pass(L("s")) { return L("s"); }
+@@DECL
+
+@CODE
+show("literal","");
+L("v") = "";
+show("local",L("v"));
+G("v") = "";
+show("global",G("v"));
+show("trimmed",strtrim("  "));
+show("returned",nothing());
+show("passed through",pass(""));
+L("a")[0] = ""; L("a")[1] = "b";
+show("element",L("a")[0]);
+show("nonempty","z");
+show("zero",0);
+"out.txt" << "direct [" << L("v") << G("v") << "]\n";
+
+# Overwriting in both directions.
+L("v") = "full"; L("v") = "";
+"out.txt" << "emptied [" << L("v") << "]\n";
+L("v") = "full";
+"out.txt" << "refilled [" << L("v") << "]\n";
+G("n") = 5; G("n") = "";
+"out.txt" << "was a number [" << G("n") << "]\n";
+L("b") = L("v") = "";
+"out.txt" << "chained [" << L("b") << "]\n";
+
+# Building up a string from "".
+L("s") = ""; L("i") = 0;
+while (L("i") < 3) { L("s") = L("s") + str(L("i")); L("i")++; }
+"out.txt" << "built [" << L("s") << "]\n";
+
+# Through the KB.
+L("c") = makeconcept(findroot(),"emptytest");
+L("k") = strval(L("c"),"missing");
+"out.txt" << "missing attribute [" << L("k") << "]\n";
+L("k") = strtrim("");
+"out.txt" << "trimmed to nothing [" << L("k") << "]\n";
+@@CODE
+
+@POST
+N("v",1) = "";
+"out.txt" << "node [" << N("v",1) << "]\n";
+S("t") = "";
+"out.txt" << "suggested [" << S("t") << "]\n";
+single();
+
+@RULES
+_one <- one @@
