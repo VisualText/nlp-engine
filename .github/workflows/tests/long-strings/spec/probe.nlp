@@ -1,0 +1,57 @@
+@DECL
+Log(L("a")) {
+	L("o") = openfile("output.txt","app");
+	L("o") << L("a") << "\n";
+	closefile(L("o"));
+}
+# A string of 2^n x's, by doubling.
+Xs(L("n")) {
+	L("s") = "x";
+	L("i") = 0;
+	while (L("i") < L("n")) {
+		L("s") = L("s") + L("s");
+		L("i")++;
+	}
+	return L("s");
+}
+Try(L("n")) {
+	L("s") = Xs(L("n"));
+	L("len") = str(strlength(L("s")));
+	L("con") = makeconcept(G("top"),"c" + L("len"));
+	addstrval(L("con"),"text",L("s"));
+	Log(L("len") + ": strval " + str(strlength(strval(L("con"),"text"))));
+	L("v") = attrvals(findattrs(L("con")));
+	Log(L("len") + ": getstrval " + str(strlength(getstrval(L("v")))));
+	Log(L("len") + ": getsval " + str(strlength(getsval(L("v")))));
+	L("kid") = makeconcept(L("con"),"kid");
+	Log(L("len") + ": inheritval " + str(strlength(inheritval(L("kid"),"text",G("top")))));
+	L("named") = makeconcept(G("top"),L("s"));
+	Log(L("len") + ": conceptname " + str(strlength(conceptname(L("named")))));
+}
+@@DECL
+@CODE
+G("top") = makeconcept(findroot(),"top");
+Try(10);
+Try(15);
+
+# Numbers still come back as strings from getsval.
+L("n") = makeconcept(G("top"),"num");
+addnumval(L("n"),"count",42);
+Log("getsval number " + getsval(attrvals(findattrs(L("n")))));
+
+# openfile: an absolute path is used as given, a relative one goes to the output folder.
+# A leading slash is absolute (#843). Drop a drive letter so the Windows
+# run takes the same path as Linux; -ANA must be an absolute path.
+L("p") = G("$apppath");
+if (strpiece(L("p"),1,1) == ":")
+	L("p") = strpiece(L("p"),2,strlength(L("p"))-1);
+if (strpiece(L("p"),0,0) == "/")
+	Log("slash path");
+L("o") = openfile(L("p") + "/logs/absolute.txt","app");
+L("o") << "written by absolute path\n";
+closefile(L("o"));
+L("o") = openfile("relative.txt","app");
+L("o") << "written by relative path\n";
+closefile(L("o"));
+Log("done");
+@@CODE

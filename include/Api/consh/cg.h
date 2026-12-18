@@ -200,6 +200,14 @@ public:
 	bool isValStr(VAL* &vals);						// 08/11/21 Dd.
 	bool isValNum(VAL* &vals);						// 08/11/21 Dd.
 
+	// The KB's own string, not a copy, so there is no length limit (#842).
+	// valStr: the value's string, or 0 if it is not a string value.
+	// inheritStr: like inheritVal; 0 if no string value was found.
+	// conceptNameStr: the concept's name, or 0 on error.
+	_TCHAR *valStr(VAL *val);
+	_TCHAR *inheritStr(CONCEPT *con, _TCHAR *attr, CONCEPT *hier);
+	_TCHAR *conceptNameStr(CONCEPT *con);
+
 	// Look for an attribute up the hierarchy. (INHERIT).
 	// hier is the top of the concept hierarchy to be searched.
 	// hier = 0 means search up to root of the entire tree.

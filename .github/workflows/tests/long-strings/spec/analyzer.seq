@@ -1,0 +1,2 @@
+dicttokz	nil	# tokenize
+nlp	probe	# builtins on long strings, openfile paths (#842, #843)

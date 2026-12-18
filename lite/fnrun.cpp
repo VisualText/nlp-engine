@@ -969,22 +969,17 @@ CONCEPT *hier = hsem->getKBconcept();
 Parse *parse = nlppp->getParse();
 CG *cg = parse->getAna()->getCG();
 
-_TCHAR buf[MAXSTR];
-if (!cg->inheritVal(conc, name, hier, /*UP*/ buf))
+// The KB's own string, no copy into a fixed buffer (#842).
+_TCHAR *val = cg->inheritStr(conc, name, hier);
+if (!val || !*val)
 	{
-	delete csem;											// MEM LEAK.	// 06/27/00 AM.
-	delete hsem;											// MEM LEAK.	// 06/27/00 AM.
+	delete csem;
+	delete hsem;
 	return 0;
-	}
-if (!buf[0])														// FIX.	// 02/09/01 AM.
-	{
-	delete csem;													// FIX.	// 02/09/01 AM.
-	delete hsem;													// FIX.	// 02/09/01 AM.
-	return 0;														// FIX.	// 02/09/01 AM.
 	}
 
 _TCHAR *str = 0;
-parse->internStr(buf, /*UP*/ str);
+parse->internStr(val, /*UP*/ str);
 
 delete csem;												// MEM LEAK.	// 06/27/00 AM.
 delete hsem;												// MEM LEAK.	// 06/27/00 AM.
@@ -1047,12 +1042,11 @@ if (sem->getType() != RS_KBCONCEPT)
 	}
 CONCEPT *conc = sem->getKBconcept();
 
-_TCHAR buf[MAXSTR];
-_TCHAR *str;
-cg->conceptName(conc, /*UP*/ buf);
-
-// Intern the name here.
-parse->internStr(buf, /*UP*/ str);
+// The KB's own name, no copy into a fixed buffer (#842).
+_TCHAR *name = cg->conceptNameStr(conc);
+_TCHAR *str = 0;
+if (name && *name)
+	parse->internStr(name, /*UP*/ str);
 
 delete sem;													// MEM LEAK.	// 06/28/00 AM.
 return str;
@@ -2131,16 +2125,23 @@ if (!val)
 Parse *parse = nlppp->getParse();
 CG *cg = parse->getAna()->getCG();
 
+// A string value is the KB's own string, no copy into a fixed buffer (#842).
+// Only numbers are formatted into buf.
 _TCHAR buf[MAXSTR];
-cg->popSval(val, /*UP*/ buf);
-if (!buf[0])														// FIX.	// 02/09/01 AM.
+_TCHAR *sval = cg->valStr(val);
+if (!sval)
 	{
-	delete val_sem;												// FIX.	// 02/09/01 AM.
-	return 0;														// FIX.	// 02/09/01 AM.
+	cg->popSval(val, /*UP*/ buf);
+	sval = buf;
+	}
+if (!sval[0])
+	{
+	delete val_sem;
+	return 0;
 	}
 
 _TCHAR *str;
-parse->internStr(buf, /*UP*/ str);
+parse->internStr(sval, /*UP*/ str);
 
 // Return appropriate value.
 delete val_sem;											// MEM LEAK.	// 06/27/00 AM.
@@ -2191,16 +2192,21 @@ if (!val)
 Parse *parse = nlppp->getParse();
 CG *cg = parse->getAna()->getCG();
 
-_TCHAR buf[MAXSTR];
-cg->popVal(val, /*UP*/ buf);
-if (!buf[0])														// FIX.	// 02/09/01 AM.
+// The KB's own string, no copy into a fixed buffer (#842).
+_TCHAR *sval = cg->valStr(val);
+if (!sval)
 	{
-	delete val_sem;												// FIX.	// 02/09/01 AM.
-	return 0;														// FIX.	// 02/09/01 AM.
+	_TCHAR buf[MAXSTR];
+	cg->popVal(val, /*UP*/ buf);	// Not a string: logs the error, as before.
+	}
+if (!sval || !sval[0])
+	{
+	delete val_sem;
+	return 0;
 	}
 
 _TCHAR *str;
-parse->internStr(buf, /*UP*/ str);
+parse->internStr(sval, /*UP*/ str);
 
 delete val_sem;											// MEM LEAK.	// 06/27/00 AM.
 return str;
@@ -10447,10 +10453,6 @@ if (!napp && !nate && nnoreplace && nnocreate)
 	return 0;
 	}
 
-// Is filename relative or absolute?
-// Todo: Need better filename parsing.
-bool absolute = ( (*(fname+1) == ':') ? true : false);
-
 // Get user specified filename.  Taking name as is.
 // If relative path, $appdir\output is base directory.
 // If absolute, use it as is.
@@ -10462,6 +10464,9 @@ if (!fname || !*fname)
 	errOut(&gerrStr,false);
 	return 0;
 	}
+
+// Absolute: a leading slash or backslash, or a drive letter (#843).
+bool absolute = (fname[0] == '/' || fname[0] == '\\' || fname[1] == ':');
 
 // Build up a bit-flag vector for the modes.
 #ifdef __linux__
@@ -10483,13 +10488,16 @@ if (nbinary)
 
 Parse *parse = nlppp->getParse();
 // Set up proper path for file.
-// Should check if it's relative or absolute.
-_TCHAR buf[MAXSTR];
 _TCHAR *str = 0;
 if (!absolute)		// Relative path.
 	{
-	_stprintf(buf, _T("%s%c%s"), parse->getOutdir(),DIR_CH, fname);
+	// Sized to fit: a deep output folder overflowed a MAXSTR buffer (#843).
+	_TCHAR *outdir = parse->getOutdir();
+	size_t len = (outdir ? _tcslen(outdir) : 0) + _tcslen(fname) + 2;
+	_TCHAR *buf = new _TCHAR[len];
+	_stprintf(buf, _T("%s%c%s"), outdir ? outdir : _T(""), DIR_CH, fname);
 	parse->internStr(buf, /*UP*/ str);
+	delete [] buf;
 	}
 else					// Absolute path.
 	parse->internStr(fname, /*UP*/ str);

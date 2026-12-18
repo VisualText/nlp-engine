@@ -1836,17 +1836,13 @@ if (hier_sem)																	// 10/30/00 AM.
 // Need to get the current KB.
 CG *cg = parse->getAna()->getCG();
 
-_TCHAR buf[MAXSTR];
-if (!cg->inheritVal(conc1, attr_str, hier1, /*UP*/ buf))
-	{
-	//sem = new RFASem((char *)0, RSSTR);					// FIX.	// 09/14/00 AM.
-	return true;													// FIX.	// 08/21/00 AM.
-	}
-if (!buf || !*buf)												// FIX.	// 02/09/01 AM.
-	return true;													// FIX.	// 02/09/01 AM.
+// The KB's own string, no copy into a fixed buffer (#842).
+_TCHAR *val = cg->inheritStr(conc1, attr_str, hier1);
+if (!val || !*val)
+	return true;
 
 _TCHAR *str = 0;
-parse->internStr(buf, /*UP*/ str);
+parse->internStr(val, /*UP*/ str);
 
 // Return as str type.
 sem = new RFASem(str, RSSTR);
@@ -1904,14 +1900,14 @@ if (!conc1)																		// 08/07/00 AM.
 	return parse->errOut(true); // UNFIXED 														// 05/18/01 AM.
 	}
 
-_TCHAR buf[MAXSTR];
+// The KB's own name, no copy into a fixed buffer (#842).
 _TCHAR *str;
-cg->conceptName(conc1, /*UP*/ buf);
-if (!buf || !*buf)												// FIX.	// 02/09/01 AM.
-	return true;													// FIX.	// 02/09/01 AM.
+_TCHAR *name = cg->conceptNameStr(conc1);
+if (!name || !*name)
+	return true;
 
 // Intern the name here.
-parse->internStr(buf, /*UP*/ str);
+parse->internStr(name, /*UP*/ str);
 
 sem = new RFASem(str, RSSTR);
 return true;
@@ -2825,13 +2821,20 @@ if (!val)
 // Need to get the current KB.
 CG *cg = parse->getAna()->getCG();
 
+// A string value is the KB's own string, no copy into a fixed buffer (#842).
+// Only numbers are formatted into buf.
 _TCHAR buf[MAXSTR];
-cg->popSval(val, /*UP*/ buf);
-if (!buf || !*buf)												// FIX.	// 02/09/01 AM.
-	return true;													// FIX.	// 02/09/01 AM.
+_TCHAR *sval = cg->valStr(val);
+if (!sval)
+	{
+	cg->popSval(val, /*UP*/ buf);
+	sval = buf;
+	}
+if (!*sval)
+	return true;
 
 _TCHAR *str;
-parse->internStr(buf, /*UP*/ str);
+parse->internStr(sval, /*UP*/ str);
 
 // Return appropriate value.
 sem = new RFASem(str, RSSTR);
@@ -2891,13 +2894,19 @@ if (!val)
 // Need to get the current KB.
 CG *cg = parse->getAna()->getCG();
 
-_TCHAR buf[MAXLINE];
-cg->popVal(val, /*UP*/ buf);
-if (!buf || !*buf)												// FIX.	// 02/09/01 AM.
-	return true;													// FIX.	// 02/09/01 AM.
+// The KB's own string, no copy into a fixed buffer (#842).
+_TCHAR *sval = cg->valStr(val);
+if (!sval)
+	{
+	_TCHAR buf[MAXSTR];
+	cg->popVal(val, /*UP*/ buf);	// Not a string: logs the error, as before.
+	return true;
+	}
+if (!*sval)
+	return true;
 
 _TCHAR *str;
-parse->internStr(buf, /*UP*/ str);
+parse->internStr(sval, /*UP*/ str);
 
 // Return appropriate value.
 sem = new RFASem(str, RSSTR);
@@ -7491,15 +7500,6 @@ if (!napp && !nate && nnoreplace && nnocreate)
 	return parse->errOut(false); // UNFIXED 													// 05/18/01 AM.
 	}
 
-// Is filename relative or absolute?
-// Todo: Need better filename parsing.
-// LINUX look for slash as first char.	# 02/13/19 AM.
-#ifndef LINUX
-bool absolute = ( (*(fname+1) == ':') ? true : false);
-#else
-bool absolute = ( (*(fname) == '/') ? true : false);
-#endif
-
 // Get user specified filename.  Taking name as is.
 // If relative path, $appdir\output is base directory.
 // If absolute, use it as is.
@@ -7509,6 +7509,10 @@ if (!fname || !*fname)
 	_stprintf(Errbuf,_T("[openfile: Error. Given null filename.]"));
 	return parse->errOut(false); // UNFIXED 													// 05/18/01 AM.
 	}
+
+// Absolute: a leading slash or backslash, or a drive letter, on every
+// platform, as the compiled openfile does (#843).
+bool absolute = (fname[0] == '/' || fname[0] == '\\' || fname[1] == ':');
 
 // Build up a bit-flag vector for the modes.
 #ifdef __linux__
@@ -7531,13 +7535,16 @@ if (nbinary)
 	modes |= std::ios::binary;
 
 // Set up proper path for file.
-// Should check if it's relative or absolute.
-_TCHAR buf[MAXSTR];
 _TCHAR *str = 0;
 if (!absolute)		// Relative path.
 	{
-	_stprintf(buf, _T("%s%c%s"), parse->getOutdir(),DIR_CH, fname);
+	// Sized to fit: a deep output folder overflowed a MAXSTR buffer (#843).
+	_TCHAR *outdir = parse->getOutdir();
+	size_t len = (outdir ? _tcslen(outdir) : 0) + _tcslen(fname) + 2;
+	_TCHAR *buf = new _TCHAR[len];
+	_stprintf(buf, _T("%s%c%s"), outdir ? outdir : _T(""), DIR_CH, fname);
 	parse->internStr(buf, /*UP*/ str);
+	delete [] buf;
 	}
 else					// Absolute path.
 	parse->internStr(fname, /*UP*/ str);
