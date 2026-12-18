@@ -1,0 +1,10 @@
+@CODE
+L("o") = openfile("steps.txt","app");
+L("k") = pndown(pnroot());
+while (L("k")) {
+	L("t") = strsubst(pnvar(L("k"),"$text"),"\n","|");
+	L("o") << pnname(L("k")) << " \"" << L("t") << "\"\n";
+	L("k") = pnnext(L("k"));
+}
+closefile(L("o"));
+@@CODE

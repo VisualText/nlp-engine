@@ -1,0 +1,22 @@
+@NODES _ROOT
+
+@PRE
+<2,2> varz("NL");
+@POST
+single();
+@RULES
+_LINE <-
+	_xSTART
+	_xWILD [plus]
+	@@
+
+@PRE
+<1,1> var("NL");
+<2,2> varz("NL");
+@POST
+single();
+@RULES
+_LINE <-
+	_xWILD [one]
+	_xWILD [star]
+	@@

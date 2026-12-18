@@ -2244,6 +2244,41 @@ jobs:
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* ls-want.txt
           echo "[long-strings] values of any length; /-led openfile paths are absolute, interpreted and compiled"
 
+      - name: "rec pass with merge() on nonterminals, interpreted and compiled (#845)"
+        shell: bash
+        run: |
+          set -eo pipefail
+          # Compiled merge() left first_ on the dissolved children, so the rec
+          # pass restarted inside the new node and stopped after one merge.
+          FIX=.github/workflows/tests/rec-merge
+          LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+          WANT='_SIG "Hello there, thanks. Sam Ortiz 4 Elm Street sam@example.com"'
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+          mkdir -p "$FIX/logs"
+          ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          got=$(tr -d '\r' < "$FIX/input/text.txt_log/steps.txt")
+          if [ "$got" != "$WANT" ]; then
+            echo "FAIL(rec-merge): interpreted gave:"; echo "$got"; exit 1
+          fi
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$FIX/build" --config Release
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(rec-merge): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
+          got=$(tr -d '\r' < "$FIX/input/text.txt_log/steps.txt")
+          if [ "$got" != "$WANT" ]; then
+            echo "FAIL(rec-merge): compiled gave:"; echo "$got"; exit 1
+          fi
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.*
+          echo "[rec-merge] a rec pass keeps merging nonterminals, interpreted and compiled"
+
       - name: Upload nlpengine-compile-libs.zip
         uses: actions/upload-artifact@v4
         with:

@@ -1,0 +1,5 @@
+dicttokz	nil	# tokenize
+nlp	lines	# one _LINE per line
+nlp	seed	# the last line starts a _SIG
+rec	grow	# rec + merge(): each _LINE above a _SIG joins it (#845)
+nlp	show	# print the top-level nodes
