@@ -11,6 +11,7 @@ All rights reserved.
 *******************************************************************************/
 
 #include "StdAfx.h"
+#include <vector>
 #include "machine.h"	// 10/25/06 AM.
 #include "u_out.h"		// 01/19/06 AM.
 #include "lite/lite.h"		// 02/26/01 AM.
@@ -30,6 +31,7 @@ All rights reserved.
 #include "gen.h"												// 05/08/00 AM.
 #include "ipair.h"
 #include "ivar.h"
+#include "iaction.h"
 #include "parse.h"			// To intern strings.	// 12/15/99 AM.
 #include "lite/vtrun.h"	// 04/11/06 AM.
 #include "iexpr.h"
@@ -3620,6 +3622,186 @@ return true;
 
 
 /********************************************
+* FN:		RUNTIMEOP
+* SUBJ:	Name of the compiled-runtime function for a binary operator.
+*********************************************/
+
+const _TCHAR *Iexpr::runtimeOp(Iop *op)
+{
+if (!op)
+	return 0;
+switch (op->getType())
+	{
+	case PLUSOP:	return _T("plus");
+	case MINUSOP:	return _T("minus");
+	case TIMESOP:	return _T("times");
+	case DIVIDEOP:	return _T("divide");
+	case REMOP:		return _T("rem");
+	case CONFOP:	return _T("conf");
+	case EQOP:		return _T("eq");
+	case NEOP:		return _T("ne");
+	case GTOP:		return _T("gt");
+	case LTOP:		return _T("lt");
+	case GEOP:		return _T("ge");
+	case LEOP:		return _T("le");
+	case ANDOP:		return _T("vtand");	// LINUX compatibility.	// 11/26/06 AM.
+	case OROP:		return _T("vtor");	// LINUX compatibility.	// 11/26/06 AM.
+	case OUTOP:		return _T("out");
+	default:		return 0;
+	}
+}
+
+
+/********************************************
+* FN:		ISCONSTSEM
+* SUBJ:	True if the operand is a literal, so when it's evaluated can't matter.
+*********************************************/
+
+bool Iexpr::isConstSem(RFASem *sem)
+{
+if (!sem)
+	return true;
+switch (sem->getType())
+	{
+	case RSNAME:
+	case RSSTR:
+	case RSNUM:
+	case RSLONG:
+	case RSFLOAT:
+		return true;
+	default:
+		return false;
+	}
+}
+
+
+/********************************************
+* FN:		HASEFFECTS
+* SUBJ:	True if evaluating the operand may change a variable, the KB or a file.
+* NOTE:	Any function call may, except one that only names a stream. Output by <<
+*			isn't counted: it matters only next to something that is.
+*********************************************/
+
+bool Iexpr::hasEffects(RFASem *sem)
+{
+if (isConstSem(sem))
+	return false;
+if (sem->getType() == RSVAR)
+	return sem->getVar() && hasEffects(sem->getVar()->getIndex());
+if (sem->getType() == RSACTION && sem->getAction() && sem->getAction()->getName()
+ && (!strcmp_i(sem->getAction()->getName(),_T("cout"))
+  || !strcmp_i(sem->getAction()->getName(),_T("cbuf"))))
+	return false;
+if (sem->getType() != RSEXPR || !sem->getExpr())
+	return true;
+
+Iexpr *expr = sem->getExpr();
+switch (expr->getType())
+	{
+	case BINARYEXPR:
+		return hasEffects(expr->getLhs()) || hasEffects(expr->getRhs());
+	case UNARYEXPR:
+		if (!expr->getOp() || expr->getOp()->getType() == INCOP
+		 || expr->getOp()->getType() == DECOP)
+			return true;
+		return hasEffects(expr->getRhs());
+	default:					// Assignment, postfix ++ and --.
+		return true;
+	}
+}
+
+
+/********************************************
+* FN:		GENORDERED
+* SUBJ:	Gen a binary expression whose operands must run left to right. (#855)
+* RET:	False if an operand can't be generated.
+*			UP done - false if order can't matter: nothing generated.
+* NOTE:	C++ doesn't fix the order in which arguments are evaluated. As for
+*			function arguments (NLP-ENGINE-507), hold them in locals of a lambda.
+*			A chain such as a << b << c shares one lambda, to keep nesting low.
+*********************************************/
+
+bool Iexpr::genOrdered(Gen *gen, /*UP*/ bool &done)
+{
+done = false;
+
+// Collect the chain's operators, outermost first.
+std::vector<Iexpr *> chain;
+bool ordered = false;
+RFASem *first = 0;
+for (Iexpr *expr = this; expr; )
+	{
+	RFASem *lhs = expr->lhs_;
+	RFASem *rhs = expr->rhs_;
+	if (!lhs || !rhs || !runtimeOp(expr->op_))
+		return true;		// Malformed. Leave it to the caller.
+	chain.push_back(expr);
+	if ((hasEffects(rhs) && !isConstSem(lhs)) || (hasEffects(lhs) && !isConstSem(rhs)))
+		ordered = true;
+	first = lhs;
+	expr = 0;
+	if (lhs->getType() == RSEXPR && lhs->getExpr()
+	 && lhs->getExpr()->type_ == BINARYEXPR && lhs->getExpr()->op_
+	 && lhs->getExpr()->op_->getType() != ANDOP
+	 && lhs->getExpr()->op_->getType() != OROP)
+		expr = lhs->getExpr();
+	}
+if (!ordered)
+	return true;
+
+std::_t_ofstream *fcode = gen->passc_;
+bool constant = isConstSem(first);	// Left operand is a literal, used in place.
+*fcode << _T("([&]() { ");
+if (!constant)
+	{
+	*fcode << _T("auto _x0 = ");
+	if (!first->genEval(gen))
+		return false;
+	*fcode << _T("; ");
+	}
+int total = (int) chain.size();
+for (int ii = 0; ii < total; ++ii)
+	{
+	Iexpr *expr = chain[total - 1 - ii];
+	bool rconst = isConstSem(expr->rhs_);
+	if (!rconst)
+		{
+		*fcode << _T("auto _y") << ii << _T(" = ");
+		if (!expr->rhs_->genEval(gen))
+			return false;
+		*fcode << _T("; ");
+		}
+	if (ii == total - 1)
+		*fcode << _T("return ");
+	else
+		*fcode << _T("auto _x") << ii + 1 << _T(" = ");
+	*fcode << _T("Arun::") << runtimeOp(expr->op_) << _T("(");
+	if (constant && !ii)
+		{
+		if (!first->genEval(gen))
+			return false;
+		}
+	else
+		*fcode << _T("_x") << ii;
+	*fcode << _T(", ");
+	if (rconst)
+		{
+		if (!expr->rhs_->genEval(gen))
+			return false;
+		}
+	else
+		*fcode << _T("_y") << ii;
+	if (expr->op_->getType() == PLUSOP || expr->op_->getType() == OUTOP)
+		*fcode << _T(",nlppp");
+	*fcode << _T("); ");
+	}
+*fcode << _T("}())");
+done = true;
+return true;
+}
+
+
+/********************************************
 * FN:		GENEVAL
 * CR:		05/07/00 AM.
 * SUBJ:	Gen evaluation of an NLP++ expression.
@@ -3660,30 +3842,22 @@ switch (type_)		// Type of expression.
 			}
 		// Generating as an inline function.  Let C++ take care of types
 		// via overloaded function.
-		*fcode << _T("Arun::");
-		switch (op_->getType())
+		{
+		// Where it matters, evaluate the operands left to right.  (#855)
+		bool done = false;
+		if (!genOrdered(gen,/*UP*/done))
+			return false;
+		if (done)
+			break;
+		const _TCHAR *opname = runtimeOp(op_);
+		if (!opname)
 			{
-			case PLUSOP:	*fcode << _T("plus");		break;
-			case MINUSOP:	*fcode << _T("minus");	break;
-			case TIMESOP:	*fcode << _T("times");	break;
-			case DIVIDEOP:	*fcode << _T("divide");	break;
-			case REMOP:		*fcode << _T("rem");		break;
-			case CONFOP:	*fcode << _T("conf");		break;
-			case EQOP:		*fcode << _T("eq");		break;
-			case NEOP:		*fcode << _T("ne");		break;
-			case GTOP:		*fcode << _T("gt");		break;
-			case LTOP:		*fcode << _T("lt");		break;
-			case GEOP:		*fcode << _T("ge");		break;
-			case LEOP:		*fcode << _T("le");		break;
-			case ANDOP:		*fcode << _T("vtand");		break;	// LINUX compatibility.	// 11/26/06 AM.
-			case OROP:		*fcode << _T("vtor");		break;	// LINUX compatibility.	// 11/26/06 AM.
-			case OUTOP:		*fcode << _T("out");
-				break;
-			default:	
-				*fcode << _T("\nERROR();") << std::endl;							// 05/04/01 AM.
-				*fcode << _T("// [Iexpr: Bad operator]") << std::endl;		// 05/04/01 AM.
-				return false;
+			*fcode << _T("\nERROR();") << std::endl;							// 05/04/01 AM.
+			*fcode << _T("// [Iexpr: Bad operator]") << std::endl;		// 05/04/01 AM.
+			return false;
 			}
+		*fcode << _T("Arun::") << opname;
+		}
 		*fcode << _T("(");
 		if (!lhs_->genEval(gen))
 			return false;

@@ -2179,6 +2179,42 @@ jobs:
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.*
           echo "[remove-vars] pnremoveval works at every position, interpreted and compiled"
 
+      - name: "Operands run left to right and + joins copied strings, interpreted and compiled (#854 #855)"
+        shell: bash
+        run: |
+          set -eo pipefail
+          # Compiled, operands ran in the order the C++ compiler chose, and +
+          # lost a string that pnmakevar() had copied from a variable.
+          FIX=.github/workflows/tests/operand-order
+          LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+          mkdir -p "$FIX/logs"
+          ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+            echo "FAIL(operand-order): interpreted output differs from expected"; exit 1
+          fi
+          cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          # #857: C++ generated here must also build for Linux and macOS, so
+          # Windows-only headers belong inside #ifdef _WIN32.
+          if sed '/#ifdef _WIN32/,/#endif/d' "$FIX/run/analyzer.h" | grep -E '<(windows|tchar|streamClasses)\.h>'; then
+            echo "FAIL(operand-order): generated header includes Windows-only headers everywhere"; exit 1
+          fi
+          cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$FIX/build" --config Release
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(operand-order): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
+          if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+            echo "FAIL(operand-order): compiled output differs from expected"; exit 1
+          fi
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.*
+          echo "[operand-order] operands run left to right, interpreted and compiled"
+
       - name: Wildcard before _xEND, interpreted and compiled
         shell: bash
         run: |

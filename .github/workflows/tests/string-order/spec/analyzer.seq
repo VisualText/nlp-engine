@@ -1,2 +1,3 @@
 dicttokz	nil	# tokenize
 nlp	order	# strings with < > <= >=
+nlp	empty	# string functions on "", and letters that grow

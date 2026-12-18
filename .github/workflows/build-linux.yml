@@ -2138,7 +2138,7 @@ jobs:
           rm -rf "$FIX/bin" "$FIX/run" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/input" call-interpreted.txt call-compiled.log
           echo "[compiled callee] a compiled caller runs a compiled callee"
 
-      - name: "String order, empty strings and pnremoveval, interpreted and compiled (#849 #851 #852) (Non-20.04)"
+      - name: "Strings, operand order and pnremoveval, interpreted and compiled (#849 #851 #852 #854 #855) (Non-20.04)"
         if: matrix.id != 'docker-ubuntu-20.04'
         shell: bash
         run: |
@@ -2148,6 +2148,9 @@ jobs:
           # compiled output must both match; empty-vars must match itself.
           # remove-vars (#852): pnremoveval() crashed on a first, last or only
           # variable, and on any node given as N() or a variable when compiled.
+          # operand-order (#855 #854): operands ran in the order the C++ compiler
+          # chose (g++: right to left), and + lost a string that pnmakevar() had
+          # copied from a variable.
           TESTS=.github/workflows/tests
           check() {
             local FIX="$TESTS/$1"
@@ -2171,16 +2174,17 @@ jobs:
               echo "FAIL($1): compiled output differs from interpreted"; exit 1
             fi
           }
-          for f in string-order remove-vars; do
+          for f in string-order remove-vars operand-order; do
             check $f
             if ! diff <(tr -d '\r' < $TESTS/$f/expected.txt) $f-interpreted.txt; then
               echo "FAIL($f): output differs from expected"; exit 1
             fi
           done
           check empty-vars
-          rm -rf $TESTS/{string-order,remove-vars,empty-vars}/{bin,run} {string-order,remove-vars,empty-vars}-interpreted.txt
+          rm -rf $TESTS/{string-order,remove-vars,operand-order,empty-vars}/{bin,run} {string-order,remove-vars,operand-order,empty-vars}-interpreted.txt
           echo "[string-order] strings compare alphabetically, interpreted and compiled"
           echo "[remove-vars] pnremoveval works at every position, interpreted and compiled"
+          echo "[operand-order] operands run left to right, interpreted and compiled"
 
       # ===============================
       # Run Tests

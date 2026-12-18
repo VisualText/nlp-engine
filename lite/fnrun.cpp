@@ -5508,8 +5508,12 @@ bool Arun::strcontains(
 	_TCHAR *name2
 	)
 {
-if (!name1 || !*name1 || !name2 || !*name2)
-	return false;
+// A string function returns null for "". The variants below rule out a
+// missing string.
+if (!name1)
+	name1 = Parse::emptyStr();
+if (!name2)
+	name2 = Parse::emptyStr();
 
 bool result = unicu::contains(name1,name2,false) ? 1 : 0;;
 
@@ -5527,7 +5531,7 @@ if (!name1_sem)
 	return false;
 _TCHAR *name1 = name1_sem->sem_to_str();
 delete name1_sem;
-return strcontains(nlppp,name1,name2);
+return name1 && strcontains(nlppp,name1,name2);
 }
 
 
@@ -5541,7 +5545,7 @@ if (!name2_sem)
 	return false;
 _TCHAR *name2 = name2_sem->sem_to_str();
 delete name2_sem;
-return strcontains(nlppp,name1,name2);
+return name2 && strcontains(nlppp,name1,name2);
 }
 
 
@@ -5566,7 +5570,7 @@ _TCHAR *name1 = name1_sem->sem_to_str();
 delete name1_sem;
 _TCHAR *name2 = name2_sem->sem_to_str();
 delete name2_sem;
-return strcontains(nlppp,name1,name2);
+return name1 && name2 && strcontains(nlppp,name1,name2);
 }
 
 bool Arun::strcontains(		// 07/11/03 AM.
@@ -5639,8 +5643,12 @@ bool Arun::strcontainsnocase(
 	_TCHAR *name2
 	)
 {
-if (!name1 || !*name1 || !name2 || !*name2)
-	return false;
+// A string function returns null for "". The variants below rule out a
+// missing string.
+if (!name1)
+	name1 = Parse::emptyStr();
+if (!name2)
+	name2 = Parse::emptyStr();
 
 bool result = unicu::contains(name1,name2,true) ? 1 : 0;
 
@@ -5659,7 +5667,7 @@ if (!name1_sem)
 	return false;
 _TCHAR *name1 = name1_sem->sem_to_str();
 delete name1_sem;
-return strcontainsnocase(nlppp,name1,name2);
+return name1 && strcontainsnocase(nlppp,name1,name2);
 }
 
 
@@ -5673,7 +5681,7 @@ if (!name2_sem)
 	return false;
 _TCHAR *name2 = name2_sem->sem_to_str();
 delete name2_sem;
-return strcontainsnocase(nlppp,name1,name2);
+return name2 && strcontainsnocase(nlppp,name1,name2);
 }
 
 
@@ -5698,7 +5706,7 @@ _TCHAR *name1 = name1_sem->sem_to_str();
 delete name1_sem;
 _TCHAR *name2 = name2_sem->sem_to_str();
 delete name2_sem;
-return strcontainsnocase(nlppp,name1,name2);
+return name1 && name2 && strcontainsnocase(nlppp,name1,name2);
 }
 
 bool Arun::strcontainsnocase(		// 07/11/03 AM.
@@ -6930,8 +6938,8 @@ _TCHAR *Arun::strtolower(
 if (!name1 || !*name1 || !nlppp)
 	return 0;
 
-_TCHAR *buf = Chars::create(_tcsclen(name1)+1);						// 07/16/03 AM.
-str_to_lower(name1, buf);			// 06/03/00 AM.
+_TCHAR *buf = Chars::create(3*_tcsclen(name1)+4);						// 07/16/03 AM.
+str_to_lower(name1, buf);	// Case changes can lengthen.			// 06/03/00 AM.
 
 _TCHAR *str;
 Parse *parse = nlppp->getParse();
@@ -6982,8 +6990,8 @@ _TCHAR *Arun::strtoupper(
 if (!name1 || !*name1 || !nlppp)
 	return 0;
 
-_TCHAR *buf = Chars::create(_tcsclen(name1)+1);					// 07/16/03 AM.
-str_to_upper(name1, buf);			// 06/03/00 AM.
+_TCHAR *buf = Chars::create(3*_tcsclen(name1)+4);					// 07/16/03 AM.
+str_to_upper(name1, buf);	// Case changes can lengthen.			// 06/03/00 AM.
 
 _TCHAR *str;
 Parse *parse = nlppp->getParse();
@@ -7560,8 +7568,10 @@ bool Arun::strisdigit(
 	_TCHAR *str1
 	)
 {
-if (!str1 || !*str1)
-	return false;
+// A string function returns null for "". The variants below rule out a
+// missing string.
+if (!str1)
+	str1 = Parse::emptyStr();
 
 icu::StringPiece sp(str1);
 const char *spd = sp.data();
@@ -7592,7 +7602,7 @@ if (!str_sem)
 	return false;
 _TCHAR *str = str_sem->sem_to_str();
 delete str_sem;
-return strisdigit(nlppp,str);
+return str && strisdigit(nlppp,str);
 }
 
 
@@ -7620,8 +7630,10 @@ bool Arun::strisalpha(
 	_TCHAR *str1
 	)
 {
-if (!str1 || !*str1)
-	return false;
+// A string function returns null for "". The variants below rule out a
+// missing string.
+if (!str1)
+	str1 = Parse::emptyStr();
 
 icu::StringPiece sp(str1);
 const char *spd = sp.data();
@@ -7652,7 +7664,7 @@ if (!str_sem)
 	return false;
 _TCHAR *str = str_sem->sem_to_str();
 delete str_sem;
-return strisalpha(nlppp,str);
+return str && strisalpha(nlppp,str);
 }
 
 
@@ -8053,8 +8065,8 @@ _TCHAR *Arun::strtotitle(
 if (!nlppp || !name1 || !*name1)
 	return 0;
 
-_TCHAR *buf = Chars::create(_tcsclen(name1)+1);	// 07/16/03 AM.
-str_to_title(name1, buf);
+_TCHAR *buf = Chars::create(3*_tcsclen(name1)+4);	// 07/16/03 AM.
+str_to_title(name1, buf);	// Case changes can lengthen.
 
 _TCHAR *str;
 Parse *parse = nlppp->getParse();
@@ -8091,8 +8103,8 @@ delete sem;
 if (!name1 || !*name1)
 	return 0;
 
-_TCHAR *buf = Chars::create(_tcsclen(name1)+1);	// 07/16/03 AM.
-str_to_title(name1, buf);
+_TCHAR *buf = Chars::create(3*_tcsclen(name1)+4);	// 07/16/03 AM.
+str_to_title(name1, buf);	// Case changes can lengthen.
 
 _TCHAR *str;
 Parse *parse = nlppp->getParse();

@@ -1,0 +1,43 @@
++ ab = 9
+- ab = 3
+* ab = 18
+/ ab = 2
+% ab = 0
+%% ab = 8
+== ab = 0
+!= ab = 1
+< ab = 0
+> ab = 1
+<= ab = 0
+>= ab = 1
+chain abcd = 10
+nested abcd = 5
+mixed abc = 15
+strings abc = p-qr
+read first 12
+read last 22
+postfix 56
+prefix 56
+2233
+22
+one (two)two three (four)four
+condition abcd = 1
+argument ab = 3
+indexes xyz
+assigned vi = w
+alone one
+v + str one two
+str + v two one
+v + v oneone
+v + zero onex
+zero + v onex
+v + 0 onex
+0 + v onex
+v + unset onex
+v + local oneone
+argument arg!
+replaced one more
+replaced by local one.
+compared 111
+unset + 1 1
+digits 123

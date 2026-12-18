@@ -1,0 +1,3 @@
+dicttokz	nil	# tokenize
+nlp	order	# operands left to right
+nlp	names	# + with strings copied into node variables

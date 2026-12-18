@@ -1,0 +1,22 @@
+###############################################
+# FILE:     empty.nlp
+# SUBJ:     String functions given "", and case changes that lengthen a string.
+# NOTE:     Compiled, "" was taken as a missing string, and the case functions
+#           sized their buffer to the input: U+0390 grows from 2 bytes to 6.
+###############################################
+
+@CODE
+L("e") = "";
+"out.txt" << "strisalpha " << strisalpha("") << strisalpha(L("e")) << strisalpha(strtrim("")) << strisalpha("a1") << strisalpha("a") << strisalpha("1") << "\n";
+"out.txt" << "strisdigit " << strisdigit("") << strisdigit(L("e")) << strisdigit(strtrim("")) << strisdigit("a1") << strisdigit("a") << strisdigit("1") << "\n";
+"out.txt" << "strcontains " << strcontains("","m") << strcontains(L("e"),"m") << strcontains(strtrim(""),"m") << strcontains("","") << strcontains("m","") << strcontains("m",L("e")) << strcontains("m","am") << strcontains("M","am") << "\n";
+"out.txt" << "strcontainsnocase " << strcontainsnocase("","m") << strcontainsnocase(L("e"),"m") << strcontainsnocase(strtrim(""),"m") << strcontainsnocase("","") << strcontainsnocase("m","") << strcontainsnocase("m",L("e")) << strcontainsnocase("m","am") << strcontainsnocase("M","am") << "\n";
+if (strcontains(L("unset"),"m") || strisalpha(L("unset")) || strisdigit(L("unset"))) "out.txt" << "unset matched\n"; else "out.txt" << "unset is false\n";
+L("g") = "ΐΐΐΐΐΐΐΐ"; L("i") = 0;
+while (L("i") < 4) { L("g") = L("g") + L("g"); L("i")++; }
+"out.txt" << "grown " << strlength(L("g")) << " " << strlength(strtoupper(L("g"))) << "\n";
+L("i") = 0;
+while (L("i") < 200) { L("u") = strtoupper(L("g")); L("l") = strtolower(L("u")); L("t") = strtotitle(L("g")); L("i")++; }
+"out.txt" << "upper " << (L("u") == strtoupper(L("g"))) << " title " << (strlength(L("t")) > strlength(L("g"))) << "\n";
+"out.txt" << strtoupper("straße") << " " << strtolower("İX") << " " << strtotitle("ǰabc") << "\n";
+@@CODE
