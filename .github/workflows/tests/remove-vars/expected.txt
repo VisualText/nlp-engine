@@ -1,0 +1,33 @@
+N a: a= b=2 c=3 new= only=
+N a then new: a= b=2 c=3 new=4 only=
+N b: a=1 b= c=3 new= only=
+N b then new: a=1 b= c=3 new=4 only=
+N c: a=1 b=2 c= new= only=
+N c then new: a=1 b=2 c= new=4 only=
+N z: a=1 b=2 c=3 new= only=
+N z then new: a=1 b=2 c=3 new=4 only=
+N all: a= b= c= new= only=
+N from empty: a= b= c= new= only=
+N only: a= b= c= new= only=
+N refilled: a=7 b= c= new= only=
+L a: a= b=2 c=3 new= only=
+L a then new: a= b=2 c=3 new=4 only=
+L b: a=1 b= c=3 new= only=
+L b then new: a=1 b= c=3 new=4 only=
+L c: a=1 b=2 c= new= only=
+L c then new: a=1 b=2 c= new=4 only=
+L z: a=1 b=2 c=3 new= only=
+L z then new: a=1 b=2 c=3 new=4 only=
+L all: a= b= c= new= only=
+L from empty: a= b= c= new= only=
+L only: a= b= c= new= only=
+L refilled: a=7 b= c= new= only=
+named: a= b=2 c=3 new= only=
+named again: a= b=2 c=3 new= only=
+fired
+[item]
+[item1]
+[item1]
+[<item>]
+[item1]
+[item2]

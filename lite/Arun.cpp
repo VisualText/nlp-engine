@@ -8895,7 +8895,7 @@ switch (sem1->getType())
 				break;															// 08/17/01 AM.
 			case RSSTR:												// FIX.	// 07/11/03 AM.
 				if (sem1->getLong() == 0)						// FIX.	// 07/11/03 AM.
-					sem = new RFASem(sem2->getName());		// FIX.	// 07/11/03 AM.
+					sem = new RFASem(sem2->getName(), RSSTR);		// FIX.	// 07/11/03 AM.
 				else													// FIX.	// 07/11/03 AM.
 					ok = false;										// FIX.	// 07/11/03 AM.
 				break;															// 07/11/03 AM.
@@ -8942,7 +8942,7 @@ switch (sem1->getType())
 				break;
 			case RSLONG:														// 07/11/03 AM.
 				if (sem2->getLong() == 0)						// FIX.	// 07/11/03 AM.
-					sem = new RFASem(sem1->getName());		// FIX.	// 07/11/03 AM.
+					sem = new RFASem(sem1->getName(), RSSTR);		// FIX.	// 07/11/03 AM.
 				else
 					ok = false;										// FIX.	// 07/11/03 AM.
 				break;

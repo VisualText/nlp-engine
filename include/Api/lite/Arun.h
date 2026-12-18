@@ -1380,6 +1380,9 @@ public:
 
 	static bool pnremoveval(Nlppp*,NODE*,_TCHAR*);
 	static bool pnremoveval(Nlppp*,NODE*,RFASem*);
+	// NODE is void, so without these an RFASem* converts silently (#852).
+	static bool pnremoveval(Nlppp*,RFASem*,_TCHAR*);
+	static bool pnremoveval(Nlppp*,RFASem*,RFASem*);
 	static _TCHAR *pnrename(Nlppp*,NODE*,_TCHAR*);						// 01/08/01 AM.
 	static _TCHAR *pnrename(Nlppp*,RFASem*,_TCHAR*);						// 04/28/01 AM.
 	static _TCHAR *pnrename(Nlppp*,NODE*,RFASem*);						// 04/28/01 AM.
@@ -1654,6 +1657,10 @@ public:
 	static RFASem *pnvartype(Nlppp*,RFASem*,RFASem*);
 
 	static bool pnsetfired(Nlppp*,NODE*,bool);
+	static bool pnsetfired(Nlppp*,NODE*,long long);
+	static bool pnsetfired(Nlppp*,NODE*,RFASem*);
+	static bool pnsetfired(Nlppp*,RFASem*,long long);
+	static bool pnsetfired(Nlppp*,RFASem*,RFASem*);
 
 	static bool pnmakevar(Nlppp*,NODE*,_TCHAR*,_TCHAR*);				// 07/03/02 AM.
 	static bool pnmakevar(Nlppp*,NODE*,_TCHAR*,long long);					// 07/03/02 AM.
