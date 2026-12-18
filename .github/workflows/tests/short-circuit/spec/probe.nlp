@@ -1,0 +1,37 @@
+@DECL
+Log(L("a")) {
+	L("o") = openfile("output.txt","app");
+	L("o") << L("a") << "\n";
+	closefile(L("o"));
+}
+F(L("name"),L("ret")) {
+	Log("    called " + L("name"));
+	return L("ret");
+}
+@@DECL
+@CODE
+Log("1. F(a,0) && F(b,1)");
+if (F("a",0) && F("b",1)) Log("    true"); else Log("    false");
+Log("2. F(a,1) || F(b,1)");
+if (F("a",1) || F("b",1)) Log("    true"); else Log("    false");
+Log("3. F(a,1) && F(b,1) && F(c,1)");
+if (F("a",1) && F("b",1) && F("c",1)) Log("    true"); else Log("    false");
+Log("4. guard L(x)=0");
+L("x") = 0;
+if (L("x") && strval(L("x"),"y")) Log("    true"); else Log("    false");
+Log("5. L(v) = F(a,0) && F(b,1)");
+L("v") = F("a",0) && F("b",1);
+Log("    v = " + str(L("v")));
+Log("6. F(a,0) || F(b,0) || F(c,1)");
+if (F("a",0) || F("b",0) || F("c",1)) Log("    true"); else Log("    false");
+Log("7. F(a,1) || F(b,1) && F(c,1)");
+if (F("a",1) || F("b",1) && F("c",1)) Log("    true"); else Log("    false");
+Log("8. strings and nodes: s && n, empty && F");
+L("s") = "abc"; L("n") = pnroot(); L("e") = "";
+if (L("s") && L("n")) Log("    true"); else Log("    false");
+if (L("e") && F("z",1)) Log("    true"); else Log("    false");
+Log("9. L(w) = F(a,0) || F(b,5)");
+L("w") = F("a",0) || F("b",5);
+Log("    w = " + str(L("w")));
+Log("done");
+@@CODE

@@ -563,6 +563,16 @@ public:
 	static bool truth(_TCHAR *);
 	static bool truth(RFASem *);
 	static bool truth(bool);												// 09/03/01 AM.
+	// Truth of one && / || operand (#840).  Codegen emits
+	// (sctruth(a) ? sctruth(b) : 0) so operands run left to right and
+	// the right one only when needed, as interpreted.
+	static bool sctruth(long long);
+	static bool sctruth(int);
+	static bool sctruth(float);
+	static bool sctruth(bool);
+	static bool sctruth(_TCHAR *);
+	static bool sctruth(const _TCHAR *);
+	static bool sctruth(RFASem *);
 
 	static RFASem *plus(RFASem *, long long,Nlppp *);
 	static float plus(RFASem*,float,Nlppp*);							// 08/17/01 AM.

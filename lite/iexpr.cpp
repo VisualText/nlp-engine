@@ -3644,6 +3644,20 @@ switch (type_)		// Type of expression.
 	case BINARYEXPR:
 		if (!lhs_ || !op_)
 			return false;
+		// && and || short-circuit, left to right, as interpreted.  (#840)
+		if (op_->getType() == ANDOP || op_->getType() == OROP)
+			{
+			bool isand = (op_->getType() == ANDOP);
+			*fcode << _T("(Arun::sctruth(");
+			if (!lhs_->genEval(gen))
+				return false;
+			*fcode << (isand ? _T(") ? (long long) Arun::sctruth(")
+			                 : _T(") ? 1LL : (long long) Arun::sctruth("));
+			if (!rhs_->genEval(gen))
+				return false;
+			*fcode << (isand ? _T(") : 0LL)") : _T("))"));
+			break;
+			}
 		// Generating as an inline function.  Let C++ take care of types
 		// via overloaded function.
 		*fcode << _T("Arun::");

@@ -2118,6 +2118,77 @@ jobs:
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* xvar-interpreted.txt xvar-want.txt
           echo "[xvar-list] _xVAR list entries match the same nodes interpreted and compiled"
 
+      - name: "&& and || short-circuit, interpreted and compiled"
+        shell: bash
+        run: |
+          set -eo pipefail
+          # #840: compiled code generated && and || as a function call, so both
+          # operands always ran, right to left. Guards like
+          # L("x") && strval(L("x"),"y") then called strval on 0.
+          FIX=.github/workflows/tests/short-circuit
+          LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+          mkdir -p "$FIX/logs"
+          ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          tr -d '\r' < "$FIX/input/text.txt_log/output.txt" > sc-interpreted.txt
+          printf '%s\n' \
+            '1. F(a,0) && F(b,1)' \
+            '    called a' \
+            '    false' \
+            '2. F(a,1) || F(b,1)' \
+            '    called a' \
+            '    true' \
+            '3. F(a,1) && F(b,1) && F(c,1)' \
+            '    called a' \
+            '    called b' \
+            '    called c' \
+            '    true' \
+            '4. guard L(x)=0' \
+            '    false' \
+            '5. L(v) = F(a,0) && F(b,1)' \
+            '    called a' \
+            '    v = 0' \
+            '6. F(a,0) || F(b,0) || F(c,1)' \
+            '    called a' \
+            '    called b' \
+            '    called c' \
+            '    true' \
+            '7. F(a,1) || F(b,1) && F(c,1)' \
+            '    called a' \
+            '    called c' \
+            '    true' \
+            '8. strings and nodes: s && n, empty && F' \
+            '    true' \
+            '    false' \
+            '9. L(w) = F(a,0) || F(b,5)' \
+            '    called a' \
+            '    called b' \
+            '    w = 1' \
+            'done' > sc-want.txt
+          if ! diff sc-want.txt sc-interpreted.txt; then
+            echo "FAIL(short-circuit): interpreted output differs from expected"; exit 1
+          fi
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$FIX/build" --config Release
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(short-circuit): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
+          if ! diff sc-want.txt <(tr -d '\r' < "$FIX/input/text.txt_log/output.txt"); then
+            echo "FAIL(short-circuit): compiled output differs from expected"; exit 1
+          fi
+          if grep -rq "Bad semantic arg" "$FIX/input/text.txt_log" "$FIX/logs"; then
+            echo "FAIL(short-circuit): a guarded call ran on an empty value:"; grep -r "Bad semantic arg" "$FIX/input/text.txt_log" "$FIX/logs"; exit 1
+          fi
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* sc-interpreted.txt sc-want.txt
+          echo "[short-circuit] && and || run left to right and stop early, interpreted and compiled"
+
       - name: Upload nlpengine-compile-libs.zip
         uses: actions/upload-artifact@v4
         with:
