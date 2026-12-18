@@ -1960,57 +1960,6 @@ jobs:
           fi
           echo "[callanalyzer] called analyzer ran on the given nodes, loaded once"
 
-      - name: Compiled analyzer calls a compiled analyzer (#833) (Non-20.04)
-        if: matrix.id != 'docker-ubuntu-20.04'
-        shell: bash
-        run: |
-          set -eo pipefail
-          # A compiled analyzer runs the analyzers it calls from their own
-          # compiled libraries (run_callee). Build the callanalyzer fixture's
-          # caller and callee as bin/run.so; the output must match the
-          # interpreted run and the process must exit cleanly. With a callee
-          # library that won't load, the callee is interpreted, and says so.
-          FIX=.github/workflows/tests/call-analyzer
-          CALLEE=.github/workflows/tests/call-analyzer-callee
-          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
-          mkdir -p "$FIX/logs" "$CALLEE/logs" "$CALLEE/input"
-          echo "red sky." > "$CALLEE/input/text.txt"
-          ./bin/nlp -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
-          cp "$FIX/input/text.txt_log/out.txt" call-interpreted.txt
-          build() {
-            ./bin/nlp -COMPILEANA -ANA "$1" -WORK ./ "$1/input/text.txt"
-            mkdir -p "$1/bin"
-            g++ -std=c++17 -O1 -fPIC -shared -w -DLINUX \
-              -include .github/workflows/tests/compiled-bridge/StdAfx.h \
-              -I"$1" -I"$1/run" -Iinclude/Api -Iinclude/Api/lite -Ics/include -Iinclude \
-              -Ivcpkg_installed/x64-linux/include "$1"/run/*.cpp -o "$1/bin/run.so" \
-              -Wl,-z,defs -Wl,--start-group compile-libs/lib/*.a -Wl,--end-group -ldl -lpthread
-          }
-          build "$FIX" & p1=$!
-          build "$CALLEE" & p2=$!
-          wait $p1; wait $p2
-          for lib in good bad; do
-            want='callanalyzer: loaded call-analyzer-callee (compiled):'
-            if [ $lib = bad ]; then
-              echo "not a library" > "$CALLEE/bin/run.so"
-              want='could not be loaded; running it interpreted'
-            fi
-            rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
-            mkdir -p "$FIX/logs"
-            ./bin/nlp -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt" 2>&1 | tee call-compiled.log
-            if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
-              echo "FAIL(compiled callee): the compiled caller did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
-            fi
-            if ! grep -qF "$want" call-compiled.log; then
-              echo "FAIL(compiled callee, $lib library): no line with: $want"; exit 1
-            fi
-            if ! diff call-interpreted.txt "$FIX/input/text.txt_log/out.txt"; then
-              echo "FAIL(compiled callee, $lib library): output differs from interpreted"; exit 1
-            fi
-          done
-          rm -rf "$FIX/bin" "$FIX/run" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/input" call-interpreted.txt call-compiled.log
-          echo "[compiled callee] a compiled caller runs a compiled callee"
-
       - name: Rule-level debug server (Non-20.04)
         if: matrix.id != 'docker-ubuntu-20.04'
         shell: bash
@@ -2101,6 +2050,57 @@ jobs:
         with:
           name: nlpengine-compile-libs-linux-${{ env.VERSION_SUFFIX }}.zip
           path: nlpengine-compile-libs-linux-${{ env.VERSION_SUFFIX }}.zip
+
+      - name: Compiled analyzer calls a compiled analyzer (#833) (Non-20.04)
+        if: matrix.id != 'docker-ubuntu-20.04'
+        shell: bash
+        run: |
+          set -eo pipefail
+          # A compiled analyzer runs the analyzers it calls from their own
+          # compiled libraries (run_callee). Build the callanalyzer fixture's
+          # caller and callee as bin/run.so; the output must match the
+          # interpreted run and the process must exit cleanly. With a callee
+          # library that won't load, the callee is interpreted, and says so.
+          FIX=.github/workflows/tests/call-analyzer
+          CALLEE=.github/workflows/tests/call-analyzer-callee
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
+          mkdir -p "$FIX/logs" "$CALLEE/logs" "$CALLEE/input"
+          echo "red sky." > "$CALLEE/input/text.txt"
+          ./bin/nlp -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          cp "$FIX/input/text.txt_log/out.txt" call-interpreted.txt
+          build() {
+            ./bin/nlp -COMPILEANA -ANA "$1" -WORK ./ "$1/input/text.txt"
+            mkdir -p "$1/bin"
+            g++ -std=c++17 -O1 -fPIC -shared -w -DLINUX \
+              -include .github/workflows/tests/compiled-bridge/StdAfx.h \
+              -I"$1" -I"$1/run" -Iinclude/Api -Iinclude/Api/lite -Ics/include -Iinclude \
+              -Ivcpkg_installed/x64-linux/include "$1"/run/*.cpp -o "$1/bin/run.so" \
+              -Wl,-z,defs -Wl,--start-group compile-libs/lib/*.a -Wl,--end-group -ldl -lpthread
+          }
+          build "$FIX" & p1=$!
+          build "$CALLEE" & p2=$!
+          wait $p1; wait $p2
+          for lib in good bad; do
+            want='callanalyzer: loaded call-analyzer-callee (compiled):'
+            if [ $lib = bad ]; then
+              echo "not a library" > "$CALLEE/bin/run.so"
+              want='could not be loaded; running it interpreted'
+            fi
+            rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
+            mkdir -p "$FIX/logs"
+            ./bin/nlp -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt" 2>&1 | tee call-compiled.log
+            if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+              echo "FAIL(compiled callee): the compiled caller did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+            fi
+            if ! grep -qF "$want" call-compiled.log; then
+              echo "FAIL(compiled callee, $lib library): no line with: $want"; exit 1
+            fi
+            if ! diff call-interpreted.txt "$FIX/input/text.txt_log/out.txt"; then
+              echo "FAIL(compiled callee, $lib library): output differs from interpreted"; exit 1
+            fi
+          done
+          rm -rf "$FIX/bin" "$FIX/run" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/input" call-interpreted.txt call-compiled.log
+          echo "[compiled callee] a compiled caller runs a compiled callee"
 
       # ===============================
       # Run Tests
