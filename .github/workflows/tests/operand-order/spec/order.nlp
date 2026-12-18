@@ -1,0 +1,54 @@
+###############################################
+# FILE:     order.nlp
+# SUBJ:     Operands run left to right (#855).
+# NOTE:     Compiled, the C++ compiler chose the order. It shows when operands
+#           call functions that change something.
+#           Interpreted and compiled output must match.
+###############################################
+
+@DECL
+say(L("s"),L("n")) { G("log") = G("log") + L("s"); return L("n"); }
+done(L("w"),L("x")) { "out.txt" << L("w") << " " << G("log") << " = " << L("x") << "\n"; }
+bump() { G("g") = G("g") + 1; return G("g"); }
+write(L("s")) { "out.txt" << "(" << L("s") << ")"; return L("s"); }
+@@DECL
+
+@CODE
+G("log") = ""; L("x") = say("a",6) + say("b",3); done("+",L("x"));
+G("log") = ""; L("x") = say("a",6) - say("b",3); done("-",L("x"));
+G("log") = ""; L("x") = say("a",6) * say("b",3); done("*",L("x"));
+G("log") = ""; L("x") = say("a",6) / say("b",3); done("/",L("x"));
+G("log") = ""; L("x") = say("a",6) % say("b",3); done("%",L("x"));
+G("log") = ""; L("x") = say("a",6) %% say("b",3); done("%%",L("x"));
+G("log") = ""; L("x") = say("a",6) == say("b",3); done("==",L("x"));
+G("log") = ""; L("x") = say("a",6) != say("b",3); done("!=",L("x"));
+G("log") = ""; L("x") = say("a",6) < say("b",3); done("<",L("x"));
+G("log") = ""; L("x") = say("a",6) > say("b",3); done(">",L("x"));
+G("log") = ""; L("x") = say("a",6) <= say("b",3); done("<=",L("x"));
+G("log") = ""; L("x") = say("a",6) >= say("b",3); done(">=",L("x"));
+
+# Chains, and operands on the right in parentheses.
+G("log") = ""; L("x") = say("a",1) + say("b",2) + say("c",3) + say("d",4); done("chain",L("x"));
+G("log") = ""; L("x") = say("a",9) - (say("b",2) * (say("c",3) - say("d",1))); done("nested",L("x"));
+G("log") = ""; L("x") = say("a",1) + 2 + say("b",3) * say("c",4); done("mixed",L("x"));
+G("log") = ""; L("x") = say("a","p") + "-" + say("b","q") + say("c","r"); done("strings",L("x"));
+
+# A variable read beside a function or operator that changes it.
+G("g") = 1; L("x") = G("g") * 10 + bump(); "out.txt" << "read first " << L("x") << "\n";
+G("g") = 1; L("x") = bump() * 10 + G("g"); "out.txt" << "read last " << L("x") << "\n";
+L("i") = 5; L("x") = L("i")++ * 10 + L("i"); "out.txt" << "postfix " << L("x") << "\n";
+L("i") = 5; L("x") = L("i") * 10 + ++L("i"); "out.txt" << "prefix " << L("x") << "\n";
+G("g") = 1; "out.txt" << bump() << G("g") << bump() << G("g") << "\n";
+G("g") = 1; "out.txt" << bump() << G("g") << "\n";
+
+# Output in between.
+"out.txt" << "one " << write("two") << " three " << write("four") << "\n";
+
+# In conditions, and as function arguments and array indexes.
+G("log") = ""; if (say("a",1) < say("b",2) && say("c",3) > say("d",2)) done("condition",1);
+G("log") = ""; done("argument",say("a",1) + say("b",2));
+L("arr")[0] = "x"; L("arr")[1] = "y"; L("arr")[2] = "z"; L("i") = 0;
+L("x") = L("arr")[L("i")++] + L("arr")[L("i")++] + L("arr")[L("i")];
+"out.txt" << "indexes " << L("x") << "\n";
+G("log") = ""; L("arr")[say("i",1)] = say("v","w"); done("assigned",L("arr")[1]);
+@@CODE

@@ -93,6 +93,10 @@ public:
 	bool eval(Nlppp *, /*UP*/ RFASem* &);
 
 	bool genEval(Gen *,bool = false);									// 05/07/00 AM.
+	bool genOrdered(Gen *, /*UP*/ bool &done);	// Operands left to right. (#855)
+	static bool isConstSem(RFASem *);			// Literal value.
+	static bool hasEffects(RFASem *);			// Evaluating may change something.
+	static const _TCHAR *runtimeOp(Iop *);	// Arun function for an operator.
 
 	// Class-wide member functions.
 

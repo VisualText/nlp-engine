@@ -1,0 +1,39 @@
+###############################################
+# FILE:     names.nlp
+# SUBJ:     + on a node variable set from another variable (#854).
+# NOTE:     Compiled, the whole result was lost.
+###############################################
+
+@DECL
+fromarg(L("n"),L("s")) { pnmakevar(L("n"),"a",L("s")); }
+@@DECL
+
+@NODES _ROOT
+
+@POST
+L("l") = "one";
+pnmakevar(N(1),"v",L("l"));
+"out.txt" << "alone " << N("v",1) << "\n";
+"out.txt" << "v + str " << N("v",1) + " two" << "\n";
+"out.txt" << "str + v " << "two " + N("v",1) << "\n";
+"out.txt" << "v + v " << N("v",1) + N("v",1) << "\n";
+L("z") = 0;
+"out.txt" << "v + zero " << N("v",1) + L("z") + "x" << "\n";
+"out.txt" << "zero + v " << L("z") + N("v",1) + "x" << "\n";
+"out.txt" << "v + 0 " << N("v",1) + 0 + "x" << "\n";
+"out.txt" << "0 + v " << 0 + N("v",1) + "x" << "\n";
+"out.txt" << "v + unset " << N("v",1) + L("unset") + "x" << "\n";
+"out.txt" << "v + local " << N("v",1) + L("l") << "\n";
+fromarg(N(2),"arg");
+"out.txt" << "argument " << N("a",2) + "!" << "\n";
+pnreplaceval(N(1),"v",N("v",1) + " more");
+"out.txt" << "replaced " << N("v",1) << "\n";
+pnreplaceval(N(1),"v",L("l"));
+"out.txt" << "replaced by local " << N("v",1) + "." << "\n";
+"out.txt" << "compared " << (N("v",1) == "one") << (N("v",1) < "two") << (N("v",1) == L("l")) << "\n";
+"out.txt" << "unset + 1 " << L("none") + 1 << "\n";
+L("k") = "12"; pnmakevar(N(1),"num",L("k"));
+"out.txt" << "digits " << N("num",1) + "3" << "\n";
+
+@RULES
+_xNIL <- alpha beta @@

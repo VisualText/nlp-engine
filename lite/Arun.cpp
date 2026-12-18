@@ -8730,6 +8730,15 @@ return new RFASem(str ? str : Parse::emptyStr(), RSSTR);
 }
 
 
+// A string held as RSNAME, such as a node variable that pnmakevar() copied
+// from another variable, adds like any other string. (#854)
+static void nameToString(RFASem *sem)
+{
+if (sem && sem->getType() == RSNAME)
+	sem->setType(RSSTR);
+}
+
+
 /********************************************
 * FN:		PLUS
 * CR:		05/13/00 AM.
@@ -8739,6 +8748,7 @@ return new RFASem(str ? str : Parse::emptyStr(), RSSTR);
 
 RFASem *Arun::plus(RFASem *sem1, long long num, Nlppp *nlppp)
 {
+nameToString(sem1);
 emptyToZero(sem1);
 RFASem *sem=0;																	// 08/17/01 AM.
 
@@ -8781,9 +8791,7 @@ else if (num == 0)	// NULL-NULL case.					// FIX.	// 07/11/03 AM.
 	return new RFASem(0LL);								// FIX.	// 07/11/03 AM.
 else																				// 03/13/02 AM.
 	{
-	std::_t_strstream gerrStr;						// 03/13/02 AM.
-	gerrStr << _T("[Error: Empty value in plus(sem,long long)]") << std::ends;
-	nlppp->parse_->errOut(&gerrStr,false);																// 03/13/02 AM.
+	// An unset variable adds as 0. Not an error, as interpreted.
 	sem = new RFASem(num);													// 03/13/02 AM.
 	}
 return sem;																		// 08/17/01 AM.
@@ -8792,6 +8800,7 @@ return sem;																		// 08/17/01 AM.
 // VARIANT.																		// 08/17/01 AM.
 float Arun::plus(RFASem *sem1, float fnum, Nlppp *nlppp)			// 08/17/01 AM.
 {
+nameToString(sem1);
 emptyToZero(sem1);
 float res = 0;
 if (sem1)																		// 03/13/02 AM.
@@ -8815,9 +8824,7 @@ if (sem1)																		// 03/13/02 AM.
 	}
 else																				// 03/13/02 AM.
 	{
-	std::_t_strstream gerrStr;						// 03/13/02 AM.
-	gerrStr << _T("[Error: Empty value in plus(sem,flt)]") << std::ends;	// 03/13/02 AM.
-	nlppp->parse_->errOut(&gerrStr,false);																// 03/13/02 AM.
+	// An unset variable adds as 0. Not an error, as interpreted.
 	return fnum;																// 03/13/02 AM.
 	}
 return res;
@@ -8826,6 +8833,7 @@ return res;
 
 _TCHAR *Arun::plus(RFASem *sem, _TCHAR *str, Nlppp *nlppp)
 {
+nameToString(sem);
 if (!sem)																		// 05/21/01 AM.
 	return str;																	// 05/21/01 AM.
 if (!nlppp)																		// 05/21/01 AM.
@@ -8860,6 +8868,8 @@ return newstr;
 
 RFASem *Arun::plus(RFASem *sem1, RFASem *sem2, Nlppp *nlppp)
 {
+nameToString(sem1);
+nameToString(sem2);
 emptyToZero(sem1);
 emptyToZero(sem2);
 RFASem *sem=0;				// New sem.
@@ -9011,6 +9021,7 @@ return str1;
 
 _TCHAR *Arun::plus(_TCHAR *str, RFASem *sem, Nlppp *nlppp)
 {
+nameToString(sem);
 _TCHAR *semstr=0;
 // Zero is acceptable as "empty string".
 if (!sem)																		// 03/13/02 AM.
@@ -9047,6 +9058,7 @@ return num1 + num2;
 
 RFASem *Arun::plus(long long num, RFASem *sem2, Nlppp *nlppp)
 {
+nameToString(sem2);
 emptyToZero(sem2);
 RFASem *sem = 0;																// 08/17/01 AM.
 
@@ -9096,6 +9108,7 @@ return sem;																		// 08/17/01 AM.
 
 float Arun::plus(float fnum, RFASem *sem2, Nlppp *nlppp)			// 08/17/01 AM.
 {
+nameToString(sem2);
 emptyToZero(sem2);
 RFASem *sem = 0;
 
@@ -9161,6 +9174,7 @@ return fnum; // no-op;
 
 RFASem *Arun::plus(RFASem *sem1, Nlppp *nlppp)
 {
+nameToString(sem1);
 bool ok = false;																// 04/28/01 AM.
 RFASem *sem=0;
 if (sem1)																		// 03/13/02 AM.
