@@ -1051,9 +1051,10 @@ static bool fnStruniquechars(
 	static bool fnWNInit(Delt<Iarg>*,Nlppp*,RFASem*&);          // 07/07/04 Dd.
 	static bool fnWNSensesToConcept(Delt<Iarg>*,Nlppp*,RFASem*&);          // 07/07/04 Dd.
 	static bool fnWNHypnymsToConcept(Delt<Iarg>*,Nlppp*,RFASem*&);          // 07/07/04 Dd.
+#endif
+	// KB helpers, written with WordNet but not WordNet-specific (#835).
 	static bool fnAdoptConcepts(Delt<Iarg>*,Nlppp*,RFASem*&);          // 07/07/04 Dd.
 	static bool fnMakeParentConcept(Delt<Iarg>*,Nlppp*,RFASem*&);          // 07/07/04 Dd.
-#endif
 
 	// Utility function.
 	static Dlist<Iarg> *unpackdirs(_TCHAR *, Parse *);				// 10/20/00 AM.

@@ -1,0 +1,63 @@
+@DECL
+Log(L("a")) {
+	L("o") = openfile("output.txt","app");
+	L("o") << L("a") << "\n";
+	closefile(L("o"));
+}
+# One line per concept: name(children...)
+Tree(L("c")) {
+	L("s") = conceptname(L("c"));
+	L("k") = down(L("c"));
+	if (L("k")) {
+		L("s") = L("s") + "(";
+		L("first") = 1;
+		while (L("k")) {
+			if (!L("first"))
+				L("s") = L("s") + " ";
+			L("s") = L("s") + Tree(L("k"));
+			L("first") = 0;
+			L("k") = next(L("k"));
+		}
+		L("s") = L("s") + ")";
+	}
+	return L("s");
+}
+# An RFB grammar action name works as an ordinary user function.
+returnstmt(L("x")) {
+	return L("x") + 1;
+}
+@@DECL
+@CODE
+G("top") = makeconcept(findroot(),"top");
+L("a") = makeconcept(G("top"),"a");
+L("b") = makeconcept(G("top"),"b");
+L("c") = makeconcept(G("top"),"c");
+L("d") = makeconcept(G("top"),"d");
+L("e") = makeconcept(G("top"),"e");
+Log("start " + Tree(G("top")));
+
+L("g") = makeparentconcept("grp",L("b"),L("d"));
+Log("makeparentconcept grp b..d -> " + conceptname(L("g")));
+Log("  " + Tree(G("top")));
+
+L("r") = adoptconcepts(L("a"),L("c"),L("d"));
+Log("adoptconcepts a c..d -> " + str(L("r")));
+Log("  " + Tree(G("top")));
+
+L("first") = makeparentconcept("front",L("a"),L("a"));
+Log("makeparentconcept front a..a -> " + conceptname(L("first")));
+Log("  " + Tree(G("top")));
+
+# Refused: each leaves the tree as it was.
+Log("adoptconcepts c a..a (a cycle) -> " + str(adoptconcepts(L("c"),L("a"),L("a"))));
+Log("adoptconcepts a a..a (itself) -> " + str(adoptconcepts(L("a"),L("a"),L("a"))));
+Log("adoptconcepts top e..grp (end left of start) -> " + str(adoptconcepts(G("top"),L("e"),L("g"))));
+if (!makeparentconcept("bad",L("e"),L("g")))
+	Log("makeparentconcept bad e..grp -> 0");
+if (!makeparentconcept("bad",findroot(),findroot()))
+	Log("makeparentconcept bad root -> 0");
+Log("  " + Tree(G("top")));
+
+Log("returnstmt(41) -> " + str(returnstmt(41)));
+Log("done");
+@@CODE

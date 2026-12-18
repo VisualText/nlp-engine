@@ -230,6 +230,8 @@ switch (fnid)																	// 12/21/01 AM.
 		return fnAddsval(args, nlppp, /*UP*/ sem);					// 03/03/00 AM.
 	case FNaddword:
 		return fnAddword(args, nlppp, /*UP*/ sem);					// 05/09/00 AM.
+	case FNadoptconcepts:													// #835.
+		return fnAdoptConcepts(args, nlppp, /*UP*/ sem);
 	case FNarraylength:
 		return fnArraylength(args,nlppp,/*UP*/sem);					// 10/20/00 AM.
 	case FNattrchange:
@@ -500,6 +502,8 @@ switch (fnid)																	// 12/21/01 AM.
 		break;
 	case FNlowercase:
 		break;
+	case FNmakeparentconcept:												// #835.
+		return fnMakeParentConcept(args, nlppp, /*UP*/ sem);
 	case FNmakeconcept:
 		return fnMakeconcept(args, nlppp, /*UP*/ sem);				// 03/03/00 AM.
 	case FNmakephrase:
@@ -15456,12 +15460,18 @@ return true;
 }
 
 
+#endif	// WORDNET
+
 /********************************************
 * FN:		FNADOPTCONCEPTS
 * CR:		07/03/04  Dd.
-* SUBJ:	Places concepts under an existing parent concept
+* SUBJ:	Move a run of sibling concepts under an existing parent concept.
 * RET:	True if ok, else false.
-* FORM:	adoptconcepts(str,concept,concept)
+*			UP sem - 1 if moved, else 0.
+* FORM:	adoptconcepts(parent, start, end)
+* NOTE:	start..end, in order, go to the end of parent's children. 0 if end
+*			is not start or a sibling to its right, or if parent is one of them
+*			or under one of them. Wired up for #835; it had no fnCall case.
 ********************************************/
 
 bool Fn::fnAdoptConcepts(
@@ -15474,10 +15484,7 @@ bool Fn::fnAdoptConcepts(
 sem = 0;
 Parse *parse = nlppp->parse_;
 
-RFASem *sem1;
-RFASem *sem2;
-RFASem *sem3;
-
+RFASem *sem1, *sem2, *sem3;
 if (!Arg::sem1(_T("adoptconcepts"),nlppp,(DELTS*&)args,sem1))
 	return false;
 if (!Arg::sem1(_T("adoptconcepts"),nlppp,(DELTS*&)args,sem2))
@@ -15487,52 +15494,20 @@ if (!Arg::sem1(_T("adoptconcepts"),nlppp,(DELTS*&)args,sem3))
 if (!Arg::done((DELTS*)args, _T("adoptconcepts"),parse))
 	return false;
 
-if (!sem1)
+if (!sem1 || !sem2 || !sem3
+	 || sem1->getType() != RS_KBCONCEPT
+	 || sem2->getType() != RS_KBCONCEPT
+	 || sem3->getType() != RS_KBCONCEPT)
 	{
-	_stprintf(Errbuf,_T("[adoptconcepts: Warning. Given parent concept.]"));
+	_stprintf(Errbuf,_T("[adoptconcepts: Takes three concepts: parent, start, end.]"));
+	sem = new RFASem(0LL);
 	return parse->errOut(true); // UNFIXED
 	}
 
-if (!sem2)
-	{
-	_stprintf(Errbuf,_T("[adoptconcepts: Warning. Given child start concept.]"));
-	return parse->errOut(true); // UNFIXED
-	}
-
-if (!sem3)
-	{
-	_stprintf(Errbuf,_T("[adoptconcepts: Warning. Given child start concept.]"));
-	return parse->errOut(true); // UNFIXED
-	}
-
-// Need to get the current KB.
 CG *cg = parse->getAna()->getCG();
-
-// Get concept from sem.
-if (sem1->getType() != RS_KBCONCEPT)
-	{
-	_stprintf(Errbuf,_T("[adoptconcepts: Bad semantic arg 1.]"));
-	return parse->errOut(false); // UNFIXED
-	}
-CONCEPT *conc1 = sem1->getKBconcept();
-
-if (sem2->getType() != RS_KBCONCEPT)
-	{
-	_stprintf(Errbuf,_T("[adoptconcepts: Bad semantic arg 2.]"));
-	return parse->errOut(false); // UNFIXED
-	}
-CONCEPT *conc2 = sem2->getKBconcept();
-
-if (sem3->getType() != RS_KBCONCEPT)
-	{
-	_stprintf(Errbuf,_T("[adoptconcepts: Bad semantic arg 3.])"));
-	return parse->errOut(false); // UNFIXED
-	}
-CONCEPT *conc3 = sem3->getKBconcept();
-
-// Don't error out NLP++ if can't move concept right.
-cg->adoptConcepts(conc1,conc2,conc3);
-
+bool ok = cg->adoptConcepts(sem1->getKBconcept(), sem2->getKBconcept(),
+										sem3->getKBconcept());
+sem = new RFASem(ok ? 1LL : 0LL);
 return true;
 }
 
@@ -15540,9 +15515,13 @@ return true;
 /********************************************
 * FN:		FNMAKEPARENTCONCEPT
 * CR:		07/03/04  Dd.
-* SUBJ:	Places concepts under a new parent concept
+* SUBJ:	Put a run of sibling concepts under a new parent concept.
 * RET:	True if ok, else false.
-* FORM:	adoptconcepts(str,concept,concept)
+*			UP sem - the new concept, or 0.
+* FORM:	makeparentconcept(name, start, end)
+* NOTE:	The new concept takes start's place among its siblings; start..end
+*			move under it, in order. 0 if end is not start or a sibling to its
+*			right, or start is the root. Wired up for #835; it had no fnCall case.
 ********************************************/
 
 bool Fn::fnMakeParentConcept(
@@ -15555,11 +15534,9 @@ bool Fn::fnMakeParentConcept(
 sem = 0;
 Parse *parse = nlppp->parse_;
 
-RFASem *sem1;
-RFASem *sem2;
-_TCHAR *newParentName;
-
-if (!Arg::str1(_T("makeparentconcept"), /*UP*/ (DELTS*&)args, newParentName))
+_TCHAR *name = 0;
+RFASem *sem1, *sem2;
+if (!Arg::str1(_T("makeparentconcept"), /*UP*/ (DELTS*&)args, name))
 	return false;
 if (!Arg::sem1(_T("makeparentconcept"),nlppp,(DELTS*&)args,sem1))
 	return false;
@@ -15568,56 +15545,26 @@ if (!Arg::sem1(_T("makeparentconcept"),nlppp,(DELTS*&)args,sem2))
 if (!Arg::done((DELTS*)args, _T("makeparentconcept"),parse))
 	return false;
 
-if (newParentName[0] == '\0')
+if (!name || !*name)
 	{
-	_stprintf(Errbuf,_T("[makeparentconcept: Warning. No name for new parent given.]"));
+	_stprintf(Errbuf,_T("[makeparentconcept: No name given for the new parent.]"));
+	return parse->errOut(true); // UNFIXED
+	}
+if (!sem1 || !sem2
+	 || sem1->getType() != RS_KBCONCEPT
+	 || sem2->getType() != RS_KBCONCEPT)
+	{
+	_stprintf(Errbuf,_T("[makeparentconcept: Takes a name and two concepts: start, end.]"));
 	return parse->errOut(true); // UNFIXED
 	}
 
-if (!sem1)
-	{
-	_stprintf(Errbuf,_T("[makeparentconcept: Warning. Given parent concept.]"));
-	return parse->errOut(true); // UNFIXED
-	}
-
-if (!sem2)
-	{
-	_stprintf(Errbuf,_T("[makeparentconcept: Warning. Given child start concept.]"));
-	return parse->errOut(true); // UNFIXED
-	}
-
-// Need to get the current KB.
 CG *cg = parse->getAna()->getCG();
-
-// Get concept from sem.
-if (sem1->getType() != RS_KBCONCEPT)
-	{
-	_stprintf(Errbuf,_T("[makeparentconcept: Bad semantic arg 1.]"));
-	return parse->errOut(false); // UNFIXED
-	}
-CONCEPT *conc1 = sem1->getKBconcept();
-
-if (sem2->getType() != RS_KBCONCEPT)
-	{
-	_stprintf(Errbuf,_T("[makeparentconcept: Bad semantic arg 2.]"));
-	return parse->errOut(false); // UNFIXED
-	}
-CONCEPT *conc2 = sem2->getKBconcept();
-
-// Don't error out NLP++ if can't move concept right.
-CONCEPT *returnConcept;
-returnConcept = cg->makeParentConcept(newParentName,conc1,conc2);
-if (!returnConcept)
-	{
-	_stprintf(Errbuf,_T("[false: Couldn't make parent concept.]"));
-	parse->errOut(true); // UNFIXED
-	}
-
-sem = new RFASem(returnConcept,RS_KBCONCEPT,cg);
-
+CONCEPT *conc = cg->makeParentConcept(name, sem1->getKBconcept(),
+														sem2->getKBconcept());
+if (conc)
+	sem = new RFASem(conc, RS_KBCONCEPT, cg);
 return true;
 }
-#endif
 
 /********************************************
 * FN:		FNELTNODE

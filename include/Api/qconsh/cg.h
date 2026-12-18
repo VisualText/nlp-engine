@@ -411,7 +411,7 @@ public:
 	bool moveCleft(CONCEPT *con);
 	bool moveCright(CONCEPT *con);
 	CONCEPT *makeParentConcept(_TCHAR *name, CONCEPT *conStart, CONCEPT *conEnd);
-	void adoptConcepts(CONCEPT *conParent, CONCEPT *conStart, CONCEPT *conEnd);
+	bool adoptConcepts(CONCEPT *conParent, CONCEPT *conStart, CONCEPT *conEnd);
 
 	// Sort concept's phrase.	[NEW!]
 	bool sortChilds(CONCEPT *conc);           // 02/20/09 AM.

@@ -858,8 +858,22 @@ static const _TCHAR *bridgedFns[] = {
 	_T("xaddlen"),
 	_T("xaddnvar"),
 	_T("xinc"),
+	// #835: KB helpers from 2004, wired into Fn::fnCall at last.
+	_T("adoptconcepts"),
+	_T("makeparentconcept"),
 	0
 	};
+
+// #835: RFB grammar action names that sit in the builtin table but that
+// Fn::fnCall does not run: it passes them on to the user functions, so they
+// work only as functions the analyzer defines. Codegen does the same, rather
+// than calling an Arun:: function that does not exist.
+static bool isGrammarAction(const _TCHAR *name)
+{
+return !strcmp_i((_TCHAR *) name, (_TCHAR *) _T("returnstmt"))
+	|| !_tcsncmp(name, _T("rfa"), 3)
+	|| !_tcsncmp(name, _T("rfb"), 3);
+}
 
 static bool isBridged(const _TCHAR *name)
 {
@@ -1021,7 +1035,7 @@ if (!scope_ || !*scope_)													// 02/13/01 AM.
 //	if (VTRun_Ptr->isBuiltin(fnname))	// 08/28/02 AM.	// [DEGLOB]	// 10/15/20 AM.
 	if (vtrun->isBuiltin(fnname) && isBridged(fnname))
 		bridged = true;		// No Arun:: twin: Arun::fnbridge.
-	else if (vtrun->isBuiltin(fnname))						// [DEGLOB]	// 10/15/20 AM.
+	else if (vtrun->isBuiltin(fnname) && !isGrammarAction(fnname))	// #835.
 		_stprintf(callPrefix, _T("Arun::%s"), fnname);
 	else																			// 12/24/01 AM.
 		{

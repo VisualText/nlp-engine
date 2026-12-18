@@ -2429,78 +2429,87 @@ if (parent)															// FIX.	// 10/31/00 AM.
 return true;
 }
 
+// The run of siblings from conStart to conEnd, in order, or false if conEnd
+// is not conStart or a sibling to its right (#835).
+static bool siblingRun(CON *conStart, CON *conEnd, std::vector<CON *> &run)
+{
+run.clear();
+for (CON *c = conStart; c; c = c->next)
+	{
+	if (c->kind != cBASIC)
+		return false;
+	run.push_back(c);
+	if (c == conEnd)
+		return true;
+	}
+return false;
+}
+
+// Move a detached-to-be run of siblings to the end of parent's children.
+static bool moveRun(AKBM *kbm, std::vector<CON *> &run, CON *parent)
+{
+for (CON *c : run)
+	{
+	if (!kbm->acon_->con_remove(c))
+		return false;
+	if (!kbm->acon_->con_add_nth(parent, c, 0))
+		return false;
+	}
+return true;
+}
+
 // Create new parent concept and place existing concepts underneath
+// makeparentconcept(name, start, end): a new concept called name takes the
+// place of start..end among their siblings, and they move under it, in order.
+// RET: the new concept, or 0 if start..end is not a run of siblings.
 CONCEPT *CG::makeParentConcept(_TCHAR *name, CONCEPT *conStart, CONCEPT *conEnd)
 {
-if (!conStart || !conEnd || ((CON *) conStart)->kind != cBASIC || ((CON *) conEnd)->kind != cBASIC)
+if (!name || !*name || !conStart || !conEnd)
+	return NULL;
+std::vector<CON *> run;
+if (!siblingRun((CON *) conStart, (CON *) conEnd, run))
 	return NULL;
 
-// GET POS OF FIRST CONCEPT
-CON *sibling = ((CON *)conStart);
-
+// Position of the first concept among its siblings, and their parent.
+CON *sibling = (CON *) conStart;
 int posStart = 1;
-while (sibling->up == NULL) {
-   sibling = sibling->prev;
-   posStart++;
-}
-CON *parent = sibling->up;
-
-sibling = (CON *)conStart;
-bool isSibling = false;
-int count = 0;
-while (sibling) {
-	if (sibling == conEnd) {
-		isSibling = true;
-		break;
+while (sibling->prev)
+	{
+	sibling = sibling->prev;
+	posStart++;
 	}
-	sibling = sibling->next;
-	count++;
-}
-
-if (!isSibling)
-	return NULL;
+CON *parent = sibling->up;
+if (!parent)
+	return NULL;	// The root has no siblings or parent.
 
 dirty_ = true;
-
-CON *newParent = kbm_->acon_->con_add_nth((CON *) parent, name, posStart);
-
-sibling = (CON *)conStart;
-CON *next = NULL;
-
-while (sibling) {
-	next = ((CON *)sibling)->next;
-	if (!rmConcept(sibling))
-		return NULL;
-	kbm_->acon_->con_add_nth((CON *) newParent, (CON *)sibling, 0);
-	if (sibling == ((CON *)conEnd))
-		break;
-	sibling = next;
-}
-
-return (CONCEPT *)newParent;
+CON *newParent = kbm_->acon_->con_add_nth(parent, name, posStart);
+if (!newParent)
+	return NULL;
+if (!moveRun(kbm_, run, newParent))
+	return NULL;
+return (CONCEPT *) newParent;
 }
 
 // Adopt concepts under new concept
-void CG::adoptConcepts(CONCEPT *conParent, CONCEPT *conStart, CONCEPT *conEnd)
+// adoptconcepts(parent, start, end): start..end move to the end of parent's
+// children, in order.
+// RET: false if start..end is not a run of siblings, or if parent is one of
+// them or under one of them (the move would make a cycle).
+bool CG::adoptConcepts(CONCEPT *conParent, CONCEPT *conStart, CONCEPT *conEnd)
 {
-if (!conParent || !conStart || !conEnd ||
-	((CON *) conParent)->kind != cBASIC || ((CON *) conStart)->kind != cBASIC || ((CON *) conEnd)->kind != cBASIC)
-	return;
+if (!conParent || !conStart || !conEnd || ((CON *) conParent)->kind != cBASIC)
+	return false;
+std::vector<CON *> run;
+if (!siblingRun((CON *) conStart, (CON *) conEnd, run))
+	return false;
+for (CONCEPT *a = conParent; a; a = Up(a))
+	for (CON *c : run)
+		if ((CON *) a == c)
+			return false;
 
 dirty_ = true;
-
-CON *sibling = (CON *)conStart;
-CON *next = NULL;
-
-while (sibling) {
-	next = ((CON *)sibling)->next;
-	if (!rmConcept(sibling))
-		return;
-	kbm_->acon_->con_add_nth((CON *) conParent, (CON *)sibling, 0);
-	if (sibling == ((CON *)conEnd))
-		break;
-	sibling = next;
-}
+return moveRun(kbm_, run, (CON *) conParent);
 }
 
 // Sort concept's attributes alphabetically by name, as sortChilds orders
