@@ -36,6 +36,7 @@ All rights reserved.
 *******************************************************************************/
 
 #include "StdAfx.h"
+#include <string.h>
 #include <iostream>											// Upgrade	// 01/24/01 AM.
 #include "prim/libprim.h"
 #include "kbm/libkbm.h"

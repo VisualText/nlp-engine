@@ -13,6 +13,7 @@ All rights reserved.
 *******************************************************************************/
 
 #include "StdAfx.h"
+#include <string.h>
 #include <time.h>
 #include <filesystem>
 #include <limits>

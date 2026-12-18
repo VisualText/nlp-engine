@@ -11,6 +11,7 @@ All rights reserved.
 *******************************************************************************/
 
 #include "StdAfx.h"
+#include <string.h>
 #include "machine.h"	// 10/25/06 AM.
 #include "u_out.h"		// 01/19/06 AM.
 #include "lite/lite.h"				// 07/07/03 AM.

@@ -12,6 +12,7 @@ All rights reserved.
 *******************************************************************************/
 
 #include "StdAfx.h"
+#include <stdio.h>
 #include <filesystem>		// #323.
 #include <limits.h>	//MAXINT,MAXLONG,MAX_INT,MAX_LONG			// 01/20/00 AM.
 #include <locale.h>	// For char handling.							// 01/06/03 AM.

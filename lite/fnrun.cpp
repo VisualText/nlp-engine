@@ -14,6 +14,7 @@ All rights reserved.
 
 
 #include "StdAfx.h"
+#include <stdio.h>
 #include <filesystem>		// #323.
 #include <vector>
 #include <string>
