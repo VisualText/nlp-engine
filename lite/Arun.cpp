@@ -8591,6 +8591,31 @@ return flag;
 
 
 /********************************************
+* FN:		SCTRUTH
+* SUBJ:	Truth of one operand of && or ||, compiled runtime.  (#840)
+* NOTE:	Codegen used to emit vtand(a,b) / vtor(a,b): a function call, so
+*			C++ evaluated both operands (right to left with MSVC and gcc) and
+*			nothing short-circuited.  It now emits
+*				(sctruth(a) ? (long long) sctruth(b) : 0LL)		&&
+*				(sctruth(a) ? 1LL : (long long) sctruth(b))		||
+*			A sem is judged as vtand judged it, and is deleted.
+********************************************/
+
+bool Arun::sctruth(long long val) { return val != 0; }
+bool Arun::sctruth(int val) { return val != 0; }
+bool Arun::sctruth(float val) { return val != 0; }
+bool Arun::sctruth(bool flg) { return flg; }
+bool Arun::sctruth(_TCHAR *str) { return str && *str; }
+bool Arun::sctruth(const _TCHAR *str) { return str && *str; }
+bool Arun::sctruth(RFASem *sem)
+{
+if (!sem)
+	return false;
+return vtand(sem, 1LL) != 0;		// Note: DELETES sem.
+}
+
+
+/********************************************
 * FN:		PLUS
 * CR:		05/13/00 AM.
 * SUBJ:	NLP++ '+' operator, compiled runtime.
