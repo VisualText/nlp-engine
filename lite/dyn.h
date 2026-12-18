@@ -41,6 +41,11 @@ bool call_runAnalyzer(
 	Parse *parse
 	);
 
+// The compiled library's run_callee(), which callanalyzer() runs it by, or 0 if
+// the library was generated before there was one (#833).
+typedef bool (*CALLEEFN)(Parse *parse);
+CALLEEFN find_runCallee(HINSTANCE hLibrary);
+
 #ifndef LINUX
 // Legacy lite-side prototypes for the Windows user.dll path. load_dll /
 // unload_dll are duplicated here from prim/dyn.h; the user-extension

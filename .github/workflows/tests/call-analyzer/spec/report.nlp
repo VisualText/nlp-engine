@@ -12,7 +12,8 @@
 #                      into the shared KB; red and crimson only from its lazy
 #                      shades-full.dict, looked up on the passed text
 #           concept    it wrote into this KB's concept directly, saw the
-#                      root it was given (_ROOT), and could not call back
+#                      root it was given (_ROOT), could not call back, and
+#                      ran its @POSTCODE region
 #           red        its lazy entry was added to a word this analyzer's
 #                      own dictionary already defines (mood=angry)
 #           self       an analyzer cannot call itself
@@ -27,8 +28,8 @@
 #           tree:_sent _color apples* .
 #           tree:_sent _color sky* and* _color grass* .
 #           tree:Blue
-#           concept:sent root:_ROOT sawcallerG:0 backcall:0 colors:red;
-#           concept:sent root:_ROOT sawcallerG:0 backcall:0 colors:crimson;green;
+#           concept:sent root:_ROOT sawcallerG:0 backcall:0 postcode:1 colors:red;
+#           concept:sent root:_ROOT sawcallerG:0 backcall:0 postcode:1 colors:crimson;green;
 #           red:angry yes
 #           self:0
 #           missing:0
@@ -61,6 +62,7 @@ while (L("s")) {
 		<< " root:" << strval(L("s"),"root")
 		<< " sawcallerG:" << str(numval(L("s"),"sawcallerG"))
 		<< " backcall:" << str(numval(L("s"),"backcall"))
+		<< " postcode:" << str(numval(L("s"),"postcode"))
 		<< " colors:";
 	L("v") = attrvals(findattr(L("s"),"color"));
 	while (L("v")) {

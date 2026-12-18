@@ -809,7 +809,9 @@ return result;
 
 _TCHAR *Parse::zonePrefix(_TCHAR *prefix, bool &flogfiles, bool &ftimepass)
 {
-if (zoneNum_ > ZONE_DUMPS && zoneRange_.empty())
+if (inCallee_)		// A callanalyzer() callee writes neither (#833).
+	flogfiles = ftimepass = false;
+else if (zoneNum_ > ZONE_DUMPS && zoneRange_.empty())
 	flogfiles = ftimepass = false;
 else if (zoneNum_ > 0)
 	{

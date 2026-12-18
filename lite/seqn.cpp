@@ -676,7 +676,74 @@ for (dseq = seqs->getFirst(); dseq; dseq = dseq->Right())
 		Gen::nl(fcode);														// 04/04/03 AM.
 *fcode << _T("}");
 		Gen::eol(fcode);														// 04/04/03 AM.
+
+genCallee(seqs, gen);
 return true;
+}
+
+
+/********************************************
+* FN:		GENCALLEE
+* SUBJ:	Gen the entry point callanalyzer() runs a compiled analyzer by (#833).
+* NOTE:	run_callee() runs the passes on the subtree the analyzer was given,
+*			as runCallee() in callana.cpp runs an interpreted one's: no
+*			tokenizer passes, a dictionary lookup for dicttok and dicttokz, no
+*			zones, and it stops at a pass that fails.
+********************************************/
+
+void Seqn::genCallee(Dlist<Seqn> *seqs, Gen *gen)
+{
+std::_t_ofstream *fcode = gen->getFcode();
+std::_t_ofstream *fhead = gen->getFhead();
+
+*fhead << _T("bool calleepasses(Parse *);");
+Gen::nl(fhead);
+*fhead << _T("extern \"C\" NLP_RUN_EXPORT bool run_callee(Parse *);");
+Gen::nl(fhead);
+
+*fcode << _T("bool calleepasses(Parse *parse)");
+Gen::nl(fcode);
+*fcode << _T("{");
+Gen::nl(fcode);
+int count = 0;		// Pass number, as in gen().
+for (Delt<Seqn> *dseq = seqs->getFirst(); dseq; dseq = dseq->Right())
+	{
+	Seqn *seq = dseq->getData();
+	_TCHAR *name = seq->getAlgoname();
+	if (seq->isZoneMarker())
+		continue;
+	++count;
+	if (!seq->getActive())
+		continue;
+
+	const _TCHAR *fn = 0;
+	if (!_tcscmp(_T("nlp"), name))
+		fn = _T("patExecute");
+	else if (!_tcscmp(_T("rec"), name))
+		fn = _T("recExecute");
+	else if (!_tcscmp(_T("python"), name))
+		fn = _T("python");
+	if (fn)
+		*fcode << _T("if (!") << fn << count << _T("(parse)) return false;");
+	else if (!_tcscmp(_T("dicttok"), name) || !_tcscmp(_T("dicttokz"), name))
+		*fcode << _T("if (!Arun::calleeDict(parse,") << count << _T(")) return false;");
+	else
+		continue;
+	Gen::nl(fcode);
+	}
+*fcode << _T("return true;");
+Gen::nl(fcode);
+*fcode << _T("}");
+Gen::eol(fcode);
+
+*fcode << _T("extern \"C\" NLP_RUN_EXPORT bool run_callee(Parse *parse)");
+Gen::nl(fcode);
+*fcode << _T("{");
+Gen::nl(fcode);
+*fcode << _T("return Arun::callee(parse,calleepasses);");
+Gen::nl(fcode);
+*fcode << _T("}");
+Gen::eol(fcode);
 }
 
 

@@ -341,6 +341,14 @@ public:
 	bool user_fin();															// 01/23/02 AM.
 
 	bool load_compiled(_TCHAR *, bool *missing = 0);	// 09/13/00 AM. missing: no library file (#825).
+	bool isCompiled() {return hrundll_ != 0;}	// Running bin/run.<ext>.
+
+	// Can callanalyzer() run this analyzer compiled (#833)?  CALLEE_OLD is a
+	// library generated before there was a run_callee().
+	enum calleeLib { CALLEE_NONE, CALLEE_BAD, CALLEE_OLD, CALLEE_OK };
+	enum calleeLib probeCallee(_TCHAR *appdir);	// CALLEE_OK leaves it loaded.
+	bool hasRunCallee();
+	bool runCallee(Parse *);
 
 	void fileDbg(_TCHAR *,std::_t_ostream*&);										// 08/26/02 AM.
 	void resetDbg(std::_t_ostream*&);												// 08/26/02 AM.

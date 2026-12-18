@@ -1284,6 +1284,8 @@ if (missing)
 #ifdef RUNEMBED_
 return true;
 #endif
+if (hrundll_)		// probeCallee() has loaded it (#833).
+	return true;
 
 _TCHAR buf[MAXSTR];
 
@@ -1347,6 +1349,39 @@ if (!hrundll_)
 	return false;
 	}
 return true;
+}
+
+
+/********************************************
+* FN:		PROBECALLEE
+* SUBJ:	See if an analyzer has a compiled library callanalyzer() can run (#833).
+* NOTE:	Asked before make_analyzer(), which reads the rules only if it isn't
+*			given a compiled library, so there must be no doubt by then. A
+*			library that will do stays loaded, for make_analyzer() to use.
+********************************************/
+
+NLP::calleeLib NLP::probeCallee(_TCHAR *appdir)
+{
+bool missing = false;
+if (!load_compiled(appdir, &missing))
+	return missing ? CALLEE_NONE : CALLEE_BAD;
+if (hasRunCallee())
+	return CALLEE_OK;
+if (hrundll_)
+	unload_dll(hrundll_);
+hrundll_ = 0;
+return CALLEE_OLD;
+}
+
+bool NLP::hasRunCallee()
+{
+return find_runCallee(hrundll_) != 0;
+}
+
+bool NLP::runCallee(Parse *parse)
+{
+CALLEEFN fn = find_runCallee(hrundll_);
+return fn && fn(parse);
 }
 
 

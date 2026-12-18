@@ -127,6 +127,7 @@ public:
 		);
 
 	static bool gen(Dlist<Seqn> *, Gen *);								// 05/10/00 AM.
+	static void genCallee(Dlist<Seqn> *, Gen *);	// #833.
 	static bool genRecurse(													// 05/31/00 AM.
 		Dlist<Seqn> *seqs,
 		Gen *gen

@@ -204,6 +204,8 @@ public:
 	static void runPostcode(Parse *parse, const PASS *pass);	// #392.
 	static bool zones(Parse *parse, const _TCHAR *ztype,	// Zone mode.
 		bool (*zonefn)(Parse *), bool (*endfn)(Parse *));
+	static bool callee(Parse *parse, bool (*passes)(Parse *));	// #833.
+	static bool calleeDict(Parse *parse, int num);	// #833.
 	static bool patExecute(
 		Parse *,
 		const PASS *,

@@ -1750,8 +1750,8 @@ jobs:
             'tree:_sent _color apples* .' \
             'tree:_sent _color sky* and* _color grass* .' \
             'tree:Blue' \
-            'concept:sent root:_ROOT sawcallerG:0 backcall:0 colors:red;' \
-            'concept:sent root:_ROOT sawcallerG:0 backcall:0 colors:crimson;green;' \
+            'concept:sent root:_ROOT sawcallerG:0 backcall:0 postcode:1 colors:red;' \
+            'concept:sent root:_ROOT sawcallerG:0 backcall:0 postcode:1 colors:crimson;green;' \
             'red:angry yes' \
             'self:0' \
             'missing:0')
@@ -2033,8 +2033,37 @@ jobs:
           if ! diff call-interpreted.txt <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
             echo "FAIL(compiled callanalyzer): compiled output differs from interpreted"; exit 1
           fi
+
+          # #833: the called analyzer was interpreted even when it had a compiled
+          # library. Compile it too: it must run compiled, with the same output.
+          # With a library that won't load, it is interpreted, and says so.
+          mkdir -p "$CALLEE/input" "$CALLEE/logs"
+          echo "red sky." > "$CALLEE/input/text.txt"
+          cp "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$CALLEE/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$CALLEE" -WORK ./ "$CALLEE/input/text.txt"
+          cmake -S "$CALLEE" -B "$CALLEE/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$CALLEE/build" --config Release
+          mkdir -p "$CALLEE/bin"
+          for lib in good bad; do
+            if [ $lib = good ]; then
+              cp "$CALLEE/analyzer.dll" "$CALLEE/bin/run.dll"
+              want='callanalyzer: loaded call-analyzer-callee (compiled):'
+            else
+              echo "not a library" > "$CALLEE/bin/run.dll"
+              want='could not be loaded; running it interpreted'
+            fi
+            rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+            ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt" 2>&1 | tee call-compiled.log
+            if ! grep -qF "$want" call-compiled.log; then
+              echo "FAIL(compiled callee, $lib library): no line with: $want"; exit 1
+            fi
+            if ! diff call-interpreted.txt <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+              echo "FAIL(compiled callee, $lib library): output differs from interpreted"; exit 1
+            fi
+          done
+          rm -rf "$CALLEE/CMakeLists.txt" "$CALLEE/StdAfx.h" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/build" "$CALLEE/input" "$CALLEE"/analyzer.*
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* call-interpreted.txt call-compiled.log
-          echo "[compiled callanalyzer] a compiled caller gets the called analyzer's results"
+          echo "[compiled callanalyzer] a compiled caller gets the called analyzer's results, compiled or not"
 
       - name: Wildcard before _xEND, interpreted and compiled
         shell: bash
