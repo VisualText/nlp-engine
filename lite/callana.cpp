@@ -203,7 +203,12 @@ std::string anadir = isAbsolute(path)
 	? path
 	: dirName(trimSlashes(parse->getAppdir())) + DIR_STR + path;
 std::string seqfile = anadir + DIR_STR + "spec" + DIR_STR + "analyzer.seq";
-if (!std::ifstream(seqfile.c_str()).good())
+// An analyzer shipped compiled has no rule files: its library is the analyzer.
+// Only a compiled run can call it, so only then is the folder enough.
+bool hasSource = std::ifstream(seqfile.c_str()).good();
+bool callerCompiled = parse->getNLP()->isCompiled();
+std::error_code ec;
+if (!hasSource && !(callerCompiled && std::filesystem::is_directory(anadir, ec)))
 	{
 	callError(parse, "No analyzer named " + given + ": there is no " + seqfile + ".");
 	return 0;
@@ -233,10 +238,21 @@ if (!vtrun->makeCG(dir, false, nlp, true))
 
 // A compiled run calls the compiled analyzer if there is one (#833).
 bool compiled = false;
-if (parse->getNLP()->isCompiled())
+if (callerCompiled)
 	{
 	NLP::calleeLib lib = nlp->probeCallee(dir);
 	compiled = (lib == NLP::CALLEE_OK);
+	if (!compiled && !hasSource)		// Nothing to fall back to.
+		{
+		vtrun->rmAna(nlp);
+		vtrun->deleteNLP(nlp);
+		callError(parse, "No analyzer named " + given + ": there is no " + seqfile
+			+ (lib == NLP::CALLEE_NONE ? ", and no compiled library in its bin folder."
+			 : lib == NLP::CALLEE_OLD ? ", and its compiled library was made by an"
+				" engine before 4.2.61. Compile it again to call it."
+			 : ", and its compiled library could not be loaded."));
+		return 0;
+		}
 	if (lib == NLP::CALLEE_BAD)
 		std::_t_cerr << _T("[callanalyzer: the compiled library of ") << name.c_str()
 			<< _T(" could not be loaded; running it interpreted.]") << std::endl;
