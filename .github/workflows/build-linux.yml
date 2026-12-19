@@ -2116,6 +2116,7 @@ jobs:
           build "$FIX" & p1=$!
           build "$CALLEE" & p2=$!
           wait $p1; wait $p2
+          cp "$CALLEE/bin/run.so" callee-run.so
           for lib in good bad; do
             want='callanalyzer: loaded call-analyzer-callee (compiled):'
             if [ $lib = bad ]; then
@@ -2135,8 +2136,32 @@ jobs:
               echo "FAIL(compiled callee, $lib library): output differs from interpreted"; exit 1
             fi
           done
-          rm -rf "$FIX/bin" "$FIX/run" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/input" call-interpreted.txt call-compiled.log
-          echo "[compiled callee] a compiled caller runs a compiled callee"
+          # An analyzer shipped compiled has no rule files: its library is the
+          # analyzer, and a compiled caller must still find and run it. With no
+          # library that loads there is nothing to fall back to, and it says so.
+          mv "$CALLEE/spec" callee-spec
+          for lib in good bad; do
+            if [ $lib = good ]; then
+              cp callee-run.so "$CALLEE/bin/run.so"
+              want='callanalyzer: loaded call-analyzer-callee (compiled):'
+            else
+              echo "not a library" > "$CALLEE/bin/run.so"
+              want='and its compiled library could not be loaded'
+            fi
+            rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
+            mkdir -p "$FIX/logs"
+            ./bin/nlp -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt" > call-compiled.log 2>&1 || true
+            cat call-compiled.log
+            if ! grep -qF "$want" call-compiled.log "$FIX"/input/text.txt_log/err.log "$FIX"/output/err.log 2>/dev/null; then
+              echo "FAIL(callee without rule files, $lib library): no line with: $want"; exit 1
+            fi
+            if [ $lib = good ] && ! diff call-interpreted.txt "$FIX/input/text.txt_log/out.txt"; then
+              echo "FAIL(callee without rule files): output differs from interpreted"; exit 1
+            fi
+          done
+          mv callee-spec "$CALLEE/spec"
+          rm -rf "$FIX/bin" "$FIX/run" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/input" call-interpreted.txt call-compiled.log callee-run.so
+          echo "[compiled callee] a compiled caller runs a compiled callee, with or without its rule files"
 
       - name: "Strings, lists, operand order and pnremoveval, interpreted and compiled (#849 #851 #852 #854 #855 #858 #859 #861 #862) (Non-20.04)"
         if: matrix.id != 'docker-ubuntu-20.04'
