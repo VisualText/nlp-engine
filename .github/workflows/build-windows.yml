@@ -2061,6 +2061,29 @@ jobs:
               echo "FAIL(compiled callee, $lib library): output differs from interpreted"; exit 1
             fi
           done
+          # An analyzer shipped compiled has no rule files: its library is the
+          # analyzer, and a compiled caller must still find and run it. With no
+          # library that loads there is nothing to fall back to, and it says so.
+          mv "$CALLEE/spec" callee-spec
+          for lib in good bad; do
+            if [ $lib = good ]; then
+              cp "$CALLEE/analyzer.dll" "$CALLEE/bin/run.dll"
+              want='callanalyzer: loaded call-analyzer-callee (compiled):'
+            else
+              echo "not a library" > "$CALLEE/bin/run.dll"
+              want='and its compiled library could not be loaded'
+            fi
+            rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+            ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt" > call-compiled.log 2>&1 || true
+            cat call-compiled.log
+            if ! grep -qF "$want" call-compiled.log "$FIX"/input/text.txt_log/err.log "$FIX"/output/err.log 2>/dev/null; then
+              echo "FAIL(callee without rule files, $lib library): no line with: $want"; exit 1
+            fi
+            if [ $lib = good ] && ! diff call-interpreted.txt <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+              echo "FAIL(callee without rule files): output differs from interpreted"; exit 1
+            fi
+          done
+          mv callee-spec "$CALLEE/spec"
           rm -rf "$CALLEE/CMakeLists.txt" "$CALLEE/StdAfx.h" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/build" "$CALLEE/input" "$CALLEE"/analyzer.*
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* call-interpreted.txt call-compiled.log
           echo "[compiled callanalyzer] a compiled caller gets the called analyzer's results, compiled or not"
