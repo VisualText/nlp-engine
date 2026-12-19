@@ -40,7 +40,9 @@ All rights reserved.
 // library's run_callee() runs the passes as above, and the rules are not read.
 // A callee with no such library, or with one that won't load or was generated
 // before there was a run_callee(), is interpreted, as is every callee of an
-// interpreted run.
+// interpreted run. An analyzer shipped without its rule files (no
+// spec/analyzer.seq) can't be interpreted, so then the call fails, and the
+// error says what is wrong with the library.
 //
 // WHAT IS REFUSED. An analyzer cannot call itself, directly or around a cycle
 // (A calls B calls A). Its passes are a single set of objects, and they hold
