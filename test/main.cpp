@@ -9,6 +9,47 @@
 #define GetCurrentDir _getcwd
 #endif
 #include<iostream>
+#include<fstream>
+
+// test-nlp <compiled analyzer folder> <library>...
+// Closing an analyzer must unload its compiled library, and those of the
+// analyzers it calls (#865). Windows refuses to open a loaded library for
+// writing, so if one can't be opened after the close, it is still loaded.
+static int testUnload(_TCHAR *workingFolder, int argc, _TCHAR *argv[])
+{
+    std::string expected;
+    for (int cycle = 0; cycle < 3; ++cycle) {
+        NLP_ENGINE *engine = new NLP_ENGINE(workingFolder);
+        std::istringstream in("The red sky. A green apple.\n");
+        std::ostringstream out;
+        if (engine->analyze(argv[1],&in,&out,false,false,false,true) < 0) {
+            std::_t_cout << _T("FAIL: the analyzer did not run, cycle ") << cycle << std::endl;
+            return 1;
+        }
+        if (cycle == 0)
+            expected = out.str();
+        else if (out.str() != expected) {
+            std::_t_cout << _T("FAIL: output changed after a reload, cycle ") << cycle << std::endl;
+            return 1;
+        }
+#ifndef LINUX
+        for (int i = 2; i < argc; ++i)
+            if (std::fstream(argv[i], std::ios::in | std::ios::out | std::ios::binary).good()) {
+                std::_t_cout << _T("FAIL: not loaded while in use: ") << argv[i] << std::endl;
+                return 1;
+            }
+#endif
+        // The analyzers it called stay loaded until the engine is closed.
+        delete engine;
+        for (int i = 2; i < argc; ++i)
+            if (!std::fstream(argv[i], std::ios::in | std::ios::out | std::ios::binary).good()) {
+                std::_t_cout << _T("FAIL: still loaded after close: ") << argv[i] << std::endl;
+                return 1;
+            }
+    }
+    std::_t_cout << _T("ok") << std::endl;
+    return 0;
+}
 
 #ifdef LINUX
 int main(
@@ -37,6 +78,8 @@ int _tmain( // 09/23/20 AM.
     // Bound by the buffer, not FILENAME_MAX (4096 on Linux).
     GetCurrentDir(workingFolder, sizeof(workingFolder));
     std::string current_working_dir(workingFolder);
+    if (argc > 2)
+        return testUnload(workingFolder, argc, argv);
     NLP_ENGINE *nlpEngine = new NLP_ENGINE(workingFolder);
 
     char *str = 
