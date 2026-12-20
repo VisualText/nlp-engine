@@ -262,7 +262,7 @@ if (hdll_)
 	}
 if (hrundll_)
 	{
-	unload_dll(hdll_);	// 05/14/00 AM.
+	unload_dll(hrundll_);	// 05/14/00 AM.	// Freed hdll_, so never unloaded (#865).
 	hrundll_ = 0;			// 05/14/00 AM.
 	}
 #else

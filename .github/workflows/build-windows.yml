@@ -2084,6 +2084,14 @@ jobs:
             fi
           done
           mv callee-spec "$CALLEE/spec"
+          # #865: closing an engine left both libraries loaded, so Windows would
+          # not let them be rebuilt until the process ended.
+          cp "$CALLEE/analyzer.dll" "$CALLEE/bin/run.dll"
+          cmake --build build --config Release --target test-nlp
+          ./bin/Release/test-nlp.exe "$FIX" "$FIX/bin/run.dll" "$CALLEE/bin/run.dll" > test-unload.out 2>&1 || { tail -40 test-unload.out; exit 1; }
+          grep -q "^ok" test-unload.out || { tail -40 test-unload.out; exit 1; }
+          rm -f test-unload.out
+          echo "[unload] closing an engine unloads its compiled libraries"
           rm -rf "$CALLEE/CMakeLists.txt" "$CALLEE/StdAfx.h" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/build" "$CALLEE/input" "$CALLEE"/analyzer.*
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.* call-interpreted.txt call-compiled.log
           echo "[compiled callanalyzer] a compiled caller gets the called analyzer's results, compiled or not"
