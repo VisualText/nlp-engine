@@ -253,6 +253,11 @@ public:
 	bool openDict(std::vector<std::filesystem::path>& files);
 	bool readDicts(std::vector<std::filesystem::path> files, std::vector<std::filesystem::path> kbfiles);
 	bool readDict(std::string file, std::vector<std::filesystem::path> kbfiles);
+	// The same readers on text that is not in a file: the tables a compiled
+	// analyzer carries in its library. name stands for the file in messages
+	// and in pairing a dictionary with a kbb.
+	bool readDict(std::istream &in, const std::string &name, std::vector<std::filesystem::path> kbfiles);
+	bool readKBB(std::istream &in, const std::string &name);
 
 	bool openKBB(std::vector<std::filesystem::path>& files);
 	bool readKBBs(std::vector<std::filesystem::path> files);

@@ -46,6 +46,13 @@ bool call_runAnalyzer(
 typedef bool (*CALLEEFN)(Parse *parse);
 CALLEEFN find_runCallee(HINSTANCE hLibrary);
 
+// The compiled library's run_callee_table(): table i of the analyzer's kb/user
+// tables as they were when it was compiled, or 0 if the library was generated
+// before it carried them. Returns the table's length, or -1 past the last one.
+// data comes back 0 for a lazy *full file, which stays on disk.
+typedef long (*CALLEETABLEFN)(long i, const char **name, const unsigned char **data);
+CALLEETABLEFN find_runCalleeTable(HINSTANCE hLibrary);
+
 #ifndef LINUX
 // Legacy lite-side prototypes for the Windows user.dll path. load_dll /
 // unload_dll are duplicated here from prim/dyn.h; the user-extension

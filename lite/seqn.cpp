@@ -691,6 +691,8 @@ return true;
 *			zones, and it stops at a pass that fails.
 ********************************************/
 
+void genCalleeTables(std::ostream &, std::ostream &, NLP *);	// callana.cpp.
+
 void Seqn::genCallee(Dlist<Seqn> *seqs, Gen *gen)
 {
 std::_t_ofstream *fcode = gen->getFcode();
@@ -744,6 +746,8 @@ Gen::nl(fcode);
 Gen::nl(fcode);
 *fcode << _T("}");
 Gen::eol(fcode);
+
+genCalleeTables(*fcode, *fhead, gen->getNLP());
 }
 
 

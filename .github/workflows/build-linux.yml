@@ -2139,7 +2139,10 @@ jobs:
           # An analyzer shipped compiled has no rule files: its library is the
           # analyzer, and a compiled caller must still find and run it. With no
           # library that loads there is nothing to fall back to, and it says so.
+          # Its small tables go too: a compiled analyzer carries them in its library
+          # (run_callee_table), so only the lazy *full file is left in kb/user.
           mv "$CALLEE/spec" callee-spec
+          mv "$CALLEE/kb/user/colors.dict" callee-colors.dict
           for lib in good bad; do
             if [ $lib = good ]; then
               cp callee-run.so "$CALLEE/bin/run.so"
@@ -2160,6 +2163,7 @@ jobs:
             fi
           done
           mv callee-spec "$CALLEE/spec"
+          mv callee-colors.dict "$CALLEE/kb/user/colors.dict"
           rm -rf "$FIX/bin" "$FIX/run" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/input" call-interpreted.txt call-compiled.log callee-run.so
           echo "[compiled callee] a compiled caller runs a compiled callee, with or without its rule files"
 
