@@ -44,6 +44,12 @@ All rights reserved.
 // spec/analyzer.seq) can't be interpreted, so then the call fails, and the
 // error says what is wrong with the library.
 //
+// A library compiled since 4.2.67 also carries the analyzer's kb/user .kbb and
+// .dict files (run_callee_table), so a compiled callee needs no text tables
+// beside it. Its lazy *full files are only named there and must still be in
+// kb/user; a missing one is reported. A library from before has no tables
+// and its files are read as above.
+//
 // WHAT IS REFUSED. An analyzer cannot call itself, directly or around a cycle
 // (A calls B calls A). Its passes are a single set of objects, and they hold
 // state while they run.
