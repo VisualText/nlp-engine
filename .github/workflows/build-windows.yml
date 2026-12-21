@@ -2064,7 +2064,10 @@ jobs:
           # An analyzer shipped compiled has no rule files: its library is the
           # analyzer, and a compiled caller must still find and run it. With no
           # library that loads there is nothing to fall back to, and it says so.
+          # Its small tables go too: a compiled analyzer carries them in its library
+          # (run_callee_table), so only the lazy *full file is left in kb/user.
           mv "$CALLEE/spec" callee-spec
+          mv "$CALLEE/kb/user/colors.dict" callee-colors.dict
           for lib in good bad; do
             if [ $lib = good ]; then
               cp "$CALLEE/analyzer.dll" "$CALLEE/bin/run.dll"
@@ -2084,6 +2087,7 @@ jobs:
             fi
           done
           mv callee-spec "$CALLEE/spec"
+          mv callee-colors.dict "$CALLEE/kb/user/colors.dict"
           # #865: closing an engine left both libraries loaded, so Windows would
           # not let them be rebuilt until the process ended.
           cp "$CALLEE/analyzer.dll" "$CALLEE/bin/run.dll"

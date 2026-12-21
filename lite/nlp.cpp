@@ -1384,6 +1384,17 @@ CALLEEFN fn = find_runCallee(hrundll_);
 return fn && fn(parse);
 }
 
+bool NLP::hasCalleeTables()
+{
+return find_runCalleeTable(hrundll_) != 0;
+}
+
+long NLP::calleeTable(long i, const char **name, const unsigned char **data)
+{
+CALLEETABLEFN fn = find_runCalleeTable(hrundll_);
+return fn ? fn(i, name, data) : -1;
+}
+
 
 /********************************************
 * FN:		INTERNPASS

@@ -349,6 +349,9 @@ public:
 	enum calleeLib probeCallee(_TCHAR *appdir);	// CALLEE_OK leaves it loaded.
 	bool hasRunCallee();
 	bool runCallee(Parse *);
+	// The kb/user tables its compiled library carries, for callanalyzer().
+	bool hasCalleeTables();
+	long calleeTable(long i, const char **name, const unsigned char **data);
 
 	void fileDbg(_TCHAR *,std::_t_ostream*&);										// 08/26/02 AM.
 	void resetDbg(std::_t_ostream*&);												// 08/26/02 AM.

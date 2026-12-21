@@ -128,6 +128,11 @@ CALLEEFN find_runCallee(HINSTANCE hLibrary)						// #833.
 return hLibrary ? (CALLEEFN) GetProcAddress(hLibrary, "run_callee") : 0;
 }
 
+CALLEETABLEFN find_runCalleeTable(HINSTANCE hLibrary)
+{
+return hLibrary ? (CALLEETABLEFN) GetProcAddress(hLibrary, "run_callee_table") : 0;
+}
+
 void unload_dll(HINSTANCE hLibrary)
 {
 FreeLibrary(hLibrary);	 // Unload DLL from memory
@@ -240,6 +245,11 @@ return false;
 CALLEEFN find_runCallee(HINSTANCE hLibrary)						// #833.
 {
 return hLibrary ? (CALLEEFN) dlsym(hLibrary, "run_callee") : 0;
+}
+
+CALLEETABLEFN find_runCalleeTable(HINSTANCE hLibrary)
+{
+return hLibrary ? (CALLEETABLEFN) dlsym(hLibrary, "run_callee_table") : 0;
 }
 
 #endif

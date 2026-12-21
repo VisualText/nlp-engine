@@ -3950,6 +3950,13 @@ void CG::setDictSource(bool on) { dictSource = on; }
 bool CG::getDictSource() { return dictSource; }
 
 bool CG::readDict(std::string file, std::vector<std::filesystem::path> kbfiles) {
+	allDictStream_.open(file, std::ios::in);
+	bool ok = readDict(allDictStream_, file, kbfiles);
+	allDictStream_.close();
+	return ok;
+}
+
+bool CG::readDict(std::istream &in, const std::string &file, std::vector<std::filesystem::path> kbfiles) {
 	// Any length of line. A MAXMSG buffer used to skip (with a cgerr
 	// message) any line of 2048+ chars; parseDictLine is no longer limited.
 	std::string line;
@@ -3958,9 +3965,7 @@ bool CG::readDict(std::string file, std::vector<std::filesystem::path> kbfiles) 
 
 	CONCEPT *ambigKB = matchDictKB(file, kbfiles);
 
-	allDictStream_.open(file, std::ios::in);
-
-	while (std::getline(allDictStream_, line)) {
+	while (std::getline(in, line)) {
 		// A CRLF file (eg a Windows checkout) read on Linux/macOS keeps
 		// the '\r', which would end up in the last word or value.
 		if (!line.empty() && line.back() == '\r')
@@ -3976,8 +3981,6 @@ bool CG::readDict(std::string file, std::vector<std::filesystem::path> kbfiles) 
 		// read, silently dropping every entry after it (#433).
 		parseDictLine(buf, ambigKB, file, lineCount);
 	}
-
-	allDictStream_.close();
 
 	if (inBlock) {
 		// Every entry after the "/*" was blanked out. Silently loading a
@@ -4330,13 +4333,18 @@ bool CG::readKBBs(std::vector<std::filesystem::path> files) {
 }
 
 bool CG::readKBB(std::string file) {
+	std::ifstream streamer;
+	streamer.open(file, std::ios::in);
+	bool ok = readKBB(streamer, file);
+	streamer.close();
+	return ok;
+}
+
+bool CG::readKBB(std::istream &streamer, const std::string &file) {
 	// Any length of line. This was getline() into a MAXMSG buffer: a line of
 	// 2048+ chars set failbit, peek() then returned EOF, and every line after
 	// it was silently dropped.
 	std::string line;
-
-	std::ifstream streamer;
-	streamer.open(file, std::ios::in);
 
 	std::vector<CONCEPT *> cons;
 	int32_t index = 0;					// Indentation state, carried between lines.
@@ -4359,8 +4367,6 @@ bool CG::readKBB(std::string file) {
 			continue;
 		parseKBBLine(buf, cons, index, findRoot());
 	}
-
-	streamer.close();
 
 	if (inBlock) {
 		// Every entry after the "/*" was blanked out -- report rather than

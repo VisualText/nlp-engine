@@ -55,6 +55,8 @@ All rights reserved.
 #include <set>
 #include <utility>
 #include <fstream>
+#include <sstream>
+#include <iterator>
 #include <algorithm>
 #include <filesystem>
 #include <ctime>
@@ -301,12 +303,162 @@ std::sort(files.begin(), files.end());
 return files;
 }
 
+// THE TABLES A COMPILED ANALYZER CARRIES. A called analyzer runs on the caller's
+// KB, so its own compiled KB library is never read, and its kb/user tables had
+// to sit beside it as text to be read at the first call. When an analyzer is
+// compiled, those tables go into its library instead (run_callee_table()), as
+// they are that day, the way its rules do; a compiled run reads them from there.
+// Lazy *full files are named but not carried: they stay sorted files on disk.
+// The bytes are scrambled so the text is not lying readable in the library.
+static unsigned char tableKey(size_t i)
+{
+return (unsigned char) (0x5A + 7 * i);
+}
+
+// As CG::stemEndsWithFull has it, which needs a KB object to ask.
+static bool isFullFile(const std::filesystem::path &file)
+{
+std::string stem = file.stem().string();
+size_t n = stem.size();
+if (n < 4)
+	return false;
+std::string tail = stem.substr(n - 4);
+for (size_t i = 0; i < tail.size(); ++i)
+	if (tail[i] >= 'A' && tail[i] <= 'Z')
+		tail[i] = (char) (tail[i] + 32);
+if (tail != "full")
+	return false;
+return n == 4 || stem[n - 5] == '-' || stem[n - 5] == '_';
+}
+
+void genCalleeTables(std::ostream &fcode, std::ostream &fhead, NLP *nlp)
+{
+Ana *ana = nlp ? (Ana *) nlp->getAna() : 0;
+std::vector<std::filesystem::path> files;
+if (ana && ana->getAppdir())
+	{
+	std::error_code ec;
+	std::filesystem::path kbdir = std::filesystem::path(ana->getAppdir()) / "kb" / "user";
+	if (std::filesystem::is_directory(kbdir, ec))
+		{
+		// kbb files then dictionaries, each in the order loadKnowledge reads them.
+		files = kbFiles(kbdir, ".kbb");
+		std::vector<std::filesystem::path> dicts = kbFiles(kbdir, ".dict");
+		files.insert(files.end(), dicts.begin(), dicts.end());
+		}
+	}
+
+fhead << "extern \"C\" NLP_RUN_EXPORT long run_callee_table(long,const char **,const unsigned char **);\n";
+
+std::vector<long> lens;
+for (size_t n = 0; n < files.size(); ++n)
+	{
+	if (isFullFile(files[n]))
+		{
+		lens.push_back(0);
+		continue;
+		}
+	std::ifstream in(files[n].string().c_str(), std::ios::in | std::ios::binary);
+	std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+	lens.push_back((long) text.size());
+	fcode << "static const unsigned char callee_table" << n << "[] = {";
+	for (size_t i = 0; i < text.size(); ++i)
+		{
+		if (i % 32 == 0)
+			fcode << "\n";
+		fcode << (unsigned) (unsigned char) (text[i] ^ tableKey(i)) << ",";
+		}
+	fcode << "0};\n";
+	}
+
+fcode << "extern \"C\" NLP_RUN_EXPORT long run_callee_table(long i,const char **name,const unsigned char **data)\n{\n";
+if (!files.empty())
+	{
+	fcode << "static const char *names[] = {";
+	for (size_t n = 0; n < files.size(); ++n)
+		fcode << "\"" << files[n].filename().string() << "\",";
+	fcode << "};\nstatic const unsigned char *tables[] = {";
+	for (size_t n = 0; n < files.size(); ++n)
+		if (isFullFile(files[n]))
+			fcode << "0,";
+		else
+			fcode << "callee_table" << n << ",";
+	fcode << "};\nstatic const long lens[] = {";
+	for (size_t n = 0; n < files.size(); ++n)
+		fcode << lens[n] << ",";
+	fcode << "};\nif (i >= 0 && i < " << files.size()
+		<< ") { *name = names[i]; *data = tables[i]; return lens[i]; }\n";
+	}
+fcode << "return -1;\n}\n";
+}
+
+// Read the tables a compiled called analyzer carries into the KB it is run with.
+// A *full file is opened from the analyzer's kb/user, where it has to be.
+static void loadCarried(NLP *callee, Ana *ana, CG *cg)
+{
+std::error_code ec;
+std::filesystem::path kbdir = std::filesystem::path(ana->getAppdir()) / "kb" / "user";
+struct Carried { std::string name; const unsigned char *data; long len; };
+std::vector<Carried> tables;
+std::vector<std::filesystem::path> kbbs;
+for (long i = 0; ; ++i)
+	{
+	Carried t = { "", 0, 0 };
+	const char *name = 0;
+	t.len = callee->calleeTable(i, &name, &t.data);
+	if (t.len < 0 || !name)
+		break;
+	t.name = name;
+	tables.push_back(t);
+	if (std::filesystem::path(t.name).extension().string() == ".kbb")
+		kbbs.push_back(kbdir / t.name);
+	}
+
+// The same order as from files: every kbb, then every dictionary.
+for (int pass = 0; pass < 2; ++pass)
+	for (const Carried &t : tables)
+		{
+		std::filesystem::path file = kbdir / t.name;
+		bool kbb = (file.extension().string() == ".kbb");
+		if (kbb != (pass == 0))
+			continue;
+		if (!t.data)		// A lazy *full file.
+			{
+			if (!std::filesystem::exists(file, ec))
+				std::_t_cerr << _T("[callanalyzer: ") << callee->getName()
+					<< _T(" was compiled with ") << t.name.c_str()
+					<< _T(", which is not in its kb") << DIR_STR << _T("user folder.]") << std::endl;
+			else if (kbb)
+				cg->openFullKBB(file.string(), true);
+			else
+				cg->openFullDict(file.string(), true);
+			continue;
+			}
+		std::string text((const char *) t.data, (size_t) t.len);
+		for (size_t i = 0; i < text.size(); ++i)
+			text[i] = (char) (text[i] ^ tableKey(i));
+		std::istringstream in(text);
+		if (kbb)
+			cg->readKBB(in, file.string());
+		else
+			cg->readDict(in, file.string(), kbbs);
+		}
+}
+
 // Read the called analyzer's dictionaries and kbb files into the KB it is
 // run with, once for each such KB. Lazy *full files are registered, not read.
 static void loadKnowledge(NLP *callee, Ana *ana, CG *cg)
 {
 if (!loadedInto.insert(std::make_pair(callee, cg)).second)
 	return;
+
+// An analyzer running compiled brings its tables in its library, if it was
+// compiled by an engine that put them there.
+if (!ana->getSeq() && callee->isCompiled() && callee->hasCalleeTables())
+	{
+	loadCarried(callee, ana, cg);
+	return;
+	}
 
 std::error_code ec;
 std::filesystem::path kbdir = std::filesystem::path(ana->getAppdir()) / "kb" / "user";
