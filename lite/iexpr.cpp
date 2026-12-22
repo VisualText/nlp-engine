@@ -3885,6 +3885,25 @@ switch (type_)		// Type of expression.
 		index = var->getIndex();											// 01/02/01 AM.
 		if (typ == NODEVAR)													// 05/26/00 AM.
 			typ = RUNNODEVAR;													// 05/26/00 AM.
+		// x[i] = v: interpreted, v is evaluated before i. As arguments of
+		// one call their order is the C++ compiler's (clang: i first), so
+		// where it matters hold them in locals of a lambda, v first.
+		if (index
+		 && ((hasEffects(index) && !isConstSem(rhs_))
+		  || (hasEffects(rhs_) && !isConstSem(index))))
+			{
+			*fcode << _T("([&]() { auto _v = (");
+			if (!rhs_->genEval(gen))
+				return false;
+			*fcode << _T("); auto _i = ");
+			if (!index->genEval(gen))
+				return false;
+			*fcode << _T("; return Arun::assign(")
+					 << typ << _T(", ")
+					 << _T("_T(\"") << var->getName() << _T("\"), ")
+					 << var->getNum() << _T(", _i, nlppp, _v); }())");
+			break;
+			}
 		*fcode << _T("Arun::assign(")
 				 << typ << _T(", ")
 				 << _T("_T(\"") << var->getName() << _T("\"), ")
