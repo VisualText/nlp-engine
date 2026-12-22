@@ -553,6 +553,23 @@ jobs:
           name: nlpengine-compile-libs-macos.zip
           path: nlpengine-compile-libs-macos.zip
 
+      - name: Every compiled test analyzer, interpreted and compiled
+        shell: bash
+        run: |
+          set -eo pipefail
+          # macOS packaged the compile libraries but never built an analyzer
+          # with them. Build the same 15 test analyzers Windows and Linux do,
+          # as bin/run.dylib against the universal libraries just packaged,
+          # and run them with the universal nlp (arm64 on this runner).
+          ICU_INC=vcpkg_installed/arm64-osx/include
+          [ -f "$ICU_INC/unicode/utypes.h" ] || ICU_INC=$(dirname "$(dirname "$(find . -path '*arm64-osx/include/unicode/utypes.h' -not -path './vcpkg/*' | head -n1)")")
+          echo "ICU headers: $ICU_INC"
+          NLP=./bin/nlp LIBS=compile-libs ICU_INC="$ICU_INC" \
+            bash .github/workflows/tests/compiled-check.sh \
+              compiled-bridge compiled-operands zone-mode wild-end xvar-list short-circuit \
+              long-strings rec-merge kb-move empty-vars string-order remove-vars \
+              operand-order list-match long-text
+
       - name: Remove submodule analyzers before fresh checkout
         run: rm -rf analyzers   # drop the pinned submodule copy so the checkout below lands cleanly
         shell: bash

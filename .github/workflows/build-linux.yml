@@ -2167,60 +2167,23 @@ jobs:
           rm -rf "$FIX/bin" "$FIX/run" "$CALLEE/bin" "$CALLEE/run" "$CALLEE/input" call-interpreted.txt call-compiled.log callee-run.so
           echo "[compiled callee] a compiled caller runs a compiled callee, with or without its rule files"
 
-      - name: "Strings, lists, operand order and pnremoveval, interpreted and compiled (#849 #851 #852 #854 #855 #858 #859 #861 #862) (Non-20.04)"
+      - name: "Every compiled test analyzer, interpreted and compiled (Non-20.04)"
         if: matrix.id != 'docker-ubuntu-20.04'
         shell: bash
         run: |
           set -eo pipefail
-          # Compiled, ordering a string literal or string function did not build,
-          # and two string variables were a run-time error. Interpreted and
-          # compiled output must both match; empty-vars must match itself.
-          # remove-vars (#852): pnremoveval() crashed on a first, last or only
-          # variable, and on any node given as N() or a variable when compiled.
-          # operand-order (#855 #854): operands ran in the order the C++ compiler
-          # chose (g++: right to left), and + lost a string that pnmakevar() had
-          # copied from a variable.
-          # list-match (#858 #859): compiled, a plain quote or letter in a list
-          # also matched curly quotes and accents, and building a long string
-          # piece by piece took minutes, hence the time limit.
-          # long-text (#861 #862): text of 10,000 to 1.3 million characters
-          # overran fixed buffers in string functions and knowledge base code.
-          TESTS=.github/workflows/tests
-          check() {
-            local FIX="$TESTS/$1"
-            rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
-            mkdir -p "$FIX/logs" "$FIX/bin"
-            ./bin/nlp -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
-            cp "$FIX/input/text.txt_log/out.txt" "$1-interpreted.txt"
-            ./bin/nlp -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
-            g++ -std=c++17 -O1 -fPIC -shared -w -DLINUX \
-              -include $TESTS/compiled-bridge/StdAfx.h \
-              -I"$FIX" -I"$FIX/run" -Iinclude/Api -Iinclude/Api/lite -Ics/include -Iinclude \
-              -Ivcpkg_installed/x64-linux/include "$FIX"/run/*.cpp -o "$FIX/bin/run.so" \
-              -Wl,-z,defs -Wl,--start-group compile-libs/lib/*.a -Wl,--end-group -ldl -lpthread
-            rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
-            mkdir -p "$FIX/logs"
-            timeout 60 ./bin/nlp -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
-            if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
-              echo "FAIL($1): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
-            fi
-            if ! diff "$1-interpreted.txt" "$FIX/input/text.txt_log/out.txt"; then
-              echo "FAIL($1): compiled output differs from interpreted"; exit 1
-            fi
-          }
-          for f in string-order remove-vars operand-order list-match long-text; do
-            check $f
-            if ! diff <(tr -d '\r' < $TESTS/$f/expected.txt) $f-interpreted.txt; then
-              echo "FAIL($f): output differs from expected"; exit 1
-            fi
-          done
-          check empty-vars
-          rm -rf $TESTS/{string-order,remove-vars,operand-order,list-match,long-text,empty-vars}/{bin,run} {string-order,remove-vars,operand-order,list-match,long-text,empty-vars}-interpreted.txt
-          echo "[string-order] strings compare alphabetically, interpreted and compiled"
-          echo "[remove-vars] pnremoveval works at every position, interpreted and compiled"
-          echo "[operand-order] operands run left to right, interpreted and compiled"
-          echo "[list-match] lists match the same words, interpreted and compiled"
-          echo "[long-text] text of any length works, interpreted and compiled"
+          # The same 15 analyzers Windows builds compiled. Each is run
+          # interpreted, built as bin/run.so against the compile libraries just
+          # packaged, and run compiled; the two outputs must match (and match
+          # expected.txt where there is one). What each one covers is in its
+          # Windows step and in its spec files. g++ differs from MSVC in ways
+          # that have broken compiled analyzers before (operand order #854,
+          # missing includes), so Linux runs them all.
+          NLP=./bin/nlp LIBS=compile-libs ICU_INC=vcpkg_installed/x64-linux/include \
+            bash .github/workflows/tests/compiled-check.sh \
+              compiled-bridge compiled-operands zone-mode wild-end xvar-list short-circuit \
+              long-strings rec-merge kb-move empty-vars string-order remove-vars \
+              operand-order list-match long-text
 
       # ===============================
       # Run Tests
