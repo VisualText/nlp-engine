@@ -7,6 +7,14 @@
 # PRs and leaves release runs red. This re-runs such jobs, up to MAX_ATTEMPTS
 # attempts in all.
 #
+# The first re-run is immediate. Later ones wait WAIT_MINUTES first: three
+# tries back to back all met the same shortage (v4.2.68, December 2026),
+# while a runner did come free now and then. With the ~15 minutes GitHub
+# takes to give up, that is about one try an hour for a day.
+#
+# A tag build that succeeds only after "Move Assets to Release" has given up
+# waiting (90 minutes) still needs that workflow re-run by hand.
+#
 # Only jobs that never started (no runner, no steps) are re-run. A real build
 # or test failure ran steps, so it is left alone.
 #
@@ -34,7 +42,8 @@ jobs:
       REPO: ${{ github.repository }}
       RUN_ID: ${{ github.event.workflow_run.id }}
       ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-      MAX_ATTEMPTS: 3
+      MAX_ATTEMPTS: 24
+      WAIT_MINUTES: 45
     steps:
       - name: Re-run jobs that never got a runner
         shell: bash
@@ -54,6 +63,16 @@ jobs:
           if [ "$total" -eq 0 ] || [ "$starved" -ne "$total" ]; then
             echo "Some job actually ran and failed (or nothing to do); leaving it for a person."
             exit 0
+          fi
+          if [ "$ATTEMPT" -ge 2 ]; then
+            echo "Waiting $WAIT_MINUTES minutes before attempt $((ATTEMPT + 1))."
+            sleep $((WAIT_MINUTES * 60))
+            # Someone may have re-run it by hand meanwhile.
+            now=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '.run_attempt')
+            if [ "$now" != "$ATTEMPT" ]; then
+              echo "Run $RUN_ID is already on attempt $now; nothing to do."
+              exit 0
+            fi
           fi
           echo "All unsuccessful jobs were starved of a runner; re-running them."
           gh run rerun "$RUN_ID" --failed -R "$REPO"
