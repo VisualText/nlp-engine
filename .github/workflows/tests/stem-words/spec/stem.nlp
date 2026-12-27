@@ -1,0 +1,36 @@
+###############################################
+# FILE:     stem.nlp
+# SUBJ:     Regression for stem().
+# NOTE:     Lines: doubled letters and silent e; irregular forms; forms
+#           whose spelling is ambiguous; plurals; words that only look
+#           inflected, or are ambiguous, and stay as they are; upper case
+#           and an unknown word. Expected stdout is in the CI step.
+###############################################
+
+@DECL
+
+show(L("words")) {
+    L("w") = split(L("words")," ");
+    L("s") = "";
+    L("i") = 0;
+    while (L("i") < arraylength(L("w"))) {
+        if (L("i"))
+            L("s") = L("s") + " ";
+        L("s") = L("s") + stem(L("w")[L("i")]);
+        L("i")++;
+    }
+    cout() << L("s") << "\n";
+}
+
+@@DECL
+
+@CODE
+
+show("running stopped hoping hopping using traded agreed");
+show("went children mice does were dying");
+show("pasted changing united setting");
+show("boxes tries movies leaves crises");
+show("sing king thing need seed news species ground");
+show("Running zzzing");
+
+@@CODE

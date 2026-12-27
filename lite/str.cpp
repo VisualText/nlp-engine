@@ -3059,10 +3059,97 @@ return flag;
 * NOTE:	Using words array to study word.  Morphological grounds only.
 *			Start of linguistic-oriented work...
 *			Based on the word dictionary.  Assumes known word.
-*			Assumes special cases handled elsewhere.
 *			Only stemming verb inflections and noun plurals.
+*			What spelling can't decide (went, children, news, pasting) is
+*			in data/words/en-stems.txt, which is consulted first.
 * WARN:	USER MUST FREE BUFFER. (Use Chars::destroy(str) for convenience).
 ********************************************/
+
+// Is the string a word in the word list?
+static bool stem_known(const std::string &str)
+{
+long len = (long) str.size();
+long pos;
+if (len < 1 || len > MAXWORDLENGTH)
+	return false;
+return binary_spell((_TCHAR *) str.c_str(), word_arrays[len],word_lengths[len], /*UP*/pos)
+		? true : false;
+}
+
+static bool stem_vowel(_TCHAR ch)
+{
+return ch && _tcschr(_T("aeiouy"), ch);
+}
+
+// A stem has a vowel. Rejects sing => s, king => k.
+static bool stem_has_vowel(const std::string &str)
+{
+return str.find_first_of("aeiouy") != std::string::npos;
+}
+
+// One short syllable, as in "hop". It doubles its last letter before -ed and
+// -ing (hopped), so when the letter isn't doubled an -e was dropped: hoped is
+// from hope, using from use.
+static bool stem_doubles(const std::string &str)
+{
+size_t len = str.size();
+if (len < 2 || stem_vowel(str[len-1]) || str[len-1] == 'w' || str[len-1] == 'x'
+	|| !stem_vowel(str[len-2]))
+	return false;
+return str.find_first_of("aeiouy") == len - 2;
+}
+
+// Stem a word given what's left after removing -ed or -ing. Empty if none.
+static std::string stem_verb(const std::string &base, bool ed)
+{
+if (!stem_has_vowel(base))
+	return "";
+size_t len = base.size();
+_TCHAR last = base[len-1];
+std::string withe = base + "e";
+
+if (ed && last == 'i')								// -ied => -y
+	{
+	std::string withy = base.substr(0,len-1) + "y";
+	if (stem_known(withy))
+		return withy;
+	}
+if (ed && last == 'e')								// agreed => agree, not seed => see.
+	return stem_known(withe) && stem_known(withe + "ing") ? withe : "";
+if (stem_doubles(base) && stem_known(withe))	// hoping => hope
+	return withe;
+if (stem_known(base) && (!ed || stem_known(base + "ing")))
+	return base;
+if (len > 2 && last == base[len-2] && !stem_vowel(last)	// hopping => hop
+	&& stem_known(base.substr(0,len-1)))
+	return base.substr(0,len-1);
+if (stem_known(withe))
+	return withe;
+return "";
+}
+
+// Stem a word ending in -s. Empty if none.
+static std::string stem_s(const std::string &word)
+{
+size_t len = word.size();
+if (word[len-2] == 's')
+	return "";
+std::string base = word.substr(0,len-1);		// -s
+if (stem_known(base) && stem_has_vowel(base))
+	return base;
+if (word[len-2] != 'e')
+	return "";
+base = word.substr(0,len-2);						// -es
+if (stem_known(base) && stem_has_vowel(base))
+	return base;
+if (word[len-3] == 'i')								// -ies => -y
+	{
+	base = word.substr(0,len-3) + "y";
+	if (stem_known(base))
+		return base;
+	}
+return "";
+}
 
 _TCHAR *strstem(
 	_TCHAR *word
@@ -3077,139 +3164,27 @@ long len = _tcsclen(word);
 _TCHAR *lcstr = Chars::create(len + 1 + 10);	// Extra space for variants.
 str_to_lower(word, lcstr);
 
-if (len > (MAXWORDLENGTH - 3))	// Wiggle room for adding suffixes.
-	return lcstr;
-
-if (len < 4)
-	return lcstr;
-
-// Word must be in dictionary.
-long pos;
-bool ans = false;
-if (!binary_spell(lcstr, word_arrays[len],word_lengths[len], /*UP*/pos))
-	return lcstr;
-
-_TCHAR *ptr = &(lcstr[len-1]);	// Point to last char of word.
-long tlen = len;
-switch (*ptr)
+std::string lc(lcstr);
+std::string stem;
+const _TCHAR *known = words_stem(lcstr);		// Irregular forms and exceptions.
+if (known)
+	stem = known;
+else if (lc.size() >= 4 && stem_known(lc))
 	{
-	case 'd':	// -d, -ed, -ied.
-		switch (*(ptr-1))
-			{
-			case 'e':	// -ed, -ied, etc.
-
-				// Look up word minus ed.
-				*--ptr = '\0';
-				tlen -= 2;	// minus -ed.
-				if (binary_spell(lcstr, word_arrays[tlen],word_lengths[tlen],pos))
-					{
-					// Verify with -ing.
-					*ptr   = 'i';
-					*++ptr = 'n';
-					*++ptr = 'g';
-					*++ptr = '\0';
-					tlen += 3;	// plus -ing.
-					if (binary_spell(lcstr,word_arrays[tlen],word_lengths[tlen],pos))
-						{
-						*(ptr-3) = '\0';
-						return lcstr;
-						}
-					ptr -= 3;
-					*ptr = '\0';
-					tlen -= 3;
-					}
-
-				switch (*(ptr-1))
-					{
-					case 'i':
-						// Try -ied => -y.
-						*--ptr = 'y';
-						if (binary_spell(lcstr, word_arrays[tlen],word_lengths[tlen],pos))
-							return lcstr;
-						*ptr++ = 'i';	// Restore.
-						break;
-					default:
-						break;
-					}
-
-				// Look up word minus d. "coursed" => "course".
-				*ptr = 'e';	// Restore.
-				*++ptr = '\0';
-				++tlen;
-				if (binary_spell(lcstr, word_arrays[tlen],word_lengths[tlen],pos))
-					return lcstr;
-
-				*ptr = 'd';	// Restore.
-				*++ptr = '\0';
-				break;
-			}
-	case 'g':
-		if (*(ptr-1) == 'n' && *(ptr-2) == 'i')
-			{
-			// Try minus -ing.
-			*(ptr-2) = '\0';
-			tlen -= 3;
-			if (binary_spell(lcstr, word_arrays[tlen],word_lengths[tlen],pos))
-				return lcstr;
-
-			// Try -ing => -e
-			*(ptr-2) = 'e';
-			*(ptr-1) = '\0';
-			tlen += 1;
-			if (binary_spell(lcstr, word_arrays[tlen],word_lengths[tlen],pos))
-				return lcstr;
-
-			*(ptr-2) = 'i';	// Restore.
-			*(ptr-1) = 'n';	// Restore.
-			}
-		break;
-	case 's':	// -s -es -ies.
-		switch (*(ptr-1))
-			{
-			case 'e':	// -es, -ies, etc.
-				// Look up word minus s.
-				*ptr = '\0';
-				--tlen;
-				if (binary_spell(lcstr, word_arrays[tlen],word_lengths[tlen],pos))
-					return lcstr;
-
-				// Look up word minus es.
-				*--ptr = '\0';
-				--tlen;
-				if (binary_spell(lcstr, word_arrays[tlen],word_lengths[tlen],pos))
-					return lcstr;
-
-				switch (*(ptr-1))
-					{
-					case 'i':
-						// Try -ies => -y.
-						*--ptr = 'y';
-						if (binary_spell(lcstr, word_arrays[tlen],word_lengths[tlen],pos))
-							return lcstr;
-						*ptr++ = 'i';	// Restore.
-						break;
-					default:
-						break;
-					}
-				*ptr = 'e';		// Restore.
-				*++ptr = 's';	// Restore.
-				break;
-			case 's':	// -ss
-				break;
-			default:
-				// Look up word minus s.
-				*ptr = '\0';
-				--tlen;
-				if (binary_spell(lcstr, word_arrays[tlen],word_lengths[tlen],pos))
-					return lcstr;
-				*ptr = 's';		// Restore and quit.
-				break;
-			}
-		break;
-	default:
-		break;
+	size_t n = lc.size();
+	if (!lc.compare(n-2,2,"ed"))
+		stem = stem_verb(lc.substr(0,n-2), true);
+	else if (!lc.compare(n-3,3,"ing"))
+		stem = stem_verb(lc.substr(0,n-3), false);
+	else if (lc[n-1] == 's')
+		stem = stem_s(lc);
 	}
+if (stem.empty())
+	return lcstr;
 
+Chars::destroy(lcstr);
+lcstr = Chars::create((long) stem.size() + 1);
+_tcscpy(lcstr, stem.c_str());
 return lcstr;
 }
 

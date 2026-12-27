@@ -1,4 +1,4 @@
-# English word list
+# English word lists
 
 `en-words.txt` is the word list behind the NLP++ spelling and stemming
 functions: `spellword`, `spellcorrect`, `spellcandidates`, `strspellcandidate`,
@@ -21,3 +21,22 @@ Words are looked up by binary search among the words of the same length, so
 which is what `LC_ALL=C sort` gives). The simplest way to keep that true is
 to keep the whole file sorted by length, then by byte order. Words longer
 than 30 characters are ignored.
+
+# Stem exceptions
+
+`en-stems.txt` is used by the NLP++ function `stem`. It lists the words whose
+stem the engine's spelling rules can't work out, one `word stem` pair per line,
+lowercase:
+
+- irregular forms: `went go`, `children child`
+- words the rules would get wrong: `pasting paste` (not `past`)
+- words that only look inflected, listed as their own stem: `news news`
+
+`stem` looks here first, then falls back on the rules and `en-words.txt`.
+Regular forms such as `running` or `boxes` don't need an entry. The order of
+the lines doesn't matter.
+
+The list began as the irregular forms in `en-lemmas.kbb` from
+visualtext-files, reviewed by hand. Forms that are just as often a word of
+their own (`ground`, `bound`, `rose`, `lay`) are left out on purpose, because
+`stem` isn't told the part of speech.
