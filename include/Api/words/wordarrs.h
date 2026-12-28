@@ -29,4 +29,10 @@ WORDS_API void words_set_path(const _TCHAR *path);
 // the arrays then stay empty, so every spelling lookup simply finds nothing.
 WORDS_API bool words_load();
 
+// The stem listed for a lowercase word in en-stems.txt, read on first use from
+// the word list's folder, or null if the word isn't listed. The file holds what
+// strstem()'s spelling rules get wrong: irregular forms (went go) and words that
+// only look inflected (news news).
+WORDS_API const _TCHAR *words_stem(const _TCHAR *word);
+
 #endif

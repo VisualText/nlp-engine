@@ -7,6 +7,7 @@
 #include <iostream>
 #include <iterator>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 // The word list is read from data/words/en-words.txt on first use instead of
@@ -78,4 +79,35 @@ WORDS_API bool words_load()
 	static const bool once = (load(), true);
 	(void)once;
 	return s_loaded;
+}
+
+// The words whose stem spelling rules get wrong, "word stem" per line, from
+// en-stems.txt beside the word list.
+static std::unordered_map<std::string, std::string> s_stems;
+
+static void load_stems()
+{
+	if (s_path.empty())
+		return;					// words_load() has said so.
+	size_t slash = s_path.find_last_of("/\\");
+	std::string path = (slash == std::string::npos ? "" : s_path.substr(0, slash + 1)) + "en-stems.txt";
+	std::ifstream in(path.c_str());
+	if (!in)
+		{
+		std::cerr << "[Stem list not found: " << path << "]" << std::endl;
+		return;
+		}
+	std::string word, stem;
+	while (in >> word >> stem)
+		s_stems[word] = stem;
+}
+
+WORDS_API const _TCHAR *words_stem(const _TCHAR *word)
+{
+	static const bool once = (load_stems(), true);		// As in words_load().
+	(void)once;
+	if (!word)
+		return 0;
+	auto it = s_stems.find(word);
+	return it == s_stems.end() ? 0 : it->second.c_str();
 }

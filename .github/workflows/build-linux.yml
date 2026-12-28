@@ -1150,6 +1150,23 @@ jobs:
           fi
           echo "[spell-words] word list loaded from data/words"
 
+      - name: stem() handles irregular and doubled forms (Non-20.04)
+        if: matrix.id != 'docker-ubuntu-20.04'
+        shell: bash
+        run: |
+          set -eo pipefail
+          # stem() used to return "s" for sing and leave running, went and
+          # children alone. Irregular forms come from data/words/en-stems.txt.
+          FIX=.github/workflows/tests/stem-words
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log"
+          mkdir -p "$FIX/logs"
+          out=$(./bin/nlp -ANA "$FIX" -WORK ./ "$FIX/input/text.txt" | tr -d '\r')
+          want=$(printf '%s\n' "run stop hope hop use trade agree" "go child mouse do be die" "paste change unite set" "box try movie leaf crisis" "sing king thing need seed news species ground" "run zzzing")
+          if [ "$out" != "$want" ]; then
+            echo "FAIL(stem-words): stdout was:"; echo "$out"; echo "wanted:"; echo "$want"; exit 1
+          fi
+          echo "[stem-words] stem() finds regular and irregular stems"
+
       - name: _xSTART before a wildcard (#430, #431) (Non-20.04)
         if: matrix.id != 'docker-ubuntu-20.04'
         shell: bash
