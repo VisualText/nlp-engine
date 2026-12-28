@@ -1,0 +1,18 @@
+###############################################
+# FILE:     call.nlp
+# SUBJ:     morph() gives what the transducers know, dictionary word or not.
+###############################################
+
+@CODE
+"output.txt" << "morph casam: " << list(morph("casam")) << "\n";
+"output.txt" << "morph casa: " << list(morph("casa")) << "\n";
+"output.txt" << "morph casa, nouns: " << list(morph("casa","nouns")) << "\n";
+"output.txt" << "morph casa, verbs: " << list(morph("casa","verbs")) << "\n";
+"output.txt" << "morph falamos, verbs-guess: " << list(morph("falamos","verbs-guess")) << "\n";
+"output.txt" << "morph de facto: " << list(morph("de facto")) << "\n";
+"output.txt" << "morph xyzq: " << list(morph("xyzq")) << "\n";
+"output.txt" << "morph again casa: " << list(morph("casa")) << "\n";
+# An analyzer may remove the concepts. They are made again.
+rmconcept(findconcept(findroot(),"morph"));
+"output.txt" << "morph removed casa: " << list(morph("casa")) << "\n";
+@@CODE

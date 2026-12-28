@@ -38,6 +38,10 @@ public:
 	// Drop the readings that don't fit (KEEP) or that do. Returns how many are
 	// left, or 0 and no change if none would be.
 	static long narrow(Pn *pn, const _TCHAR *cond, bool keep, Parse *parse);
+
+	// Give a node the readings of a word that a transducer analyzed (see
+	// CG::morphWord), as the tokenizer does for a word in a .dict and .kbb.
+	static void put(Pn *pn, struct con *word, Parse *parse);
 };
 
 #endif

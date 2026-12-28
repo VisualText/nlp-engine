@@ -1,0 +1,5 @@
+dictionary
+  mesa:
+    m01: pos=noun root=mesa
+  casam:
+    m01: pos=noun root=known

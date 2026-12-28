@@ -474,6 +474,8 @@ switch (fnid)																	// 12/21/01 AM.
 		return fnNarrowreadings(args,nlppp,/*UP*/sem,true);
 	case FNdropreadings:
 		return fnNarrowreadings(args,nlppp,/*UP*/sem,false);
+	case FNmorph:
+		return fnMorph(args,nlppp,/*UP*/sem);
 	case FNiscon:
 		return fnIstype(args,nlppp,/*UP*/sem,0);	// #447.
 	case FNisstr:

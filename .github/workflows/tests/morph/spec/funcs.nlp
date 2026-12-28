@@ -1,0 +1,16 @@
+@DECL
+# A list of readings as pos/root/tense/number/guess.
+list(L("r"))
+{
+L("i") = 0;
+L("s") = str(arraylength(L("r")));
+if (!L("r")[0]) L("s") = "0";
+while (L("c") = L("r")[L("i")])
+    {
+    L("s") = L("s") + " " + strval(L("c"),"pos") + "/" + strval(L("c"),"root") + "/" + strval(L("c"),"tense")
+        + "/" + strval(L("c"),"number") + "/" + str(numval(L("c"),"person")) + str(numval(L("c"),"guess"));
+    L("i")++;
+    }
+return L("s");
+}
+@@DECL

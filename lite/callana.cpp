@@ -297,7 +297,7 @@ static std::vector<std::filesystem::path> kbFiles(
 std::vector<std::filesystem::path> files;
 std::error_code ec;
 std::filesystem::path all = kbdir / ("all" + ext);
-if (std::filesystem::exists(all, ec))
+if (ext != ".att" && std::filesystem::exists(all, ec))
 	{
 	files.push_back(all);
 	return files;
@@ -314,7 +314,8 @@ return files;
 // to sit beside it as text to be read at the first call. When an analyzer is
 // compiled, those tables go into its library instead (run_callee_table()), as
 // they are that day, the way its rules do; a compiled run reads them from there.
-// Lazy *full files are named but not carried: they stay sorted files on disk.
+// Lazy *full files are named but not carried: they stay sorted files on disk. So
+// are transducers (*.att), which stay on disk with their .tags.
 // The bytes are scrambled so the text is not lying readable in the library.
 static unsigned char tableKey(size_t i)
 {
@@ -337,6 +338,12 @@ if (tail != "full")
 return n == 4 || stem[n - 5] == '-' || stem[n - 5] == '_';
 }
 
+// Whether a table is only named in the library.
+static bool staysOnDisk(const std::filesystem::path &file)
+{
+return file.extension().string() == ".att" || isFullFile(file);
+}
+
 void genCalleeTables(std::ostream &fcode, std::ostream &fhead, NLP *nlp)
 {
 Ana *ana = nlp ? (Ana *) nlp->getAna() : 0;
@@ -351,6 +358,8 @@ if (ana && ana->getAppdir())
 		files = kbFiles(kbdir, ".kbb");
 		std::vector<std::filesystem::path> dicts = kbFiles(kbdir, ".dict");
 		files.insert(files.end(), dicts.begin(), dicts.end());
+		std::vector<std::filesystem::path> fsts = kbFiles(kbdir, ".att");
+		files.insert(files.end(), fsts.begin(), fsts.end());
 		}
 	}
 
@@ -359,7 +368,7 @@ fhead << "extern \"C\" NLP_RUN_EXPORT long run_callee_table(long,const char **,c
 std::vector<long> lens;
 for (size_t n = 0; n < files.size(); ++n)
 	{
-	if (isFullFile(files[n]))
+	if (staysOnDisk(files[n]))
 		{
 		lens.push_back(0);
 		continue;
@@ -385,7 +394,7 @@ if (!files.empty())
 		fcode << "\"" << files[n].filename().string() << "\",";
 	fcode << "};\nstatic const unsigned char *tables[] = {";
 	for (size_t n = 0; n < files.size(); ++n)
-		if (isFullFile(files[n]))
+		if (staysOnDisk(files[n]))
 			fcode << "0,";
 		else
 			fcode << "callee_table" << n << ",";
@@ -428,12 +437,14 @@ for (int pass = 0; pass < 2; ++pass)
 		bool kbb = (file.extension().string() == ".kbb");
 		if (kbb != (pass == 0))
 			continue;
-		if (!t.data)		// A lazy *full file.
+		if (!t.data)		// A lazy *full file, or a transducer.
 			{
 			if (!std::filesystem::exists(file, ec))
 				std::_t_cerr << _T("[callanalyzer: ") << callee->getName()
 					<< _T(" was compiled with ") << t.name.c_str()
 					<< _T(", which is not in its kb") << DIR_STR << _T("user folder.]") << std::endl;
+			else if (file.extension().string() == ".att")
+				cg->openFst(file.string());
 			else if (kbb)
 				cg->openFullKBB(file.string(), true);
 			else
@@ -484,6 +495,7 @@ for (const auto &file : kbbs)
 	else
 		cg->readKBB(file.string());
 	}
+cg->openFsts(kbdir.string());
 for (const auto &file : dicts)
 	{
 	if (cg->stemEndsWithFull(file.stem().string()))

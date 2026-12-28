@@ -1,0 +1,5 @@
+dicttokz	nil	#
+nlp	funcs	#
+nlp	show	# what the tokenizer gave each word
+nlp	rules	# reading= and narrowing
+nlp	call	# morph()

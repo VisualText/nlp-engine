@@ -18,7 +18,7 @@ All rights reserved.
 
 #include <vector>
 
-#define NLP_ENGINE_VERSION "4.3.0"
+#define NLP_ENGINE_VERSION "4.4.0"
 
 bool cmdReadArgs(int, _TCHAR *argv[], _TCHAR *&, _TCHAR *&, _TCHAR *&, _TCHAR *&, bool &, bool &, bool &, bool &, bool &, bool &, int &, bool &, bool &, _TCHAR *&, double &, _TCHAR *&);
 void cmdHelpargs(_TCHAR *);

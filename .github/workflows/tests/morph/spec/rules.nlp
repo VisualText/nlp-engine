@@ -1,0 +1,16 @@
+###############################################
+# FILE:     rules.nlp
+# SUBJ:     Transducer readings work in rules and can be narrowed.
+###############################################
+
+@NODES _ROOT
+@POST
+    "output.txt" << "past: " << N("$text",1) << ", left " << keepreadings(N(1),"tense=past")
+        << " " << list(readings(N(1))) << "\n";
+@RULES
+_xNIL <- _xALPHA [reading="pos=verb tense=past number=plural"] @@
+
+@POST
+    "output.txt" << "guess: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA [allreadings="pos=verb guess=1"] @@
