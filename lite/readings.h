@@ -32,12 +32,20 @@ public:
 	static bool any(Pn *pn, const _TCHAR *cond);
 	static bool all(Pn *pn, const _TCHAR *cond);
 
+	// Whether any reading gives a part of speech.
+	static bool havePos(Pn *pn);
+
 	// Whether COND is one or more attr=value pairs.
 	static bool wellFormed(const _TCHAR *cond);
 
 	// Drop the readings that don't fit (KEEP) or that do. Returns how many are
 	// left, or 0 and no change if none would be.
 	static long narrow(Pn *pn, const _TCHAR *cond, bool keep, Parse *parse);
+
+	// Give a node the readings of a word that a transducer analyzed (see
+	// CG::morphWord), as the tokenizer does for a word in a .dict and .kbb. What the
+	// dictionary put on the node stays.
+	static void put(Pn *pn, struct con *word, Parse *parse);
 };
 
 #endif

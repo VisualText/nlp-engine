@@ -831,6 +831,7 @@ static const _TCHAR *bridgedFns[] = {
 	_T("findreading"),
 	_T("keepreadings"),
 	_T("dropreadings"),
+	_T("morph"),
 	_T("strindexof"),
 	_T("striscaps"),
 	_T("strjoin"),

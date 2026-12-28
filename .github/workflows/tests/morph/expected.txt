@@ -1,0 +1,38 @@
+Falamos: 2 verb/falar/present/plural/10 verb/falar/past/plural/10 | noun=0 verb=1 pos num=1 root=falar tense=0 number=plural guess=0
+trabalha: 1 verb/trabalhar/present/singular/30 | noun=0 verb=1 pos num=1 root=trabalhar tense=present number=singular guess=0
+CASA: 2 noun/casa//singular/00 verb/casar/present/singular/30 | noun=1 verb=1 pos num=2 root=0 tense=0 number=singular guess=0
+casa: 2 noun/casa//singular/00 verb/casar/present/singular/30 | noun=1 verb=1 pos num=2 root=0 tense=0 number=singular guess=0
+casas: 1 noun/casa//plural/00 | noun=1 verb=0 pos num=1 root=casa tense=0 number=plural guess=0
+foi: 2 verb/ir///00 verb/ser///00 | noun=0 verb=1 pos num=1 root=0 tense=0 number=0 guess=0
+Paris: 1 noun/Paris///00 | noun=1 verb=0 pos num=1 root=Paris tense=0 number=0 guess=0
+nova: 0 | noun=0 verb=0 pos num=0 root=0 tense=0 number=0 guess=0
+mesa: 1 noun/mesa///00 | noun=1 verb=0 pos num=1 root=0 tense=0 number=0 guess=0
+casam: 1 noun/known///00 | noun=1 verb=0 pos num=1 root=known tense=0 number=0 guess=0
+zzqam: 0 | noun=0 verb=0 pos num=0 root=0 tense=0 number=0 guess=0
+Blogamos: 2 verb/blogar/present/plural/01 verb/blogar/past/plural/01 | noun=0 verb=1 pos num=1 root=blogar tense=0 number=plural guess=1
+blogam: 1 verb/blogar/present/plural/01 | noun=0 verb=1 pos num=1 root=blogar tense=present number=plural guess=1
+xam: 0 | noun=0 verb=0 pos num=0 root=0 tense=0 number=0 guess=0
+xyzq: 0 | noun=0 verb=0 pos num=0 root=0 tense=0 number=0 guess=0
+nova casa: 0 | noun=0 verb=0 pos num=0 root=0 tense=0 number=0 guess=0
+casa: 2 noun/casa//singular/00 verb/casar/present/singular/30 | noun=1 verb=1 pos num=2 root=0 tense=0 number=singular guess=0
+mesa: 1 noun/mesa///00 | noun=1 verb=0 pos num=1 root=0 tense=0 number=0 guess=0
+casas: 1 noun/casa//plural/00 | noun=1 verb=0 pos num=1 root=casa tense=0 number=plural guess=0
+12: 0 | noun=0 verb=0 pos num=0 root=0 tense=0 number=0 guess=0
+trabalham: 1 verb/trabalhar/present/plural/30 | noun=0 verb=1 pos num=1 root=trabalhar tense=present number=mine guess=0
+falam: 1 verb/falar/present/plural/30 | noun=0 verb=1 pos num=1 root=falar tense=present number=plural guess=0
+postam: 0 | noun=0 verb=0 pos num=0 root=0 tense=0 number=0 guess=0
+known trabalham: list=1 number=mine root=trabalhar verb=1 kind= readings 1 verb/trabalhar/present/plural/30
+known falam: list=2 number=plural root=falar verb=1 kind=ours readings 1 verb/falar/present/plural/30
+known postam: list=3 number=0 root=0 verb=0 kind= readings 0
+past: Falamos, left 1 1 verb/falar/past/plural/10
+past: Blogamos, left 1 1 verb/blogar/past/plural/01
+guess: blogam
+morph casam: 1 verb/casar/present/plural/30
+morph casa: 2 noun/casa//singular/00 verb/casar/present/singular/30
+morph casa, nouns: 1 noun/casa//singular/00
+morph casa, verbs: 1 verb/casar/present/singular/30
+morph falamos, verbs-guess: 2 verb/falar/present/plural/01 verb/falar/past/plural/01
+morph de facto: 1 adv/de facto///00
+morph xyzq: 0
+morph again casa: 2 noun/casa//singular/00 verb/casar/present/singular/30
+morph removed casa: 2 noun/casa//singular/00 verb/casar/present/singular/30

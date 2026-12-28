@@ -1,0 +1,13 @@
+# Listed verbs, with tags that verbs.tags translates. "lh" is one symbol.
+define Tag "+V"|"+Pres"|"+Perf"|"+1P"|"+3P"|"+3S";
+define Listed [{fal} | {cas} | {traba} "lh"];
+define Ends [{ar} "+V" "+Pres" "+1P" .x. {amos}] | [{ar} "+V" "+Perf" "+1P" .x. {amos}]
+          | [{ar} "+V" "+Pres" "+3P" .x. {am}] | [{ar} "+V" "+Pres" "+3S" .x. a];
+regex Listed Ends;
+write att verbs.att
+# Any stem of two letters or more.
+define Stem [? - "+pos=verb" - "+tense=present" - "+tense=past" - "+number=plural"]^>1;
+regex Stem [[{ar} "+pos=verb" "+tense=present" "+number=plural" .x. {amos}]
+          | [{ar} "+pos=verb" "+tense=past" "+number=plural" .x. {amos}]
+          | [{ar} "+pos=verb" "+tense=present" "+number=plural" .x. {am}]];
+write att verbs-guess.att

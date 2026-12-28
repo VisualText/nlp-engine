@@ -54,6 +54,7 @@ All rights reserved.
 #include "consh/bind.h"			// 05/02/99 AM.
 #include "consh/consh_kb.h"	// 05/04/99 AM.
 #include "consh/blockcom.h"	// 07/31/26 DD.
+#include "consh/fst.h"
 
 #include "io.h"
 #include "cmd.h"
@@ -331,6 +332,9 @@ asym_->sym_pp(cgerr);														// 06/29/03 AM.
 
 consh_clean(this);
 
+for (Fst *fst : fsts_)
+	delete fst;
+
 if (kbm_)																		// 06/11/02 AM.
 	delete kbm_;																// 06/11/02 AM.
 
@@ -603,6 +607,9 @@ if (!kbm_ || !ast_ || !aptr_ || !asym_ || !acon_)	// 07/29/03 AM.
 	*cgerr << _T("[readKB: Internal error. KB tables not initialized.]") << std::endl;
 	return false;
 	}
+
+// Transducers stay outside the KB, compiled or not.
+openFsts(kbdir_);
 
 // If a compiled KB library was loaded by the CG constructor (kb.dll
 // resolved + kb_setup ran + bind_all succeeded), the KB tables are
@@ -3903,6 +3910,175 @@ void CG::loadJsonPairedKBBs() {
 			continue;						// no ".json" mate: part of the compiled KB, do not re-load
 		readKBB(ptr->string());				// incoming run-time data: load into the live KB
 	}
+}
+
+/********************************************
+* FN:		OPENFSTS, OPENFST
+* SUBJ:	Load the transducers (*.att) in a folder, or one of them.
+* NOTE:	One that can't be used is reported and left out.
+********************************************/
+
+void CG::openFsts(const std::string &dir)
+{
+std::error_code ec;
+if (!std::filesystem::is_directory(dir, ec))
+	return;
+for (const auto &entry : std::filesystem::directory_iterator(dir, ec))
+	if (entry.path().extension().string() == ".att")
+		openFst(entry.path().string());
+}
+
+bool CG::openFst(const std::string &file)
+{
+for (Fst *fst : fsts_)
+	if (fst->file() == file)
+		return true;
+Fst *fst = new Fst();
+std::string err;
+if (!fst->load(file, /*UP*/ err))
+	{
+	std::_t_cerr << _T("[Error: Transducer not used. ") << err << _T("]") << std::endl;
+	delete fst;
+	return false;
+	}
+std::vector<Fst *>::iterator it = fsts_.begin();
+while (it != fsts_.end() && (*it)->name() <= fst->name())
+	++it;
+fsts_.insert(it, fst);
+morphMisses_.clear();
+return true;
+}
+
+bool CG::hasFst(const std::string &name) const
+{
+for (Fst *fst : fsts_)
+	if (fst->name() == name)
+		return true;
+return false;
+}
+
+static std::string lowercase(const std::string &str)
+{
+std::string res;
+int32_t len = (int32_t) str.size();
+for (int32_t i = 0; i < len; )
+	{
+	int32_t from = i;
+	UChar32 c;
+	U8_NEXT(str.data(), i, len, c);
+	if (c < 0)						// Not UTF-8: leave it as it is.
+		{
+		res.append(str, from, i - from);
+		continue;
+		}
+	char buf[U8_MAX_LENGTH];
+	int32_t n = 0;
+	U8_APPEND_UNSAFE(buf, n, u_tolower(c));
+	res.append(buf, n);
+	}
+return res;
+}
+
+// Attribute values as a .dict line would have them: digits are a number.
+static bool allDigits(const std::string &str)
+{
+return !str.empty() && str.size() < 19
+	&& str.find_first_not_of("0123456789") == std::string::npos;
+}
+
+/********************************************
+* FN:		MORPHWORD
+* SUBJ:	Analyze a word with the transducers.
+* NOTE:	All that aren't guessers are tried, on the word as written and then
+*			in lowercase. Only if none knows it are the guessers, lowercase
+*			first: any letters will do for them, so "Blogamos" as written would
+*			give the root "Blogar".
+*			Each word is analyzed once. Its concept is under "morph" (or
+*			"morphfile" and the transducer's name) and its first two letters,
+*			which keeps lists of siblings short. It is looked up there again each
+*			time rather than remembered, as an analyzer may remove KB concepts.
+********************************************/
+
+CONCEPT *CG::morphWord(const _TCHAR *word, const _TCHAR *name, bool guess)
+{
+if (!word || !*word || fsts_.empty() || _tcslen(word) >= MAXSTR / 4)
+	return 0;
+std::string str = word;
+std::string key = std::string(guess ? "" : "\t") + (name ? name : "") + "\t" + str;
+if (morphMisses_.count(key))
+	return 0;
+
+size_t len = 0;
+for (int i = 0; i < 2 && len < str.size(); ++i)
+	do
+		++len;
+	while (len < str.size() && ((unsigned char) str[len] & 0xC0) == 0x80);
+std::vector<std::string> path;
+path.push_back(name ? "morphfile" : "morph");
+if (name)
+	path.push_back(name);
+path.push_back(str.substr(0, len));
+path.push_back(str);
+CONCEPT *con = findRoot();
+size_t have = 0;
+for (; have < path.size(); ++have)
+	{
+	CONCEPT *child = findConcept(con, &path[have][0]);
+	if (!child)
+		break;
+	con = child;
+	}
+if (have == path.size() && Down(con))
+	{
+	VAL *guessed = guess ? 0 : findVals(Down(con), _T("guess"));
+	return guessed ? 0 : con;
+	}
+
+std::string lc = lowercase(str);
+std::vector<Fst::Reading> list;
+for (int round = 0; round < (guess ? 2 : 1) && list.empty(); ++round)
+	for (int second = 0; second < 2 && list.empty(); ++second)
+		{
+		if (second && lc == str)
+			break;
+		for (Fst *fst : fsts_)
+			{
+			if (fst->guesser() != (round == 1) || (name && fst->name() != name))
+				continue;
+			if (!fst->lookup(round == second ? str : lc, /*UP*/ list) && !fst->complained)
+				{
+				fst->complained = true;
+				std::_t_cerr << _T("[Transducer ") << fst->name() << _T(": Too many analyses of \"")
+					<< word << _T("\". Some are left out.]") << std::endl;
+				}
+			}
+		}
+if (list.empty())
+	{
+	morphMisses_.insert(key);
+	return 0;
+	}
+
+for (; have < path.size(); ++have)
+	con = makeConcept(con, &path[have][0]);
+int count = 0;
+for (size_t i = 0; i < list.size(); ++i)
+	{
+	bool twice = false;			// Two transducers can agree.
+	for (size_t j = 0; j < i && !twice; ++j)
+		twice = list[j].attrs == list[i].attrs;
+	if (twice)
+		continue;
+	std::string num = std::to_string(++count);
+	std::string id = (num.size() < 2 ? "m0" : "m") + num;
+	CONCEPT *reading = makeConcept(con, &id[0]);
+	for (std::pair<std::string, std::string> &attr : list[i].attrs)
+		if (allDigits(attr.second))
+			addVal(reading, &attr.first[0], atoll(attr.second.c_str()));
+		else
+			addVal(reading, &attr.first[0], &attr.second[0]);
+	}
+return con;
 }
 
 bool CG::openDict(std::vector<std::filesystem::path>& files) {

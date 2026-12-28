@@ -1,0 +1,5 @@
+# One of these has a blank, which foma and HFST write differently.
+regex [{casa} "+pos=noun":0 "+number=singular":0] | [{casa} "+pos=noun":0 "+number=plural":s]
+    | [{de facto} "+pos=adv":0] | [{Paris} "+pos=noun":0 "+proper=1":0]
+    | [{ser} "+pos=verb":0 .x. {foi}] | [{ir} "+pos=verb":0 .x. {foi}];
+write att nouns.txt

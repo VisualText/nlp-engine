@@ -51,6 +51,7 @@ All rights reserved.
 #include "io.h"
 #include "pn.h"
 #include "parse.h"
+#include "ana.h"
 #include "lite/nlppp.h"
 #include "rfasem.h"
 #include "arg.h"
@@ -241,6 +242,16 @@ for (CON *con : list)
 return false;
 }
 
+bool Readings::havePos(Pn *pn)
+{
+std::vector<CON *> list;
+of(pn, list);
+for (CON *con : list)
+	if (attrVals(con, _T("pos"), 3))
+		return true;
+return false;
+}
+
 bool Readings::all(Pn *pn, const _TCHAR *cond)
 {
 std::vector<CON *> list;
@@ -279,6 +290,18 @@ for (CON *con : list)
 		}
 }
 
+// Put a list of readings on a node, in place of any it has.
+static void setReadings(Pn *pn, const std::vector<CON *> &list, Parse *parse)
+{
+Dlist<Iarg> *vals = new Dlist<Iarg>();
+for (CON *con : list)
+	vals->rpush(new Iarg(new RFASem((CONCEPT *) con, RS_KBCONCEPT)));
+_TCHAR *name = 0;
+parse->internStr(s_readings, /*UP*/ name);
+Ivar::nodeRemoveval(pn, name);
+pn->getDsem()->rpush(new Ipair(name, vals));		// Has "meaning" at least.
+}
+
 /********************************************
 * FN:		NARROW
 * SUBJ:	Rule out some of a node's readings.
@@ -300,14 +323,8 @@ for (CON *con : list)
 if (left.empty() || left.size() == list.size())
 	return (long) left.size();
 
-Dlist<Iarg> *vals = new Dlist<Iarg>();
-for (CON *con : left)
-	vals->rpush(new Iarg(new RFASem((CONCEPT *) con, RS_KBCONCEPT)));
+setReadings(pn, left, parse);
 _TCHAR *name = 0;
-parse->internStr(s_readings, /*UP*/ name);
-Ivar::nodeRemoveval(pn, name);
-Dlist<Ipair> *dlist = pn->getDsem();
-dlist->rpush(new Ipair(name, vals));
 
 std::vector<std::string> had, have;
 posFlags(list, had);
@@ -327,6 +344,82 @@ if (Ivar::nodeVarNZ(pn, s_posnum))
 	Ivar::nodeReplaceval(pn, name, (long long) have.size());
 	}
 return (long) left.size();
+}
+
+
+// Whether another reading has the same values for an attribute.
+static bool sameVals(const PTR *a, const PTR *b)
+{
+for (; a && b; a = a->next, b = b->next)
+	if (a->kind != b->kind
+			|| (a->kind == pST ? _tcscmp(a->v.vst, b->v.vst) != 0 : a->v.vnum != b->v.vnum))
+		return false;
+return !a && !b;
+}
+
+/********************************************
+* FN:		PUT
+* SUBJ:	Give a node the readings of a word that a transducer analyzed.
+* NOTE:	Sets "meaning", the part-of-speech flags and "pos num" as for a .dict
+*			word, and any other attribute that every reading agrees on. Where
+*			they differ, picking one would mix readings up again.
+*			What the node has already is from the word's own dictionary entry
+*			and stays. If that includes a "meaning", the readings go in
+*			"readings" instead, which counts first.
+********************************************/
+
+void Readings::put(Pn *pn, CON *word, Parse *parse)
+{
+if (!pn || !word || !word->dn)
+	return;
+_TCHAR *name = 0, *val = 0;
+std::vector<CON *> list, meaning;
+for (CON *con = word->dn; con; con = con->next)
+	list.push_back(con);
+if (varConcepts(pn, s_meaning, meaning))
+	setReadings(pn, list, parse);
+else
+	{
+	parse->internStr(s_meaning, /*UP*/ name);
+	Ivar::nodeReplaceval(pn, name, (CONCEPT *) word);
+	}
+
+std::vector<std::string> flags;
+posFlags(list, flags);
+for (std::string &flag : flags)
+	{
+	parse->internStr(&flag[0], /*UP*/ name);
+	Ivar::nodeReplaceval(pn, name, 1LL);
+	}
+if (!flags.empty())
+	{
+	parse->internStr(s_posnum, /*UP*/ name);
+	Ivar::nodeReplaceval(pn, name, (long long) flags.size());
+	}
+
+for (const PTR *ptr = list[0]->attrs; ptr; ptr = ptr->next)
+	{
+	const PTR *slot = ptr->v.vptr;
+	const _TCHAR *attr = slot ? conName(slot->v.vcon) : 0;
+	if (!attr || !_tcscmp(attr, _T("pos")) || !slot->next)
+		continue;
+	bool agree = true;
+	for (CON *con : list)
+		agree = agree && sameVals(slot->next, attrVals(con, attr, _tcslen(attr)));
+	if (!agree)
+		continue;
+	parse->internStr((_TCHAR *) attr, /*UP*/ name);
+	Ipair *pair = 0;
+	if (pn->getDsem() && Var::find(name, pn->getDsem(), /*UP*/ pair) && pair)
+		continue;
+	if (slot->next->kind == pNUM)
+		Ivar::nodeReplaceval(pn, name, (long long) slot->next->v.vnum);
+	else if (slot->next->kind == pST)
+		{
+		parse->internStr(slot->next->v.vst, /*UP*/ val);
+		Ivar::nodeReplaceval(pn, name, val);
+		}
+	}
 }
 
 
@@ -463,5 +556,34 @@ _TCHAR *cond = 0;
 if (!readingArgs((_TCHAR *) (keep ? _T("keepreadings") : _T("dropreadings")), args, nlppp, pn, &cond))
 	return false;
 sem = new RFASem((long long) (pn ? Readings::narrow(pn, cond, keep, nlppp->getParse()) : 0));
+return true;
+}
+
+// morph(word), morph(word, transducer): array of the readings the transducers in
+// kb/user give, whether or not the word is in the dictionary.
+bool Fn::fnMorph(Delt<Iarg> *args, Nlppp *nlppp, /*UP*/ RFASem *&sem)
+{
+sem = 0;
+_TCHAR *word = 0, *name = 0;
+Parse *parse = nlppp->getParse();
+if (!Arg::str1(_T("morph"), (DELTS*&)args, word))
+	return false;
+if (args && !Arg::str1(_T("morph"), (DELTS*&)args, name))
+	return false;
+if (!Arg::done((DELTS*)args, _T("morph"), parse))
+	return false;
+CG *cg = parse->getAna()->getCG();
+if (name && (!*name || !cg->hasFst(name)))
+	{
+	std::_t_strstream gerrStr;
+	gerrStr << _T("[morph: No transducer \"") << name << _T(".att\" in kb") << DIR_STR
+			  << _T("user.]") << std::ends;
+	return parse->errOut(&gerrStr, false);
+	}
+Dlist<Iarg> *vals = new Dlist<Iarg>();
+CON *con = (CON *) cg->morphWord(word, name);
+for (con = con ? con->dn : 0; con; con = con->next)
+	vals->rpush(new Iarg(new RFASem((CONCEPT *) con, RS_KBCONCEPT)));
+sem = new RFASem(vals);
 return true;
 }

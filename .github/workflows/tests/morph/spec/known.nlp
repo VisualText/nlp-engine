@@ -1,0 +1,13 @@
+###############################################
+# FILE:     known.nlp
+# SUBJ:     A dictionary entry with no part of speech keeps what it says and
+#           gets readings too, but no guesses: "postam" is not made a verb.
+###############################################
+
+@NODES _ROOT
+@POST
+    "output.txt" << "known " << N("$text",1) << ": list=" << N("list",1) << " number=" << N("number",1)
+        << " root=" << N("root",1) << " verb=" << N("verb",1) << " kind=" << strval(N("meaning",1),"kind")
+        << " readings " << list(readings(N(1))) << "\n";
+@RULES
+_xNIL <- _xALPHA [var="list"] @@

@@ -137,6 +137,7 @@ public:
 	// Dictionary entries that reshape tokens (#426, #434) and attributes
 	// shared by every node of a name (#417).
 	bool applyAttrs(Node<Pn> *node, CONCEPT *con);
+	void morphAttrs(Node<Pn> *node, CONCEPT *con, _TCHAR *str);
 	CONCEPT *lookupWord(_TCHAR *name);
 	Node<Pn> *makeLitTok(const _TCHAR *name, long start, long end, long ustart,
 		long uend, _TCHAR *text, long line);

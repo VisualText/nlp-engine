@@ -408,6 +408,7 @@ _T("keepreadings"),
 _T("dropreadings"),
 _T("reading"),		// @PRE and element conditions, like vareq.
 _T("allreadings"),
+_T("morph"),
 0 };
 
 #endif // NLP_LITE_FUNCS_H

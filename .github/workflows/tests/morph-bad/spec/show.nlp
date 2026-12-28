@@ -1,0 +1,18 @@
+###############################################
+# FILE:     show.nlp
+# SUBJ:     The good transducers still work beside the bad ones. See check.sh.
+###############################################
+
+@NODES _ROOT
+@CHECK
+if (strlength(N("$text",1)) > 1) fail();
+@POST
+    "output.txt" << N("$text",1) << ": " << N("root",1) << "\n";
+@RULES
+_xNIL <- _xALPHA @@
+
+@POST
+    "output.txt" << "many: " << arraylength(readings(N(1))) << "\n";
+    morph("a","nosuch");		# An error.
+@RULES
+_xNIL <- _xALPHA @@

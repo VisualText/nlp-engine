@@ -59,6 +59,7 @@ All rights reserved.
 #endif
 
 #include "dicttok.h"
+#include "readings.h"
 
 // For pretty printing the algorithm name.
 static _TCHAR algo_name[] = _T("dicttok");
@@ -445,6 +446,7 @@ for (; node; node = node->Right())
 	if (!con)
 		con = findCapitalized(cg_, buf);	// #386.
 	findAttrs(node, con, name, false);
+	morphAttrs(node, con, name);
 	}
 }
 
@@ -649,7 +651,9 @@ bool DICTTok::splitToken(Node<Pn>* &node, CONCEPT *con) {
 			copyAttrsToSuggested(pn, piece, node);	// NL, SP, NOSP, TABS.
 		}
 		Pn *pp = piece->getData();
-		findAttrs(piece, lookupWord(pp->getName()), pp->getName(), false);
+		CONCEPT *word = lookupWord(pp->getName());
+		findAttrs(piece, word, pp->getName(), false);
+		morphAttrs(piece, word, pp->getName());
 		markSource(piece, con);	// The split= entry, if the word has none.
 		prev = piece;
 	}
@@ -686,7 +690,9 @@ Node<Pn> *DICTTok::joinPhrase(Node<Pn> *node, Node<Pn> *endNode, CONCEPT *entry)
 		return 0;
 	copyAttrsToSuggested(pn, tok, endNode);	// NL, SP, NOSP, TABS.
 	Pn *tp = tok->getData();
-	findAttrs(tok, lookupWord(tp->getName()), tp->getName(), false);
+	CONCEPT *word = lookupWord(tp->getName());
+	findAttrs(tok, word, tp->getName(), false);
+	morphAttrs(tok, word, tp->getName());
 	markSource(tok, entry);	// The join= entry, if the word has none.
 	replaceRange(node, endNode, tok, tok);
 	return tok;
@@ -1153,6 +1159,25 @@ void DICTTok::findTokAttrs(Node<Pn> *node, 	Node<Pn> *last, CONCEPT *con, _TCHAR
 	if (!con)
 		con = findCapitalized(cg_, lcstr);	// #386.
 	findAttrs(node, con, str, false);
+	morphAttrs(node, con, str);
+}
+
+/********************************************
+* FN:		MORPHATTRS
+* SUBJ:	Analyze a word with the transducers, unless the dictionary has.
+* NOTE:	CON is its dictionary entry, if any. The dictionary has analyzed the
+*			word if the entry, or a reading in its .kbb, gives a part of speech.
+*			An entry such as "acre state=1" says something else about it, and
+*			keeps what it says; but such a word is known, so don't guess at it.
+********************************************/
+
+void DICTTok::morphAttrs(Node<Pn> *node, CONCEPT *con, _TCHAR *str) {
+	Pn *pn = node->getData();
+	if (!cg_->hasFsts() || pn->getType() != PNALPHA
+			|| (con && cg_->findVals(con, _T("pos"))) || Readings::havePos(pn))
+		return;
+	bool known = con && cg_->findAttrs(con);
+	Readings::put(pn, (struct con *) cg_->morphWord(str, 0, !known), parse_);
 }
 
 void DICTTok::makeTextAttrs(Node<Pn> *node, Node<Pn> *last) {

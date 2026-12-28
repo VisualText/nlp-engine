@@ -68,6 +68,7 @@ typedef void PHRASE;					// A concept's phrase of nodes.
 
 // Forward reference.
 //class NLP;
+class Fst;	// In fst.h.
 class AKBM;	// 06/11/02 AM.
 class ALIST;																	// 08/14/02 AM.
 class AST;
@@ -275,6 +276,16 @@ public:
 	// early-returning compiled-KB path skips the normal readKBBs load, so it
 	// must load these explicitly. A "*full" file is never loaded whole here.
 	void loadJsonPairedKBBs();
+
+	// Finite-state transducers (*.att) that analyze words. See fst.h.
+	void openFsts(const std::string &dir);		// Every one in a folder.
+	bool openFst(const std::string &file);
+	bool hasFsts() const { return !fsts_.empty(); }
+	bool hasFst(const std::string &name) const;
+	// A word's concept under the top concept "morph", its children m01, m02, ...
+	// its readings, or null. With a name, from that transducer only. Guessers
+	// are left out if guess is false.
+	CONCEPT *morphWord(const _TCHAR *word, const _TCHAR *name = 0, bool guess = true);
 	// Parse a single line of a "*.kbb" file (indented "dictionary" format) into
 	// the KB. cons/index carry the indentation state between calls; root is the
 	// parent for top-level (indent 0) concepts.							// 06/10/26.
@@ -731,6 +742,8 @@ private:
 	// it for one word at a time, the first time that word is needed.	// 06/10/26.
 	// Several "*full" files can be open at once (eg en-full.dict plus
 	// en-firstnames-full.dict); FullFile is defined above.			// 06/11/26.
+	std::vector<Fst *> fsts_;			// Transducers, in name order.
+	std::set<std::string> morphMisses_;	// Words no transducer knows.
 	std::list<FullFile> fullKBBs_;		// Open "*full.kbb" files (indented format).
 	std::list<FullFile> fullDicts_;		// Open "*full.dict" files (flat format).
 
