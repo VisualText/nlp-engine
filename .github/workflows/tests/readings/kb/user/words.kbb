@@ -9,6 +9,11 @@ dictionary
   saw:
     m01: pos=noun number=singular
     m02: pos=verb root=see vform=past tense=past
+  cut:
+    m01: pos=noun number=singular
+    m02: pos=verb vform=base
+    m03: pos=verb vform=past
+    m04: pos=verb vform=pastpart
   walked:
     m01: pos=verb root=walk vform=past tense=past
     m02: pos=verb root=walk vform=pastpart

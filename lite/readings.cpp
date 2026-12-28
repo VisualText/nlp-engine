@@ -21,6 +21,7 @@ All rights reserved.
 *******************************************************************************/
 
 #include "StdAfx.h"
+#include <algorithm>
 #include <string>
 #include <string.h>
 #include <vector>
@@ -264,6 +265,8 @@ if (!_tcscmp(pos, _T("conjunction")))
 return pos;
 }
 
+// The parts of speech in a list of readings, each once: "walked" is one, a verb,
+// though it has two readings. The .dict files list it that way too.
 static void posFlags(const std::vector<CON *> &list, /*UP*/ std::vector<std::string> &flags)
 {
 for (CON *con : list)
@@ -271,7 +274,7 @@ for (CON *con : list)
 		{
 		const _TCHAR *str = ptr->kind == pST ? ptr->v.vst
 			: ptr->kind == pCON ? conName(ptr->v.vcon) : 0;
-		if (str && *str)
+		if (str && *str && std::find(flags.begin(), flags.end(), posFlag(str)) == flags.end())
 			flags.push_back(posFlag(str));
 		}
 }

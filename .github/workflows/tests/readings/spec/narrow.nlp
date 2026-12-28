@@ -27,6 +27,12 @@ _xNIL <- bears @@
 @RULES
 _xNIL <- left @@
 
+# Three verb readings left, but one part of speech: "pos num" becomes 1.
+@POST
+    "output.txt" << "cut: keep verb " << keepreadings(N(1),"pos=verb") << "\n";
+@RULES
+_xNIL <- cut @@
+
 @POST
     "output.txt" << "zzz: " << keepreadings(N(1),"pos=noun") << " " << arraylength(readings(N(1)))
         << " " << findreading(N(1),"pos=noun") << "\n";
