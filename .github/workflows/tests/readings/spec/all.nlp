@@ -1,0 +1,15 @@
+###############################################
+# FILE:     all.nlp
+# SUBJ:     allreadings= matches if every reading fits, and there is one.
+###############################################
+
+@NODES _ROOT
+@POST
+    "output.txt" << "only verb: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA [allreadings="pos=verb"] @@
+
+@POST
+    "output.txt" << "only noun: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA [allreadings="pos=noun"] @@

@@ -1,0 +1,16 @@
+###############################################
+# FILE:     newnode.nlp
+# SUBJ:     A new node has no readings until a rule passes them up.
+###############################################
+
+@NODES _ROOT
+@POST
+    S("readings") = readings(N(2));
+    single();
+@RULES
+_np <- the _xWILD [one match=(leaves saw)] @@
+
+@POST
+    single();
+@RULES
+_other <- left @@

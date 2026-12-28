@@ -1,0 +1,44 @@
+readings He: 1 pro//
+readings leaves: 2 noun/leaf/ verb/leave/pres3sg
+readings the: 1 det//
+readings leaves: 2 noun/leaf/ verb/leave/pres3sg
+readings The: 1 det//
+readings saw: 2 noun// verb/see/past
+readings bears: 1 verb/bear/
+readings walked: 2 verb/walk/past verb/walk/pastpart
+readings left: 3 noun// verb/leave/past adjective//
+readings Paris: 1 noun//
+readings zzz: 0
+verb pres3sg: leaves
+verb pres3sg: leaves
+past: saw
+inline entry: bears
+past: walked
+past: left
+quoted value: Paris
+only verb: bears
+only verb: walked
+only noun: Paris
+he + verb: leaves leave
+listed + reading: saw
+listed + reading: left
+he leaves: keep verb 1
+the X: drop verb 1 leaves
+the X: drop verb 1 saw
+bears: keep noun 0, drop verb 0, keep verb 1
+left: drop adjective 2, then drop noun 1
+zzz: 0 0 0
+He: 1 pro// | noun=0 verb=0 adj=0 pos num=1
+leaves: 1 verb/leave/pres3sg | noun=0 verb=1 adj=0 pos num=1
+the: 1 det// | noun=0 verb=0 adj=0 pos num=1
+leaves: 1 noun/leaf/ | noun=1 verb=0 adj=0 pos num=1
+The: 1 det// | noun=0 verb=0 adj=0 pos num=1
+saw: 1 noun// | noun=1 verb=0 adj=0 pos num=1
+bears: 1 verb/bear/ | noun=0 verb=1 adj=0 pos num=1
+walked: 2 verb/walk/past verb/walk/pastpart | noun=0 verb=1 adj=0 pos num=2
+left: 1 verb/leave/past | noun=0 verb=1 adj=0 pos num=1
+Paris: 1 noun// | noun=1 verb=0 adj=0 pos num=1
+zzz: 0 | noun=0 verb=0 adj=0 pos num=0
+np: 1 noun/leaf/
+np: 1 noun//
+other: 0

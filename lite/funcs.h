@@ -401,6 +401,13 @@ _T("isnum"),
 _T("isfloat"),
 _T("ispn"),
 _T("isarray"),
+// Readings of a word.
+_T("readings"),
+_T("findreading"),
+_T("keepreadings"),
+_T("dropreadings"),
+_T("reading"),		// @PRE and element conditions, like vareq.
+_T("allreadings"),
 0 };
 
 #endif // NLP_LITE_FUNCS_H

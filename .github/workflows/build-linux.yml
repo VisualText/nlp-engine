@@ -2172,7 +2172,7 @@ jobs:
         shell: bash
         run: |
           set -eo pipefail
-          # The same 15 analyzers Windows builds compiled. Each is run
+          # The same 16 analyzers Windows builds compiled. Each is run
           # interpreted, built as bin/run.so against the compile libraries just
           # packaged, and run compiled; the two outputs must match (and match
           # expected.txt where there is one). What each one covers is in its
@@ -2183,7 +2183,7 @@ jobs:
             bash .github/workflows/tests/compiled-check.sh \
               compiled-bridge compiled-operands zone-mode wild-end xvar-list short-circuit \
               long-strings rec-merge kb-move empty-vars string-order remove-vars \
-              operand-order list-match long-text
+              operand-order list-match long-text readings
 
       # ===============================
       # Run Tests

@@ -197,6 +197,10 @@ if (!strcmp_i(func, _T("varlt")))
 	return Pre::preVarlt(args, pn);
 if (!strcmp_i(func, _T("varne")))
 	return Pre::preVarne(args, pn);					// 06/16/05 AM.
+if (!strcmp_i(func, _T("reading")))					// In readings.cpp.
+	return Pre::preReading(args, pn);
+if (!strcmp_i(func, _T("allreadings")))
+	return Pre::preAllreadings(args, pn);
 if (!strcmp_i(func, _T("regexp")))
 	return Pre::preRegexp(args, pn);					// 03/23/09 AM.
 if (!strcmp_i(func, _T("regexpi")))

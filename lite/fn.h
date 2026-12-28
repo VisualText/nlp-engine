@@ -987,6 +987,10 @@ static bool fnStruniquechars(
 	static bool fnCallanalyzer(Delt<Iarg>*,Nlppp*,RFASem*&);	// 09/13/26 DD.
 	static bool fnCallconcept(Delt<Iarg>*,Nlppp*,RFASem*&);		// 09/13/26 DD.
 	static bool fnIstype(Delt<Iarg>*,Nlppp*,RFASem*&,int);		// #447.
+	// Readings of a word. In readings.cpp.
+	static bool fnReadings(Delt<Iarg>*,Nlppp*,RFASem*&);
+	static bool fnFindreading(Delt<Iarg>*,Nlppp*,RFASem*&);
+	static bool fnNarrowreadings(Delt<Iarg>*,Nlppp*,RFASem*&,bool);
 	static bool fnStriscaps(Delt<Iarg>*,Nlppp*,RFASem*&);
 	static bool fnStrisupper(Delt<Iarg>*,Nlppp*,RFASem*&);			// 11/20/01 AM.
 	static bool fnStrislower(Delt<Iarg>*,Nlppp*,RFASem*&);			// 11/20/01 AM.

@@ -1,0 +1,34 @@
+###############################################
+# FILE:     narrow.nlp
+# SUBJ:     keepreadings and dropreadings. The two "leaves" are narrowed
+#           differently, and the last reading can't be removed.
+###############################################
+
+@NODES _ROOT
+@POST
+    "output.txt" << "he leaves: keep verb " << keepreadings(N(2),"pos=verb") << "\n";
+@RULES
+_xNIL <- he leaves @@
+
+@POST
+    "output.txt" << "the X: drop verb " << dropreadings(N(2),"pos=verb") << " " << N("$text",2) << "\n";
+@RULES
+_xNIL <- the _xALPHA [reading="pos=verb"] @@
+
+@POST
+    "output.txt" << "bears: keep noun " << keepreadings(N(1),"pos=noun")
+        << ", drop verb " << dropreadings(N(1),"pos=verb") << ", keep verb " << keepreadings(N(1),"pos=verb") << "\n";
+@RULES
+_xNIL <- bears @@
+
+@POST
+    "output.txt" << "left: drop adjective " << dropreadings(N(1),"pos=adjective");
+    "output.txt" << ", then drop noun " << dropreadings(N(1),"pos=noun") << "\n";
+@RULES
+_xNIL <- left @@
+
+@POST
+    "output.txt" << "zzz: " << keepreadings(N(1),"pos=noun") << " " << arraylength(readings(N(1)))
+        << " " << findreading(N(1),"pos=noun") << "\n";
+@RULES
+_xNIL <- zzz @@

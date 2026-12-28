@@ -827,6 +827,10 @@ static const _TCHAR *bridgedFns[] = {
 	_T("refind"),
 	_T("rematch"),
 	_T("resubst"),
+	_T("readings"),		// In readings.cpp.
+	_T("findreading"),
+	_T("keepreadings"),
+	_T("dropreadings"),
 	_T("strindexof"),
 	_T("striscaps"),
 	_T("strjoin"),

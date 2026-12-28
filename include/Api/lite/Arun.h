@@ -495,6 +495,10 @@ public:
 	static bool vargt(Nlppp*,_TCHAR*,long long);
 	static bool varlt(Nlppp*,_TCHAR*,_TCHAR*);
 	static bool varlt(Nlppp*,_TCHAR*,long long);
+	static bool reading(Nlppp*,_TCHAR*);			// In readings.cpp.
+	static bool reading(Nlppp*,RFASem*);
+	static bool allreadings(Nlppp*,_TCHAR*);
+	static bool allreadings(Nlppp*,RFASem*);
 	static bool varne(Nlppp*,_TCHAR*,_TCHAR*);                  // 10/01/05 AM.
 	static bool varne(Nlppp*,_TCHAR*,long long);                     // 10/01/05 AM.
 

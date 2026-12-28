@@ -1,0 +1,17 @@
+###############################################
+# FILE:     preform.nlp
+# SUBJ:     The same tests in a @PRE region; a number value; with match=.
+###############################################
+
+@NODES _ROOT
+@PRE
+<2,2> reading("pos=verb person=3");
+@POST
+    "output.txt" << "he + verb: " << N("$text",2) << " " << strval(findreading(N(2),"pos=verb"),"root") << "\n";
+@RULES
+_xNIL <- he _xALPHA @@
+
+@POST
+    "output.txt" << "listed + reading: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xWILD [one match=(saw left the) reading="pos=noun"] @@
