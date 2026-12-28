@@ -1,0 +1,29 @@
+###############################################
+# FILE:     show.nlp
+# SUBJ:     The readings of each word, from kb/user/pt-morph.kbb.
+###############################################
+
+@DECL
+add(L("con"),L("attr"))
+{
+if (strval(L("con"),L("attr"))) return " " + L("attr") + "=" + strval(L("con"),L("attr"));
+if (numval(L("con"),L("attr"))) return " " + L("attr") + "=" + str(numval(L("con"),L("attr")));
+return "";
+}
+@@DECL
+
+@NODES _ROOT
+@POST
+L("r") = readings(N(1));
+"output.txt" << N("$text",1) << ":";
+L("i") = 0;
+while (L("c") = L("r")[L("i")])
+    {
+    if (L("i")) "output.txt" << " |";
+    "output.txt" << add(L("c"),"root") << add(L("c"),"pos") << add(L("c"),"kind") << add(L("c"),"vform") << add(L("c"),"mood")
+        << add(L("c"),"tense") << add(L("c"),"person") << add(L("c"),"number") << add(L("c"),"clitic") << add(L("c"),"guess");
+    L("i")++;
+    }
+"output.txt" << "\n";
+@RULES
+_xNIL <- _xALPHA @@

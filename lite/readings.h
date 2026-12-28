@@ -12,6 +12,8 @@ All rights reserved.
 #ifndef READINGS_H_
 #define READINGS_H_
 
+#include <string>
+#include <utility>
 #include <vector>
 #include "my_tchar.h"
 
@@ -37,6 +39,10 @@ public:
 
 	// Whether COND is one or more attr=value pairs.
 	static bool wellFormed(const _TCHAR *cond);
+
+	// Split COND into its pairs. False if malformed. An empty one has none.
+	static bool pairs(const _TCHAR *cond,
+		/*UP*/ std::vector<std::pair<std::string, std::string> > &list);
 
 	// Drop the readings that don't fit (KEEP) or that do. Returns how many are
 	// left, or 0 and no change if none would be.

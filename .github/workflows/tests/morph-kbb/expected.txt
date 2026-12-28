@@ -1,0 +1,37 @@
+canto: root=cantar pos=verb tense=present person=1 number=singular
+cantei: root=cantar pos=verb tense=past person=1 number=singular
+cantamos: root=cantar pos=verb tense=past person=1 number=plural
+Cantamo: root=cantar pos=verb tense=past person=1 number=plural clitic=1
+fico: root=ficar pos=verb tense=present person=1 number=singular
+ficei: root=ficar pos=verb tense=past person=1 number=singular guess=1
+fiquei: root=ficar pos=verb tense=past person=1 number=singular
+fique: root=ficar pos=verb mood=subjunctive tense=present person=1 number=singular
+ficamos: root=ficar pos=verb tense=past person=1 number=plural
+casa: root=casa pos=noun kind=building number=singular
+casas: root=casa pos=noun kind=building number=plural
+caso: root=casar pos=verb tense=present person=1 number=singular
+água: root=água pos=noun number=singular
+águas:
+itemns: root=item pos=noun number=plural
+itemes: root=item pos=noun number=plural
+items:
+gato: root=gato pos=animal number=singular
+gatas: root=gato pos=animal person=2
+New:
+York:
+vou: root=ir pos=verb tense=present person=1 number=singular
+fui: root=ir pos=verb tense=past person=1 number=singular
+ir:
+dou: root=dar pos=verb tense=present person=1 number=singular
+do:
+dei: root=dar pos=verb tense=past person=1 number=singular
+damo:
+dars: root=dar pos=noun number=plural
+blogei: root=blogar pos=verb tense=past person=1 number=singular guess=1
+blogo:
+ei:
+zebra:
+
+fiquei fico cantamos itemes dou fui New Yorks 0 blogei
+singular
+zebra legs: 4

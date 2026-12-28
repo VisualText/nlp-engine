@@ -409,6 +409,8 @@ _T("dropreadings"),
 _T("reading"),		// @PRE and element conditions, like vareq.
 _T("allreadings"),
 _T("morph"),
+_T("inflect"),
+_T("inflections"),
 0 };
 
 #endif // NLP_LITE_FUNCS_H

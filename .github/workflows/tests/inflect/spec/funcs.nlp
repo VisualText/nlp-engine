@@ -1,0 +1,15 @@
+@DECL
+# One line: what was asked, the best form, and all of them.
+ask(L("root"),L("cond"))
+{
+L("all") = inflections(L("root"),L("cond"));
+"output.txt" << L("root") << " [" << L("cond") << "]: " << inflect(L("root"),L("cond")) << " |";
+L("i") = 0;
+while (L("form") = L("all")[L("i")])
+    {
+    "output.txt" << " " << L("form");
+    L("i")++;
+    }
+"output.txt" << "\n";
+}
+@@DECL

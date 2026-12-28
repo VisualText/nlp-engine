@@ -27,6 +27,31 @@ printf '0\t1\tl\tl\n1\t1\tx\t@0@\n1\n' > "$KB/loop.att"
     printf '%d\t%d\tx\tm\n%d\t%d\ty\tm\n' "$i" $((i + 1)) "$i" $((i + 1))
   done
   printf '41\n'; } > "$KB/many.att"
+# Mistakes in one written by hand. Only the lines that have them are left out.
+cat > "$KB/bad-morph.kbb" <<'EOF'
+morphology
+  classes
+    good: root=-a
+      m01: end=-a
+      m02: end=a x=1
+      m03: x=1
+    nohyphen: root=a
+      m01: end=-a
+    good: root=-b
+    round: like=trip
+    trip: like=round
+    lost: like=nowhere
+    clash: like=good root=-b
+  words
+    ka: class=good
+    kb: class=good class=none
+    kc
+    kd: class
+    ke: form=x
+      m01: x=1
+  other
+    x: y=1
+EOF
 printf 'a b l %s' "$(printf 'm%.0s' $(seq 1 41))" > "$FIX/input/text.txt"
 
 if command -v timeout > /dev/null; then LIMIT=(timeout 60); else LIMIT=(); fi
@@ -42,6 +67,30 @@ want 'unknown.att, line 1: "any letter" on the analysis side'
 want 'tag.att: no translation in tag.tags for: +V'
 want 'tagline.tags, line 1: expected a tag and attr=value pairs'
 want 'Transducer many: Too many analyses'
+K=bad-morph.kbb
+want "$K, line 5: expected an ending, as in end=-ei"
+want "$K, line 6: expected an ending, as in end=-ei"
+want "$K, line 7: root= needs a hyphen before the ending"
+want "$K, line 9: there is a class good already"
+want "$K, line 10: class round is like itself"
+want "$K, line 12: no class nowhere"
+want "$K, line 13: root=-b has to end as in good, root=-a"
+want "$K, line 16: kb doesn't end in -a, as class good says"
+want "$K, line 16: no class none"
+want "$K, line 17: kc has no class and no forms"
+want "$K, line 18: expected a name, a colon and attr=value pairs"
+want "$K, line 20: expected a form, as in form=foi"
+want "$K, line 21: expected classes or words, got other"
+if [ "$(grep -c "$K, line" "$FIX/logs/run.txt")" != 14 ]; then
+  echo "FAIL(morph-bad): 14 mistakes should have been found in $K"; fail=1
+fi
+# The converter refuses what can't be written as the other kind.
+conv() { ! "$NLP" -MORPH "$1" "$2" > "$FIX/logs/conv.txt" 2>&1 && grep -qF -- "$3" "$FIX/logs/conv.txt" \
+  || { echo "FAIL(morph-bad): -MORPH $1 $2 should say: $3"; cat "$FIX/logs/conv.txt"; fail=1; }; }
+conv "$KB/loop.att" "$KB/x-morph.kbb" 'it accepts endless words'
+conv "$KB/good.att" "$KB/x.kbb" 'the name has to end in -morph.kbb'
+conv "$KB/nosuch.att" "$KB/x-morph.kbb" "can't open it"
+conv "$KB/good.att" "$KB/x.txt" 'expected an .att and a .kbb file'
 if [ "$(grep -c 'Transducer not used' "$FIX/logs/run.txt")" != 8 ]; then
   echo "FAIL(morph-bad): 8 transducers should have been left out"; fail=1
 fi

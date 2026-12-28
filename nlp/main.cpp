@@ -14,11 +14,12 @@ All rights reserved.
 
 #include "lite/nlp_engine.h"
 #include "lite/zonerange.h"
+#include "consh/fst.h"
 #include "version.h"
 
 #include <vector>
 
-#define NLP_ENGINE_VERSION "5.0.0"
+#define NLP_ENGINE_VERSION "5.1.0"
 
 bool cmdReadArgs(int, _TCHAR *argv[], _TCHAR *&, _TCHAR *&, _TCHAR *&, _TCHAR *&, bool &, bool &, bool &, bool &, bool &, bool &, int &, bool &, bool &, _TCHAR *&, double &, _TCHAR *&);
 void cmdHelpargs(_TCHAR *);
@@ -57,6 +58,21 @@ int _tmain(
 	/////////////////////////////////////////////////
 	// GET APP INFORMATION
 	/////////////////////////////////////////////////
+
+	// -MORPH from to: convert a transducer between .att and -morph.kbb, and stop.
+	if (argc > 1 && !strcmp_i(argv[1], _T("-MORPH")))
+	{
+		if (argc != 4)
+		{
+			std::_t_cerr << _T("[") << argv[0] << _T(": -MORPH needs two files, such as pt.att pt-morph.kbb.]") << std::endl;
+			return 1;
+		}
+		std::vector<std::string> told;
+		bool ok = Fst::convert(argv[2], argv[3], told);
+		for (const std::string &msg : told)
+			std::_t_cerr << _T("[") << msg << _T("]") << std::endl;
+		return ok ? 0 : 1;
+	}
 
 	// Get analyzer name, input and output filenames from command line.
 	if (!cmdReadArgs(argc, argv, analyzerpath, input, output, workdir, develop, compile, compiled, silent, compileKB, compileAna, debugPort, stream, dictSource, datum, timeLimit, zones))
@@ -469,6 +485,7 @@ void cmdHelpargs(_TCHAR *name)
 	std::_t_cout << std::endl
 				 << _T("usage: nlp -ANA <analyzer> [-WORK <engine folder>] [options] <input> [<outdir>]") << std::endl
 				 << _T("       nlp -ANA <analyzer> [-WORK <engine folder>] [options] -STDIN") << std::endl
+				 << _T("       nlp -MORPH <file.att> <file-morph.kbb>   (or the other way)") << std::endl
 				 << _T("       nlp --help | --version") << std::endl
 				 << std::endl
 				 << _T("Running") << std::endl

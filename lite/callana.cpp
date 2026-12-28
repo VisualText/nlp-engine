@@ -73,6 +73,7 @@ All rights reserved.
 #include "u_out.h"
 #include "consh/libconsh.h"
 #include "consh/cg.h"
+#include "consh/fst.h"
 #include "htab.h"
 #include "kb.h"
 #include "prim/libprim.h"
@@ -341,7 +342,7 @@ return n == 4 || stem[n - 5] == '-' || stem[n - 5] == '_';
 // Whether a table is only named in the library.
 static bool staysOnDisk(const std::filesystem::path &file)
 {
-return file.extension().string() == ".att" || isFullFile(file);
+return file.extension().string() == ".att" || isFullFile(file) || Fst::isKbb(file.string());
 }
 
 void genCalleeTables(std::ostream &fcode, std::ostream &fhead, NLP *nlp)
@@ -443,7 +444,7 @@ for (int pass = 0; pass < 2; ++pass)
 				std::_t_cerr << _T("[callanalyzer: ") << callee->getName()
 					<< _T(" was compiled with ") << t.name.c_str()
 					<< _T(", which is not in its kb") << DIR_STR << _T("user folder.]") << std::endl;
-			else if (file.extension().string() == ".att")
+			else if (file.extension().string() == ".att" || Fst::isKbb(file.string()))
 				cg->openFst(file.string());
 			else if (kbb)
 				cg->openFullKBB(file.string(), true);
@@ -490,6 +491,8 @@ std::vector<std::filesystem::path> dicts = kbFiles(kbdir, ".dict");
 // word in memory is otherwise never looked up in a lazy file.
 for (const auto &file : kbbs)
 	{
+	if (Fst::isKbb(file.string()))
+		continue;				// Read by openFsts.
 	if (cg->stemEndsWithFull(file.stem().string()))
 		cg->openFullKBB(file.string(), true);
 	else

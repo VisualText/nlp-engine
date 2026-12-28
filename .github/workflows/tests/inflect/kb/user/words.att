@@ -1,0 +1,100 @@
+0	1	c	c	0
+1	2	a	a	0
+2	3	n	n	0
+3	4	t	t	0
+4	5	a	o	0
+5	6	r	@0@	0
+6	7	+pos=verb	@0@	0
+7	8	+tense=present	@0@	0
+8	9	+person=1	@0@	0
+9	0
+0	10	c	c	0
+10	11	a	a	0
+11	12	n	n	0
+12	13	t	t	0
+13	14	a	e	0
+14	15	r	@0@	0
+15	16	+pos=verb	@0@	0
+16	17	+mood=subjunctive	@0@	0
+17	18	+tense=present	@0@	0
+18	19	+person=1	@0@	0
+19	0
+0	20	c	c	0
+20	21	a	a	0
+21	22	n	n	0
+22	23	t	t	0
+23	24	a	a	0
+24	25	r	m	0
+25	26	+pos=verb	o	0
+26	27	+tense=past	@0@	0
+27	28	+clitic=1	@0@	0
+28	0
+0	29	c	c	0
+29	30	a	a	0
+30	31	n	n	0
+31	32	t	t	0
+32	33	a	a	0
+33	34	r	m	0
+34	35	+pos=verb	o	0
+35	36	+tense=past	s	0
+36	0
+0	37	c	c	0
+37	38	a	a	0
+38	39	s	s	0
+39	40	a	i	0
+40	41	+pos=noun	n	0
+41	42	+number=singular	h	0
+42	43	+degree=diminutive	a	0
+43	0
+0	44	c	c	0
+44	45	a	a	0
+45	46	s	s	0
+46	47	a	a	0
+47	48	+pos=noun	@0@	0
+48	49	+number=singular	@0@	0
+49	0
+0	50	c	c	0
+50	51	a	a	0
+51	52	s	s	0
+52	53	a	a	0
+53	54	+pos=noun	s	0
+54	55	+number=plural	@0@	0
+55	0
+0	56	m	m	2
+56	57	o	o	0
+57	58	u	u	0
+58	59	s	s	0
+59	60	e	e	0
+60	61	+pos=noun	s	0
+61	62	+number=plural	@0@	0
+62	0
+0	63	m	m	1
+63	64	o	i	0
+64	65	u	c	0
+65	66	s	e	0
+66	67	e	@0@	0
+67	68	+pos=noun	@0@	0
+68	69	+number=plural	@0@	0
+69	0
+0	70	s	s	0
+70	71	ã	ã	0
+71	72	o	o	0
+72	73	+pos=adj	s	0
+73	74	+number=plural	@0@	0
+74	0
+0	75	N	N	0
+75	76	e	e	0
+76	77	w	w	0
+77	78	@_SPACE_@	@_SPACE_@	0
+78	79	Y	Y	0
+79	80	o	o	0
+80	81	r	r	0
+81	82	k	k	0
+82	83	+pos=noun	s	0
+83	84	+number=plural	@0@	0
+84	0
+0	85	i	f	0
+85	86	r	o	0
+86	87	+pos=verb	i	0
+87	88	+tense=past	@0@	0
+88	0
