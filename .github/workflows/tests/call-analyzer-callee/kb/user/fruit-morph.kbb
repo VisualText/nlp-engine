@@ -1,0 +1,8 @@
+# Only this analyzer's: the one that calls it has no transducer.
+morphology
+  classes
+    noun-s: pos=noun root=-
+      m01: end=- number=singular
+      m02: end=-s number=plural
+  words
+    apple: class=noun-s

@@ -282,6 +282,10 @@ public:
 	bool openFst(const std::string &file);
 	bool hasFsts() const { return !fsts_.empty(); }
 	bool hasFst(const std::string &name) const;
+	// The forms of the word with this root whose attributes include all in WANT,
+	// best first. Guessers are tried only if GUESS, for a root no other knows.
+	void inflect(const _TCHAR *root, const std::vector<std::pair<std::string, std::string> > &want,
+		bool guess, const _TCHAR *name, /*UP*/ std::vector<std::string> &forms);
 	// A word's concept under the top concept "morph", its children m01, m02, ...
 	// its readings, or null. With a name, from that transducer only. Guessers
 	// are left out if guess is false.

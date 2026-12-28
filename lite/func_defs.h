@@ -422,6 +422,8 @@ enum funcDef
 	FNreading,
 	FNallreadings,
 	FNmorph,
+	FNinflect,
+	FNinflections,
 
 	FNXXYYZZ };
 

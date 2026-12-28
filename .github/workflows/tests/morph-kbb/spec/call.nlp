@@ -1,0 +1,20 @@
+###############################################
+# FILE:     call.nlp
+# SUBJ:     inflect() with a transducer written as a .kbb.
+###############################################
+
+@CODE
+"output.txt" << "\n" << inflect("ficar","tense=past person=1 number=singular")
+    << " " << inflect("ficar","tense=present person=1 number=singular")
+    << " " << inflect("cantar","tense=past number=plural")
+    << " " << inflect("item","number=plural")
+    << " " << inflect("dar","pos=verb tense=present")
+    << " " << inflect("ir","tense=past")
+    << " " << inflect("New York","number=plural")
+    << " " << inflect("água","number=plural")
+    << " " << inflect("blogar","tense=past guess=1") << "\n";
+L("r") = morph("New York");
+"output.txt" << strval(L("r")[0],"number") << "\n";
+if (findconcept(findroot(),"morphology")) "output.txt" << "It should not be in the KB\n";
+"output.txt" << "zebra legs: " << numval(findconcept(findhierconcept("dictionary",findroot()),"zebra"),"legs") << "\n";
+@@CODE

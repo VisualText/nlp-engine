@@ -34,9 +34,27 @@ public:
 	// can't be used; ERR says why.
 	bool load(const std::string &file, /*UP*/ std::string &err);
 
+	// Whether a file is such a transducer written as a .kbb, and not KB data.
+	static bool isKbb(const std::string &file);
+
+	// Read one. Its guess=1 endings go in GUESSER, which has no states if there
+	// are none. Lines with a mistake are left out and reported in MISTAKES.
+	bool loadKbb(const std::string &file, /*UP*/ Fst &guesser, std::vector<std::string> &mistakes);
+
+	// Turn an .att file into a *-morph.kbb, or back. TOLD gets any messages.
+	static bool convert(const std::string &from, const std::string &to,
+		/*UP*/ std::vector<std::string> &told);
+
+	bool empty() const { return states_.empty(); }
+
 	// Add WORD's analyses to LIST, lowest weight first. False if it gave up
 	// before trying everything; what it had found by then is in LIST.
 	bool lookup(const std::string &word, /*UP*/ std::vector<Reading> &list) const;
+
+	// The other way: every form of the word with this root, in FORMS, as many
+	// readings in LIST. In the order of the file. False if it gave up.
+	bool generate(const std::string &root, /*UP*/ std::vector<std::string> &forms,
+		std::vector<Reading> &list) const;
 
 	const std::string &name() const { return name_; }	// pt-verbs
 	const std::string &file() const { return file_; }
@@ -55,6 +73,25 @@ private:
 		};
 	struct Arc { int upper, lower, to; double weight; };
 	struct State { std::vector<Arc> arcs; bool final = false; double weight = 0; };
+
+	struct Listed
+		{
+		std::string form, root;
+		std::vector<std::pair<std::string, std::string> > attrs;	// Without root.
+		double weight = 0;
+		};
+	enum { END = 1 };				// The final state of one read from a .kbb.
+
+	// In fstkbb.cpp.
+	int newState();
+	int letter(const std::string &ch);
+	int tag(const std::vector<std::pair<std::string, std::string> > &attrs);
+	void path(int from, const std::string &root, const std::string &form,
+		const std::vector<std::pair<std::string, std::string> > &attrs, double weight);
+	void shrink();
+	bool listAll(/*UP*/ std::vector<Listed> &list, std::string &err) const;
+	bool saveKbb(const std::string &file, /*UP*/ std::string &err) const;
+	bool saveAtt(const std::string &file, /*UP*/ std::string &err) const;
 
 	int symbol(const std::string &text, /*UP*/ std::string &err);
 	int state(long num);

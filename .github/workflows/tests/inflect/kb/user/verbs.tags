@@ -1,0 +1,8 @@
+# The tags of verbs.att as attributes.
++V      pos=verb
++Pres   tense=present
++Perf   tense=past
++1P     person=1 number=plural
++3P     person=3 number=plural
++3S     person=3 number=singular
++Unused mood=none

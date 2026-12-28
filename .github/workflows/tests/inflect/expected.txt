@@ -1,0 +1,27 @@
+cantar [pos=verb tense=present person=1]: canto | canto cante
+cantar [mood=subjunctive]: cante | cante
+cantar [tense=past]: cantamos | cantamos cantamo
+cantar []: cantamos | cantamos canto cantamo cante
+casa [number=singular]: casa | casa casinha
+casa [degree=diminutive]: casinha | casinha
+mouse [number=plural]: mice | mice mouses
+são [number=plural]: sãos | sãos
+New York [number=plural]: New Yorks | New Yorks
+Cantar [tense=past]: cantamos | cantamos cantamo
+ir [pos=verb]: foi | foi
+casar [person=3 number=plural]: casam | casam
+trabalhar [tense=present person=1]: trabalhamos | trabalhamos
+falar []: falam | falam falamos fala
+blogar [tense=present number=plural]: 0 |
+blogar [tense=present number=plural guess=1]: blogamos | blogamos blogam
+Blogar [tense=past guess=1]: blogamos | blogamos
+cantar [tense=past guess=1]: cantamos | cantamos cantamo
+blogar [person=3 guess=1]: 0 |
+cantar [tense=future]: 0 |
+xyzq []: 0 |
+go []: go | go
+cantar [pos="verb" tense="past"]: cantamos | cantamos cantamo
+words only: 0
+verbs only: casam
+from a reading: canto
+none is false

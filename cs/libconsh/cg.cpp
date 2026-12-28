@@ -3914,7 +3914,7 @@ void CG::loadJsonPairedKBBs() {
 
 /********************************************
 * FN:		OPENFSTS, OPENFST
-* SUBJ:	Load the transducers (*.att) in a folder, or one of them.
+* SUBJ:	Load the transducers (*.att, *-morph.kbb) in a folder, or one of them.
 * NOTE:	One that can't be used is reported and left out.
 ********************************************/
 
@@ -3924,7 +3924,7 @@ std::error_code ec;
 if (!std::filesystem::is_directory(dir, ec))
 	return;
 for (const auto &entry : std::filesystem::directory_iterator(dir, ec))
-	if (entry.path().extension().string() == ".att")
+	if (entry.path().extension().string() == ".att" || Fst::isKbb(entry.path().string()))
 		openFst(entry.path().string());
 }
 
@@ -3933,18 +3933,37 @@ bool CG::openFst(const std::string &file)
 for (Fst *fst : fsts_)
 	if (fst->file() == file)
 		return true;
-Fst *fst = new Fst();
-std::string err;
-if (!fst->load(file, /*UP*/ err))
+Fst *fst = new Fst(), *guesser = 0;
+if (Fst::isKbb(file))
 	{
-	std::_t_cerr << _T("[Error: Transducer not used. ") << err << _T("]") << std::endl;
-	delete fst;
-	return false;
+	guesser = new Fst();
+	std::vector<std::string> mistakes;
+	fst->loadKbb(file, /*UP*/ *guesser, mistakes);
+	for (const std::string &msg : mistakes)
+		std::_t_cerr << _T("[Error: ") << msg << _T("]") << std::endl;
 	}
-std::vector<Fst *>::iterator it = fsts_.begin();
-while (it != fsts_.end() && (*it)->name() <= fst->name())
-	++it;
-fsts_.insert(it, fst);
+else
+	{
+	std::string err;
+	if (!fst->load(file, /*UP*/ err))
+		{
+		std::_t_cerr << _T("[Error: Transducer not used. ") << err << _T("]") << std::endl;
+		delete fst;
+		return false;
+		}
+	}
+for (Fst *one : { fst, guesser })
+	{
+	if (!one || one->empty())
+		{
+		delete one;
+		continue;
+		}
+	std::vector<Fst *>::iterator it = fsts_.begin();
+	while (it != fsts_.end() && (*it)->name() <= one->name())
+		++it;
+	fsts_.insert(it, one);
+	}
 morphMisses_.clear();
 return true;
 }
@@ -4066,7 +4085,8 @@ for (size_t i = 0; i < list.size(); ++i)
 	{
 	bool twice = false;			// Two transducers can agree.
 	for (size_t j = 0; j < i && !twice; ++j)
-		twice = list[j].attrs == list[i].attrs;
+		twice = std::is_permutation(list[j].attrs.begin(), list[j].attrs.end(),
+			list[i].attrs.begin(), list[i].attrs.end());
 	if (twice)
 		continue;
 	std::string num = std::to_string(++count);
@@ -4079,6 +4099,65 @@ for (size_t i = 0; i < list.size(); ++i)
 			addVal(reading, &attr.first[0], &attr.second[0]);
 	}
 return con;
+}
+
+/********************************************
+* FN:		INFLECT
+* SUBJ:	Get the forms of a word from its root, with the transducers.
+* NOTE:	A request often fits more than was meant: "tense=present" also fits
+*			the subjunctive, which has a mood besides. So the forms with the
+*			fewest attributes that weren't asked for come first, then those with
+*			the lowest weight, then in the order of the files.
+********************************************/
+
+void CG::inflect(const _TCHAR *root, const std::vector<std::pair<std::string, std::string> > &want,
+	bool guess, const _TCHAR *name, /*UP*/ std::vector<std::string> &forms)
+{
+forms.clear();
+if (!root || !*root)
+	return;
+std::string str = root, lc = lowercase(str);
+std::vector<std::string> all;
+std::vector<Fst::Reading> list;
+// The same order as morphWord: as written first, but lowercase for guessers.
+for (int round = 0; round < (guess ? 2 : 1) && list.empty(); ++round)
+	for (int second = 0; second < 2 && list.empty(); ++second)
+		{
+		if (second && lc == str)
+			break;
+		for (Fst *fst : fsts_)
+			{
+			if (fst->guesser() != (round == 1) || (name && fst->name() != name))
+				continue;
+			if (!fst->generate(round == second ? str : lc, /*UP*/ all, list) && !fst->complained)
+				{
+				fst->complained = true;
+				std::_t_cerr << _T("[Transducer ") << fst->name() << _T(": Too many forms of \"")
+					<< root << _T("\". Some are left out.]") << std::endl;
+				}
+			}
+		}
+
+struct Found { size_t extra; double weight; size_t num; };
+std::vector<Found> found;
+for (size_t i = 0; i < list.size(); ++i)
+	{
+	bool fits = true;
+	for (const std::pair<std::string, std::string> &attr : want)
+		fits = fits && std::find(list[i].attrs.begin(), list[i].attrs.end(), attr) != list[i].attrs.end();
+	if (!fits)
+		continue;
+	size_t extra = 0;
+	for (const std::pair<std::string, std::string> &attr : list[i].attrs)
+		if (std::find(want.begin(), want.end(), attr) == want.end())
+			++extra;
+	found.push_back(Found { extra, list[i].weight, i });
+	}
+std::stable_sort(found.begin(), found.end(), [](const Found &a, const Found &b)
+	{ return a.extra != b.extra ? a.extra < b.extra : a.weight < b.weight; });
+for (const Found &one : found)
+	if (std::find(forms.begin(), forms.end(), all[one.num]) == forms.end())
+		forms.push_back(all[one.num]);
 }
 
 bool CG::openDict(std::vector<std::filesystem::path>& files) {
@@ -4482,6 +4561,9 @@ bool CG::openKBB(std::vector<std::filesystem::path>& files) {
 		found = true;
 	} else {
 		read_files(kbdir_,_T("(.*\\.kbb)$"),files);
+		// Transducers, not KB data. openFsts reads them.
+		files.erase(std::remove_if(files.begin(), files.end(),
+			[](const std::filesystem::path &file) { return Fst::isKbb(file.string()); }), files.end());
 		found = files.size() ? true : false;
 	}
 

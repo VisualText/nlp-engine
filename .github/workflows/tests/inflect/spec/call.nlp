@@ -1,0 +1,35 @@
+###############################################
+# FILE:     call.nlp
+# SUBJ:     The forms of a word, from its root and attributes.
+###############################################
+
+@CODE
+ask("cantar","pos=verb tense=present person=1");	# complete: the one with no other attributes first
+ask("cantar","mood=subjunctive");	# partial
+ask("cantar","tense=past");	# the marked form last
+ask("cantar","");	# every form
+ask("casa","number=singular");	# the diminutive last
+ask("casa","degree=diminutive");	# unless asked for
+ask("mouse","number=plural");	# lowest weight first
+ask("são","number=plural");	# not ASCII
+ask("New York","number=plural");	# as written
+ask("Cantar","tense=past");	# in lowercase
+ask("ir","pos=verb");	# nothing in common with the root
+ask("casar","person=3 number=plural");	# .tags
+ask("trabalhar","tense=present person=1");	# a digraph, "lh"
+ask("falar","");	# several, .tags
+ask("blogar","tense=present number=plural");	# a guess is not given
+ask("blogar","tense=present number=plural guess=1");	# unless asked for
+ask("Blogar","tense=past guess=1");
+ask("cantar","tense=past guess=1");	# a known root gives no guesses
+ask("blogar","person=3 guess=1");	# none fits
+ask("cantar","tense=future");	# none fits
+ask("xyzq","");	# no such root
+ask("go","");	# loops
+ask("cantar","pos=\"verb\" tense=\"past\"");	# quoted
+"output.txt" << "words only: " << inflect("casar","person=3 number=plural","words") << "\n";
+"output.txt" << "verbs only: " << inflect("casar","person=3 number=plural","verbs") << "\n";
+L("r") = morph("cantamos");
+"output.txt" << "from a reading: " << inflect(strval(L("r")[0],"root"),"tense=present") << "\n";
+if (!inflect("xyzq","")) "output.txt" << "none is false\n";
+@@CODE

@@ -992,6 +992,7 @@ static bool fnStruniquechars(
 	static bool fnFindreading(Delt<Iarg>*,Nlppp*,RFASem*&);
 	static bool fnNarrowreadings(Delt<Iarg>*,Nlppp*,RFASem*&,bool);
 	static bool fnMorph(Delt<Iarg>*,Nlppp*,RFASem*&);
+	static bool fnInflect(Delt<Iarg>*,Nlppp*,RFASem*&,bool);
 	static bool fnStriscaps(Delt<Iarg>*,Nlppp*,RFASem*&);
 	static bool fnStrisupper(Delt<Iarg>*,Nlppp*,RFASem*&);			// 11/20/01 AM.
 	static bool fnStrislower(Delt<Iarg>*,Nlppp*,RFASem*&);			// 11/20/01 AM.

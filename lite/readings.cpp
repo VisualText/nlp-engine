@@ -180,6 +180,17 @@ while ((got = nextPair(cond, attr, alen, val, vlen)) > 0)
 return !got && count;
 }
 
+bool Readings::pairs(const _TCHAR *cond,
+	/*UP*/ std::vector<std::pair<std::string, std::string> > &list)
+{
+const _TCHAR *attr, *val;
+size_t alen, vlen;
+int got = 0;
+while (cond && (got = nextPair(cond, attr, alen, val, vlen)) > 0)
+	list.push_back(std::make_pair(std::string(attr, alen), std::string(val, vlen)));
+return !got;
+}
+
 bool Readings::fits(CON *reading, const _TCHAR *cond)
 {
 if (!reading || !cond)
@@ -559,6 +570,18 @@ sem = new RFASem((long long) (pn ? Readings::narrow(pn, cond, keep, nlppp->getPa
 return true;
 }
 
+// Whether a transducer was named that isn't there. Reports it.
+static bool noSuchFst(const _TCHAR *fname, const _TCHAR *name, Parse *parse)
+{
+if (!name || (*name && parse->getAna()->getCG()->hasFst(name)))
+	return false;
+std::_t_strstream gerrStr;
+gerrStr << _T("[") << fname << _T(": No transducer \"") << name << _T(".att\" in kb") << DIR_STR
+		  << _T("user.]") << std::ends;
+parse->errOut(&gerrStr, false);
+return true;
+}
+
 // morph(word), morph(word, transducer): array of the readings the transducers in
 // kb/user give, whether or not the word is in the dictionary.
 bool Fn::fnMorph(Delt<Iarg> *args, Nlppp *nlppp, /*UP*/ RFASem *&sem)
@@ -573,17 +596,62 @@ if (args && !Arg::str1(_T("morph"), (DELTS*&)args, name))
 if (!Arg::done((DELTS*)args, _T("morph"), parse))
 	return false;
 CG *cg = parse->getAna()->getCG();
-if (name && (!*name || !cg->hasFst(name)))
-	{
-	std::_t_strstream gerrStr;
-	gerrStr << _T("[morph: No transducer \"") << name << _T(".att\" in kb") << DIR_STR
-			  << _T("user.]") << std::ends;
-	return parse->errOut(&gerrStr, false);
-	}
+if (noSuchFst(_T("morph"), name, parse))
+	return false;
 Dlist<Iarg> *vals = new Dlist<Iarg>();
 CON *con = (CON *) cg->morphWord(word, name);
 for (con = con ? con->dn : 0; con; con = con->next)
 	vals->rpush(new Iarg(new RFASem((CONCEPT *) con, RS_KBCONCEPT)));
 sem = new RFASem(vals);
+return true;
+}
+
+// inflect(root, cond), inflect(root, cond, transducer): the form of the word that
+// fits best, or 0. inflections(...): array of every form that fits, best first.
+// guess=1 in the condition allows guesses. It is not a value to match: a root
+// that is known gives its known form.
+bool Fn::fnInflect(Delt<Iarg> *args, Nlppp *nlppp, /*UP*/ RFASem *&sem, bool every)
+{
+sem = 0;
+_TCHAR *fname = (_TCHAR *) (every ? _T("inflections") : _T("inflect"));
+_TCHAR *root = 0, *cond = 0, *name = 0;
+Parse *parse = nlppp->getParse();
+if (!Arg::str1(fname, (DELTS*&)args, root) || !Arg::str1(fname, (DELTS*&)args, cond))
+	return false;
+if (args && !Arg::str1(fname, (DELTS*&)args, name))
+	return false;
+if (!Arg::done((DELTS*)args, fname, parse) || noSuchFst(fname, name, parse))
+	return false;
+std::vector<std::pair<std::string, std::string> > want;
+if (!Readings::pairs(cond, want))
+	{
+	std::_t_strstream gerrStr;
+	gerrStr << _T("[") << fname << _T(": Expected attr=value pairs, got \"") << cond
+			  << _T("\".]") << std::ends;
+	return parse->errOut(&gerrStr, false);
+	}
+bool guess = false;
+for (size_t i = want.size(); i-- > 0; )
+	if (want[i].first == "guess")
+		{
+		guess = guess || want[i].second != "0";
+		want.erase(want.begin() + i);
+		}
+
+std::vector<std::string> forms;
+parse->getAna()->getCG()->inflect(root, want, guess, name, forms);
+Dlist<Iarg> *vals = every ? new Dlist<Iarg>() : 0;
+for (std::string &form : forms)
+	{
+	_TCHAR *str = 0;
+	parse->internStr(&form[0], /*UP*/ str);
+	if (!every)
+		{
+		sem = new RFASem(str, RSSTR);
+		return true;
+		}
+	vals->rpush(new Iarg(new RFASem(str, RSSTR)));
+	}
+sem = every ? new RFASem(vals) : new RFASem(0LL);
 return true;
 }

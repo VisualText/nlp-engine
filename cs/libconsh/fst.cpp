@@ -23,6 +23,7 @@ typedef std::vector<std::pair<std::string, std::string> > Pairs;
 // A lookup that takes more steps than this, or finds more analyses, is cut off.
 static const size_t MAXSTEPS = 100000;
 static const size_t MAXREADINGS = 100;
+static const size_t MAXFORMS = 1000;		// Of one root.
 
 // Bytes in the UTF-8 character that starts with this one.
 static size_t charLen(unsigned char ch)
@@ -431,4 +432,103 @@ std::stable_sort(found.begin(), found.end(),
 	[](const Reading &a, const Reading &b) { return a.weight < b.weight; });
 list.insert(list.end(), found.begin(), found.end());
 return all;
+}
+
+/********************************************
+* FN:		GENERATE
+* SUBJ:	Follow every path whose analysis has this root, depth first.
+* NOTE:	As in lookup, with the sides exchanged: letters on the upper side have
+*			to spell the root, and the lower side is the form. Tags are free here;
+*			the caller picks. A transducer that gives the root in a tag, instead
+*			of letters, finds it only if the letters agree.
+********************************************/
+
+bool Fst::generate(const std::string &root, /*UP*/ std::vector<std::string> &forms,
+	std::vector<Reading> &list) const
+{
+if (states_.empty() || root.empty())
+	return true;
+struct Step { int state; size_t pos; int prev; const Arc *arc; size_t from; double weight; };
+std::vector<Step> steps;
+std::vector<int> todo;
+steps.push_back(Step { 0, 0, -1, 0, 0, 0 });
+todo.push_back(0);
+std::set<std::pair<std::string, Pairs> > seen;
+
+while (!todo.empty())
+	{
+	int at = todo.back();
+	todo.pop_back();
+	const Step cur = steps[at];
+	const State &st = states_[cur.state];
+	if (cur.pos == root.size() && st.final)
+		{
+		std::vector<int> path;
+		for (int i = at; steps[i].prev >= 0; i = steps[i].prev)
+			path.push_back(i);
+		std::reverse(path.begin(), path.end());
+		std::vector<std::pair<int, std::string> > out;
+		std::string form;
+		for (int i : path)
+			{
+			const Symbol &upper = symbols_[steps[i].arc->upper], &lower = symbols_[steps[i].arc->lower];
+			std::string letter = root.substr(steps[i].from, steps[i].pos - steps[i].from);
+			if (upper.special != EPSILON)
+				out.push_back(std::make_pair(steps[i].arc->upper,
+					upper.special == IDENTITY ? letter : upper.text));
+			if (lower.special == IDENTITY)
+				form += letter;
+			else if (lower.special == NONE)
+				form += lower.text;
+			}
+		Reading res = reading(out);
+		res.weight = cur.weight + st.weight;
+		bool right = true;
+		for (const std::pair<std::string, std::string> &attr : res.attrs)
+			right = right && (attr.first != "root" || attr.second == root);
+		if (right && !form.empty() && seen.insert(std::make_pair(form, res.attrs)).second)
+			{
+			if (seen.size() > MAXFORMS)
+				return false;
+			forms.push_back(form);
+			list.push_back(res);
+			}
+		}
+	for (size_t n = st.arcs.size(); n-- > 0; )
+		{
+		const Arc &arc = st.arcs[n];
+		const Symbol &sym = symbols_[arc.upper];
+		if (symbols_[arc.lower].special == UNKNOWN)
+			continue;					// "Any other letter" can't be written.
+		size_t len = 0;
+		if (sym.special == IDENTITY)
+			{
+			// Any one letter that the transducer doesn't name.
+			if (cur.pos == root.size())
+				continue;
+			len = (std::min)(charLen((unsigned char) root[cur.pos]), root.size() - cur.pos);
+			if (symbolIds_.count(root.substr(cur.pos, len)))
+				continue;
+			}
+		else if (sym.special == NONE && sym.letters)
+			{
+			len = sym.text.size();
+			if (root.compare(cur.pos, len, sym.text))
+				continue;
+			}
+		else
+			{
+			bool loop = false;
+			for (int i = at; i >= 0 && steps[i].pos == cur.pos && !loop; i = steps[i].prev)
+				loop = steps[i].state == arc.to;
+			if (loop)
+				continue;
+			}
+		if (steps.size() >= MAXSTEPS)
+			return false;
+		steps.push_back(Step { arc.to, cur.pos + len, at, &arc, cur.pos, cur.weight + arc.weight });
+		todo.push_back((int) steps.size() - 1);
+		}
+	}
+return true;
 }

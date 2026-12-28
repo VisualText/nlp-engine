@@ -1,0 +1,41 @@
+# A transducer written by hand. See docs/design/morph-kbb.md.
+morphology
+  classes
+    verb-ar: pos=verb root=-ar
+      m01: end=-ar vform=inf
+      m02: end=-o tense=present person=1 number=singular
+      m03: end=-ei tense=past person=1 number=singular guess=1
+      m04: end=-e mood=subjunctive tense=present person=1 number=singular
+      m05: end=-amos tense=past person=1 number=plural
+      m06: end=-amo tense=past person=1 number=plural clitic=1
+    # ficar, fiquei
+    verb-car: like=verb-ar root=-car
+      m01: end=-quei tense=past number=singular person=1	# another order
+      m02: end=-que mood=subjunctive tense=present person=1 number=singular
+    noun-a: pos=noun root=-	/* the whole word stays */
+      m01: end=- number=singular
+      m02: end=-s number=plural
+    noun-mass: like=noun-a
+      m01: end=none number=plural
+    two-plurals: like=noun-a root=-
+      m01: end=-ns number=plural weight=1
+      m02: end=-es number=plural
+  words
+    cantar: class=verb-ar
+    ficar: class=verb-car
+    casa: class=noun-a, kind=building
+    casar: class=verb-ar
+    água: class=noun-mass
+    item: class=two-plurals
+    gato: class=[noun-a,verb-o] pos=animal
+    "New York": class=noun-a
+    ir: pos=verb
+      m01: form=vou tense=present person=1 number=singular
+      m02: form=fui tense=past person=1 number=singular
+    # One form of its own, the rest regular.
+    dar: class=verb-ar class=noun-a
+      m01: form=dou pos=verb tense=present person=1 number=singular
+      m02: form=none pos=verb tense=past person=1 number=plural clitic=1
+  classes
+    verb-o: pos=verb root=-o
+      m01: end=-as person=2
