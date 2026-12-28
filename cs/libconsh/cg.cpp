@@ -3999,12 +3999,12 @@ return !str.empty() && str.size() < 19
 *			time rather than remembered, as an analyzer may remove KB concepts.
 ********************************************/
 
-CONCEPT *CG::morphWord(const _TCHAR *word, const _TCHAR *name)
+CONCEPT *CG::morphWord(const _TCHAR *word, const _TCHAR *name, bool guess)
 {
 if (!word || !*word || fsts_.empty() || _tcslen(word) >= MAXSTR / 4)
 	return 0;
 std::string str = word;
-std::string key = std::string(name ? name : "") + "\t" + str;
+std::string key = std::string(guess ? "" : "\t") + (name ? name : "") + "\t" + str;
 if (morphMisses_.count(key))
 	return 0;
 
@@ -4029,20 +4029,23 @@ for (; have < path.size(); ++have)
 	con = child;
 	}
 if (have == path.size() && Down(con))
-	return con;
+	{
+	VAL *guessed = guess ? 0 : findVals(Down(con), _T("guess"));
+	return guessed ? 0 : con;
+	}
 
 std::string lc = lowercase(str);
 std::vector<Fst::Reading> list;
-for (int guess = 0; guess < 2 && list.empty(); ++guess)
+for (int round = 0; round < (guess ? 2 : 1) && list.empty(); ++round)
 	for (int second = 0; second < 2 && list.empty(); ++second)
 		{
 		if (second && lc == str)
 			break;
 		for (Fst *fst : fsts_)
 			{
-			if (fst->guesser() != (guess == 1) || (name && fst->name() != name))
+			if (fst->guesser() != (round == 1) || (name && fst->name() != name))
 				continue;
-			if (!fst->lookup(guess == second ? str : lc, /*UP*/ list) && !fst->complained)
+			if (!fst->lookup(round == second ? str : lc, /*UP*/ list) && !fst->complained)
 				{
 				fst->complained = true;
 				std::_t_cerr << _T("[Transducer ") << fst->name() << _T(": Too many analyses of \"")

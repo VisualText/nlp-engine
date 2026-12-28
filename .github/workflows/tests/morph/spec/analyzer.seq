@@ -1,5 +1,6 @@
 dicttokz	nil	#
 nlp	funcs	#
 nlp	show	# what the tokenizer gave each word
+nlp	known	# words the dictionary has, without a part of speech
 nlp	rules	# reading= and narrowing
 nlp	call	# morph()

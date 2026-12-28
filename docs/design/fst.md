@@ -1,6 +1,6 @@
 # Finite-state morphology: design
 
-**Status:** built, for engine 4.4.0. It builds on [readings](readings.md). The
+**Status:** built, for engine 5.0.0. It builds on [readings](readings.md). The
 transducer code is in `cs/libconsh/fst.cpp`.
 
 A finite-state transducer (FST) is a compact machine that turns a word into its
@@ -92,9 +92,15 @@ occurs in words, such as the digraph `lh`, is part of the root, not a tag.
 
 After the dictionary lookups fail (as written, lowercase, capitalized), the
 `dicttok` and `dicttokz` tokenizers try the transducers on an alphabetic token.
-**A word with a dictionary entry never reaches them.** An entry with no
-attributes doesn't count: *york* has one if the dictionary has only "new york".
-An analyzer without a `.att` file runs exactly as before.
+**A word whose dictionary entry gives a part of speech never reaches them**, in
+the `.dict` or in a reading of its `.kbb`. An analyzer without a `.att` file
+runs exactly as before.
+
+An entry with no part of speech says something else about the word: that *acre*
+is a state, or *casa* part of an address. Such a word gets readings too. Its
+node keeps everything the dictionary gave it, including a `meaning`, in which
+case the readings go in the node's `readings` attribute. Guessers are not tried
+on it, as the word is known.
 
 If the word is found, its node gets:
 
@@ -164,7 +170,7 @@ compiled and one is missing from its `kb/user` folder, that is reported.
 
 The engine only reads transducers. Someone who writes one uses foma or HFST,
 separate programs, and exports with `write att`. Still to do: the Portuguese
-verbs in visualtext-files as a first example, with their source.
+lexicon in visualtext-files as a first example, with the script that makes it.
 
 A way to write such rules in NLP++ itself could come later. It would produce
 the same machine, so nothing here would change.
@@ -199,4 +205,8 @@ Settled 2026-12-28:
 2. A name ending in `-guess` marks a guesser.
 3. The Portuguese transducer uses the attribute names of `en-full.kbb`. The
    existing Portuguese files stay as they are.
-4. This is 4.4.0. 5.0.0 is for when a Portuguese analyzer uses it for real.
+4. This is 5.0.0. It was going to be 4.4.0, until the whole Portuguese lexicon
+   (905,570 words) worked as one 3 MB transducer.
+5. A word whose dictionary entry has no part of speech is analyzed too. At first
+   any entry with attributes kept the transducers away, so lists of names and
+   places would have hidden thousands of ordinary words.

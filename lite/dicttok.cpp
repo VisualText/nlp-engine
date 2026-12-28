@@ -1164,16 +1164,20 @@ void DICTTok::findTokAttrs(Node<Pn> *node, 	Node<Pn> *last, CONCEPT *con, _TCHAR
 
 /********************************************
 * FN:		MORPHATTRS
-* SUBJ:	Analyze a word the dictionary has nothing on with the transducers.
-* NOTE:	CON is its dictionary entry, if any. One without attributes says
-*			nothing: "york" has one if the dictionary has only "new york".
+* SUBJ:	Analyze a word with the transducers, unless the dictionary has.
+* NOTE:	CON is its dictionary entry, if any. The dictionary has analyzed the
+*			word if the entry, or a reading in its .kbb, gives a part of speech.
+*			An entry such as "acre state=1" says something else about it, and
+*			keeps what it says; but such a word is known, so don't guess at it.
 ********************************************/
 
 void DICTTok::morphAttrs(Node<Pn> *node, CONCEPT *con, _TCHAR *str) {
-	if (!cg_->hasFsts() || node->getData()->getType() != PNALPHA
-			|| (con && cg_->findAttrs(con)))
+	Pn *pn = node->getData();
+	if (!cg_->hasFsts() || pn->getType() != PNALPHA
+			|| (con && cg_->findVals(con, _T("pos"))) || Readings::havePos(pn))
 		return;
-	Readings::put(node->getData(), (struct con *) cg_->morphWord(str), parse_);
+	bool known = con && cg_->findAttrs(con);
+	Readings::put(pn, (struct con *) cg_->morphWord(str, 0, !known), parse_);
 }
 
 void DICTTok::makeTextAttrs(Node<Pn> *node, Node<Pn> *last) {

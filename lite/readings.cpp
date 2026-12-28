@@ -242,6 +242,16 @@ for (CON *con : list)
 return false;
 }
 
+bool Readings::havePos(Pn *pn)
+{
+std::vector<CON *> list;
+of(pn, list);
+for (CON *con : list)
+	if (attrVals(con, _T("pos"), 3))
+		return true;
+return false;
+}
+
 bool Readings::all(Pn *pn, const _TCHAR *cond)
 {
 std::vector<CON *> list;
@@ -280,6 +290,18 @@ for (CON *con : list)
 		}
 }
 
+// Put a list of readings on a node, in place of any it has.
+static void setReadings(Pn *pn, const std::vector<CON *> &list, Parse *parse)
+{
+Dlist<Iarg> *vals = new Dlist<Iarg>();
+for (CON *con : list)
+	vals->rpush(new Iarg(new RFASem((CONCEPT *) con, RS_KBCONCEPT)));
+_TCHAR *name = 0;
+parse->internStr(s_readings, /*UP*/ name);
+Ivar::nodeRemoveval(pn, name);
+pn->getDsem()->rpush(new Ipair(name, vals));		// Has "meaning" at least.
+}
+
 /********************************************
 * FN:		NARROW
 * SUBJ:	Rule out some of a node's readings.
@@ -301,14 +323,8 @@ for (CON *con : list)
 if (left.empty() || left.size() == list.size())
 	return (long) left.size();
 
-Dlist<Iarg> *vals = new Dlist<Iarg>();
-for (CON *con : left)
-	vals->rpush(new Iarg(new RFASem((CONCEPT *) con, RS_KBCONCEPT)));
+setReadings(pn, left, parse);
 _TCHAR *name = 0;
-parse->internStr(s_readings, /*UP*/ name);
-Ivar::nodeRemoveval(pn, name);
-Dlist<Ipair> *dlist = pn->getDsem();
-dlist->rpush(new Ipair(name, vals));
 
 std::vector<std::string> had, have;
 posFlags(list, had);
@@ -347,6 +363,9 @@ return !a && !b;
 * NOTE:	Sets "meaning", the part-of-speech flags and "pos num" as for a .dict
 *			word, and any other attribute that every reading agrees on. Where
 *			they differ, picking one would mix readings up again.
+*			What the node has already is from the word's own dictionary entry
+*			and stays. If that includes a "meaning", the readings go in
+*			"readings" instead, which counts first.
 ********************************************/
 
 void Readings::put(Pn *pn, CON *word, Parse *parse)
@@ -354,12 +373,17 @@ void Readings::put(Pn *pn, CON *word, Parse *parse)
 if (!pn || !word || !word->dn)
 	return;
 _TCHAR *name = 0, *val = 0;
-parse->internStr(s_meaning, /*UP*/ name);
-Ivar::nodeReplaceval(pn, name, (CONCEPT *) word);
-
-std::vector<CON *> list;
+std::vector<CON *> list, meaning;
 for (CON *con = word->dn; con; con = con->next)
 	list.push_back(con);
+if (varConcepts(pn, s_meaning, meaning))
+	setReadings(pn, list, parse);
+else
+	{
+	parse->internStr(s_meaning, /*UP*/ name);
+	Ivar::nodeReplaceval(pn, name, (CONCEPT *) word);
+	}
+
 std::vector<std::string> flags;
 posFlags(list, flags);
 for (std::string &flag : flags)
@@ -385,6 +409,9 @@ for (const PTR *ptr = list[0]->attrs; ptr; ptr = ptr->next)
 	if (!agree)
 		continue;
 	parse->internStr((_TCHAR *) attr, /*UP*/ name);
+	Ipair *pair = 0;
+	if (pn->getDsem() && Var::find(name, pn->getDsem(), /*UP*/ pair) && pair)
+		continue;
 	if (slot->next->kind == pNUM)
 		Ivar::nodeReplaceval(pn, name, (long long) slot->next->v.vnum);
 	else if (slot->next->kind == pST)

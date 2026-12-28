@@ -283,8 +283,9 @@ public:
 	bool hasFsts() const { return !fsts_.empty(); }
 	bool hasFst(const std::string &name) const;
 	// A word's concept under the top concept "morph", its children m01, m02, ...
-	// its readings, or null. With a name, from that transducer only.
-	CONCEPT *morphWord(const _TCHAR *word, const _TCHAR *name = 0);
+	// its readings, or null. With a name, from that transducer only. Guessers
+	// are left out if guess is false.
+	CONCEPT *morphWord(const _TCHAR *word, const _TCHAR *name = 0, bool guess = true);
 	// Parse a single line of a "*.kbb" file (indented "dictionary" format) into
 	// the KB. cons/index carry the indentation state between calls; root is the
 	// parent for top-level (indent 0) concepts.							// 06/10/26.

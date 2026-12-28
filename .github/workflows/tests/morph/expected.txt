@@ -18,6 +18,12 @@ casa: 2 noun/casa//singular/00 verb/casar/present/singular/30 | noun=1 verb=1 po
 mesa: 1 noun/mesa///00 | noun=1 verb=0 pos num=1 root=0 tense=0 number=0 guess=0
 casas: 1 noun/casa//plural/00 | noun=1 verb=0 pos num=1 root=casa tense=0 number=plural guess=0
 12: 0 | noun=0 verb=0 pos num=0 root=0 tense=0 number=0 guess=0
+trabalham: 1 verb/trabalhar/present/plural/30 | noun=0 verb=1 pos num=1 root=trabalhar tense=present number=mine guess=0
+falam: 1 verb/falar/present/plural/30 | noun=0 verb=1 pos num=1 root=falar tense=present number=plural guess=0
+postam: 0 | noun=0 verb=0 pos num=0 root=0 tense=0 number=0 guess=0
+known trabalham: list=1 number=mine root=trabalhar verb=1 kind= readings 1 verb/trabalhar/present/plural/30
+known falam: list=2 number=plural root=falar verb=1 kind=ours readings 1 verb/falar/present/plural/30
+known postam: list=3 number=0 root=0 verb=0 kind= readings 0
 past: Falamos, left 1 1 verb/falar/past/plural/10
 past: Blogamos, left 1 1 verb/blogar/past/plural/01
 guess: blogam
