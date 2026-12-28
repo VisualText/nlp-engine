@@ -1,0 +1,32 @@
+###############################################
+# FILE:     match.nlp
+# SUBJ:     reading= matches if one single reading has every value.
+# NOTE:     "leaves" has root=leaf in one reading and vform=pres3sg in the
+#           other, so the mixed test must never match.
+###############################################
+
+@NODES _ROOT
+@POST
+    "output.txt" << "verb pres3sg: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA [reading="pos=verb vform=pres3sg"] @@
+
+@POST
+    "output.txt" << "MIXED: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA [reading="root=leaf vform=pres3sg"] @@
+
+@POST
+    "output.txt" << "past: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA [reading="tense=past"] @@
+
+@POST
+    "output.txt" << "inline entry: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA [reading="root=bear"] @@
+
+@POST
+    "output.txt" << "quoted value: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA [reading="gloss=\"city of light\""] @@

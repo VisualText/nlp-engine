@@ -1,0 +1,15 @@
+###############################################
+# FILE:     newread.nlp
+# SUBJ:     What the nodes newnode.nlp built have.
+###############################################
+
+@NODES _ROOT
+@POST
+    "output.txt" << "np: " << list(N(1)) << "\n";
+@RULES
+_xNIL <- _np [reading="pos=noun"] @@
+
+@POST
+    "output.txt" << "other: " << list(N(1)) << "\n";
+@RULES
+_xNIL <- _other @@

@@ -1,0 +1,27 @@
+dictionary
+  he:
+    m01: pos=pro
+  the:
+    m01: pos=det
+  leaves:
+    m01: pos=noun root=leaf number=plural
+    m02: pos=verb root=leave vform=pres3sg tense=present person=3 number=singular
+  saw:
+    m01: pos=noun number=singular
+    m02: pos=verb root=see vform=past tense=past
+  cut:
+    m01: pos=noun number=singular
+    m02: pos=verb vform=base
+    m03: pos=verb vform=past
+    m04: pos=verb vform=pastpart
+  walked:
+    m01: pos=verb root=walk vform=past tense=past
+    m02: pos=verb root=walk vform=pastpart
+  left:
+    m01: pos=noun number=singular
+    m02: pos=verb root=leave vform=past tense=past
+    m03: pos=adjective
+  bears: pos=verb root=bear
+  paris:
+    m01: pos=noun gloss="city of light"
+    capital: pos=other

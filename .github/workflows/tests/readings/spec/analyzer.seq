@@ -1,0 +1,9 @@
+dicttokz	nil	# 
+nlp	funcs	# 
+nlp	match	# one reading must have every value
+nlp	all	# allreadings
+nlp	preform	# @PRE form
+nlp	narrow	# rule readings out
+nlp	after	# what later passes see
+nlp	newnode	# pass readings up
+nlp	newread	# 

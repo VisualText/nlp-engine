@@ -1,0 +1,12 @@
+###############################################
+# FILE:     after.nlp
+# SUBJ:     Later passes see the narrowed readings, and part-of-speech flags
+#           that agree with them.
+###############################################
+
+@NODES _ROOT
+@POST
+    "output.txt" << N("$text",1) << ": " << list(N(1)) << " | noun=" << N("noun",1) << " verb=" << N("verb",1)
+        << " adj=" << N("adj",1) << " pos num=" << N("pos num",1) << "\n";
+@RULES
+_xNIL <- _xALPHA @@

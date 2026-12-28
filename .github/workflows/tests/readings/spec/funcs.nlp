@@ -1,0 +1,29 @@
+###############################################
+# FILE:     funcs.nlp
+# SUBJ:     Functions for the test of readings on nodes.
+# NOTE:     A word's readings come from words.kbb, through the "meaning" the
+#           tokenizer sets. See docs/design/readings.md. Expected output is in
+#           expected.txt.
+###############################################
+
+@DECL
+
+# A node's readings as text: pos/root/vform for each.
+list(L("n")) {
+    L("r") = readings(L("n"));
+    L("s") = str(arraylength(readings(L("n"))));
+    L("i") = 0;
+    while (L("c") = L("r")[L("i")]) {
+        L("s") = L("s") + " " + strval(L("c"),"pos") + "/" + strval(L("c"),"root") + "/" + strval(L("c"),"vform");
+        L("i")++;
+    }
+    return L("s");
+}
+
+@@DECL
+
+@NODES _ROOT
+@POST
+    "output.txt" << "readings " << N("$text",1) << ": " << list(N(1)) << "\n";
+@RULES
+_xNIL <- _xALPHA @@

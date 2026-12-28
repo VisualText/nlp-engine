@@ -414,6 +414,14 @@ enum funcDef
 	FNispn,
 	FNisarray,
 
+	// Readings of a word.
+	FNreadings,
+	FNfindreading,
+	FNkeepreadings,
+	FNdropreadings,
+	FNreading,
+	FNallreadings,
+
 	FNXXYYZZ };
 
 #endif

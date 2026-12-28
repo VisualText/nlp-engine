@@ -36,6 +36,7 @@ All rights reserved.
 #include "lite/Arun.h"	// 06/09/00 AM.
 #include "lite/parse.h"	// 08/23/02 AM.
 #include "ielt.h"
+#include "readings.h"
 
 
 #ifdef LINUX
@@ -847,6 +848,30 @@ return delt;			// In case anyone wants it.
 
 
 /********************************************
+* FN:		CHECKREADING
+* SUBJ:	Report a malformed reading= or allreadings= condition when the rule
+*			loads. While matching it would only fail, silently.
+********************************************/
+
+static void checkReading(_TCHAR *key, Dlist<Iarg> *args, Parse *parse)
+{
+if (strcmp_i(key, _T("reading")) && strcmp_i(key, _T("allreadings")))
+	return;
+Delt<Iarg> *darg = args ? args->getFirst() : 0;
+_TCHAR *cond = darg && !darg->Right() && darg->getData()->getType() == IASTR
+	? darg->getData()->getStr() : 0;
+if (Readings::wellFormed(cond))
+	return;
+std::_t_strstream gerrStr;
+gerrStr << _T("[") << key << _T(": Expected one string of attr=value pairs, such as \"pos=verb vform=past\"");
+if (cond)
+	gerrStr << _T(", got \"") << cond << _T("\"");
+gerrStr << _T(".]") << std::ends;
+parse->errOut(&gerrStr,false,true);
+}
+
+
+/********************************************
 * FN:		INTERN
 * CR:		11/22/98 AM.
 * SUBJ:	Internalize the pairs data in a rule elt.
@@ -886,6 +911,9 @@ if (elt->layers_)
 // Find the pre actions to be executed by this rule element.
 // Copy them into the element's list.
 elt->internPres(pres, ord);	// 07/13/99 AM.
+for (Delt<Ipre> *dpre = pres ? pres->getFirst() : 0; dpre; dpre = dpre->Right())
+	if (dpre->getData()->getStart() == ord)		// Report once, not per element.
+		checkReading(dpre->getData()->getName(), dpre->getData()->getArgs(), parse);
 
 Dlist<Ipair> *list;
 list = elt->getPairs();
@@ -1384,6 +1412,7 @@ for (dpair = list->getFirst(); dpair; dpair = dpair->Right())
 			}
 		if (!elt->pres_)
 			elt->pres_ = new Dlist<Ipre>();
+		checkReading(name, args, parse);
 		elt->pres_->rpush(new Ipre(name, args, ord, ord));
 		}
 	else if (vals && vals->getFirst() && !vals->getFirst()->Right())
@@ -1528,6 +1557,7 @@ static const _TCHAR *names[] = {
 	_T("var"), _T("varz"), _T("vareq"), _T("varne"), _T("vargt"), _T("varlt"),
 	_T("regexp"), _T("regexpi"), _T("uppercase"), _T("lowercase"), _T("cap"),
 	_T("length"), _T("lengthr"), _T("numrange"), _T("unknown"), _T("debug"),
+	_T("reading"), _T("allreadings"),
 	0
 	};
 for (const _TCHAR **p = names; *p; ++p)

@@ -1,0 +1,43 @@
+/*******************************************************************************
+Copyright (c) 2026 by VisualText.
+All rights reserved.
+********************************************************************************
+*
+* NAME:	READINGS.H
+* FILE:	lite/readings.h
+* SUBJ:	The readings (complete analyses) of a word's node.
+*
+*******************************************************************************/
+
+#ifndef READINGS_H_
+#define READINGS_H_
+
+#include <vector>
+#include "my_tchar.h"
+
+class Pn;
+class Parse;
+struct con;
+
+class Readings
+{
+public:
+	// The node's readings, in dictionary order. Empty if it has none.
+	static void of(Pn *pn, /*UP*/ std::vector<struct con *> &list);
+
+	// Whether one reading has every value in COND, eg "pos=verb vform=past".
+	static bool fits(struct con *reading, const _TCHAR *cond);
+
+	// Whether any reading, or every reading, of a node fits.
+	static bool any(Pn *pn, const _TCHAR *cond);
+	static bool all(Pn *pn, const _TCHAR *cond);
+
+	// Whether COND is one or more attr=value pairs.
+	static bool wellFormed(const _TCHAR *cond);
+
+	// Drop the readings that don't fit (KEEP) or that do. Returns how many are
+	// left, or 0 and no change if none would be.
+	static long narrow(Pn *pn, const _TCHAR *cond, bool keep, Parse *parse);
+};
+
+#endif

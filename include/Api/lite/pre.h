@@ -110,6 +110,8 @@ public:
 		Delt<Iarg> *args,
 		Pn *pn
 		);
+	static bool preReading(Delt<Iarg>*,Pn*);		// In readings.cpp.
+	static bool preAllreadings(Delt<Iarg>*,Pn*);
 	static bool preRegexpi(   // 03/26/09 AM.
 		Delt<Iarg> *args,
 		Pn *pn
