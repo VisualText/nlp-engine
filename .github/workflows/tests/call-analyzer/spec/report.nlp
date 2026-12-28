@@ -14,6 +14,8 @@
 #           concept    it wrote into this KB's concept directly, saw the
 #                      root it was given (_ROOT), could not call back, and
 #                      ran its @POSTCODE region
+#           plural,    its own transducer (fruit-morph.kbb) made a form, and
+#           noun       analyzed the passed text
 #           red        its lazy entry was added to a word this analyzer's
 #                      own dictionary already defines (mood=angry)
 #           self       an analyzer cannot call itself
@@ -28,8 +30,8 @@
 #           tree:_sent _color apples* .
 #           tree:_sent _color sky* and* _color grass* .
 #           tree:Blue
-#           concept:sent root:_ROOT sawcallerG:0 backcall:0 postcode:1 colors:red;
-#           concept:sent root:_ROOT sawcallerG:0 backcall:0 postcode:1 colors:crimson;green;
+#           concept:sent root:_ROOT sawcallerG:0 backcall:0 postcode:1 colors:red; plural:apples noun:apple
+#           concept:sent root:_ROOT sawcallerG:0 backcall:0 postcode:1 colors:crimson;green; plural:apples
 #           red:angry yes
 #           self:0
 #           missing:0
@@ -69,6 +71,9 @@ while (L("s")) {
 		"out.txt" << getstrval(L("v")) << ";";
 		L("v") = nextval(L("v"));
 	}
+	"out.txt" << " plural:" << strval(L("s"),"plural");
+	if (strval(L("s"),"noun"))
+		"out.txt" << " noun:" << strval(L("s"),"noun");
 	"out.txt" << "\n";
 	L("s") = next(L("s"));
 }

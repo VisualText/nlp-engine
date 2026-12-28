@@ -9,6 +9,9 @@
 L("out") = callconcept();
 addstrval(L("out"),"root",pnname(pnroot()));
 
+# Its own transducer, fruit-morph.kbb, makes forms...
+addstrval(L("out"),"plural",inflect("apple","number=plural"));
+
 # The caller's G() variables are not visible here.
 if (G("mine"))
 	addnumval(L("out"),"sawcallerG",1);

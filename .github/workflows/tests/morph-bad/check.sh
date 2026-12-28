@@ -91,6 +91,26 @@ conv "$KB/loop.att" "$KB/x-morph.kbb" 'it accepts endless words'
 conv "$KB/good.att" "$KB/x.kbb" 'the name has to end in -morph.kbb'
 conv "$KB/nosuch.att" "$KB/x-morph.kbb" "can't open it"
 conv "$KB/good.att" "$KB/x.txt" 'expected an .att and a .kbb file'
+# And what it converts gives the same analyses and forms: morph-kbb, with its
+# pt-morph.kbb as .att files, and then with those as a .kbb again. Endings that
+# guess stay in a file of their own.
+SRC=.github/workflows/tests/morph-kbb
+for kind in att kbb; do
+  CONV=$FIX/kb/conv-$kind
+  mkdir -p "$CONV/input" "$CONV/logs"
+  cp -r "$SRC/spec" "$SRC/kb" "$CONV/"
+  cp "$SRC/input/text.txt" "$CONV/input/"
+  "$NLP" -MORPH "$SRC/kb/user/pt-morph.kbb" "$CONV/kb/user/pt-morph.att" || fail=1
+  rm "$CONV/kb/user/pt-morph.kbb"
+  if [ $kind = kbb ]; then
+    "$NLP" -MORPH "$CONV/kb/user/pt-morph.att" "$CONV/kb/user/pt-morph.kbb" || fail=1
+    rm "$CONV/kb/user/pt-morph.att"
+  fi
+  "$NLP" -ANA "$CONV" -WORK ./ "$CONV/input/text.txt" > "$CONV/logs/run.txt" 2>&1 || fail=1
+  if ! diff <(tr -d '\r' < "$SRC/expected.txt") <(tr -d '\r' < "$CONV/input/text.txt_log/output.txt"); then
+    echo "FAIL(morph-bad): a transducer converted to .$kind gives other results"; ls "$CONV/kb/user"; fail=1
+  fi
+done
 if [ "$(grep -c 'Transducer not used' "$FIX/logs/run.txt")" != 8 ]; then
   echo "FAIL(morph-bad): 8 transducers should have been left out"; fail=1
 fi
@@ -100,4 +120,4 @@ grep -qF 'morph: No transducer "nosuch.att"' "$FIX/input/text.txt_log/err.log" \
   || { echo "FAIL(morph-bad): morph() with an unknown name is not an error"; fail=1; }
 if [ $fail != 0 ]; then grep -i transducer "$FIX/logs/run.txt" || true; exit 1; fi
 rm -rf "$FIX/kb"
-echo "[morph-bad] bad transducers are reported and left out"
+echo "[morph-bad] bad transducers are reported and left out, and converted ones give the same results"
