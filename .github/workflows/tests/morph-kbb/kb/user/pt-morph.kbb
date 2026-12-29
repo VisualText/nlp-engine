@@ -39,3 +39,7 @@ morphology
   classes
     verb-o: pos=verb root=-o
       m01: end=-as person=2
+    # A name if it has a capital: Barroso.
+    guess-oso: pos=adj root=-oso
+      m01: end=-oso number=singular guess=lower
+      m02: end=-osos number=plural guess=lower

@@ -28,6 +28,7 @@ public:
 		{
 		std::vector<std::pair<std::string, std::string> > attrs;
 		double weight = 0;
+		bool lower = false;			// A guess=lower: not for a word with a capital.
 		};
 
 	// Read FILE, and the .tags file of the same name if there is one. False if it
@@ -37,7 +38,7 @@ public:
 	// Whether a file is such a transducer written as a .kbb, and not KB data.
 	static bool isKbb(const std::string &file);
 
-	// Read one. Its guess=1 endings go in GUESSER, which has no states if there
+	// Read one. Its guess= endings go in GUESSER, which has no states if there
 	// are none. Lines with a mistake are left out and reported in MISTAKES.
 	bool loadKbb(const std::string &file, /*UP*/ Fst &guesser, std::vector<std::string> &mistakes);
 

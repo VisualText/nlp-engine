@@ -4011,7 +4011,8 @@ return !str.empty() && str.size() < 19
 * NOTE:	All that aren't guessers are tried, on the word as written and then
 *			in lowercase. Only if none knows it are the guessers, lowercase
 *			first: any letters will do for them, so "Blogamos" as written would
-*			give the root "Blogar".
+*			give the root "Blogar". Guesses by an ending with guess=lower are
+*			dropped if the word has a capital, as it is probably a name.
 *			Each word is analyzed once. Its concept is under "morph" (or
 *			"morphfile" and the transducer's name) and its first two letters,
 *			which keeps lists of siblings short. It is looked up there again each
@@ -4071,6 +4072,9 @@ for (int round = 0; round < (guess ? 2 : 1) && list.empty(); ++round)
 					<< word << _T("\". Some are left out.]") << std::endl;
 				}
 			}
+		if (lc != str)
+			list.erase(std::remove_if(list.begin(), list.end(),
+				[](const Fst::Reading &one) { return one.lower; }), list.end());
 		}
 if (list.empty())
 	{
