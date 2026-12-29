@@ -89,6 +89,14 @@ It is ordinary `.kbb` syntax, so the editor, its colors and `#` comments work.
 *instagramei* is then guessed to be from *instagramar*. As now, there must be
 two letters before the ending, guesses carry `guess=1`, and they are tried only
 when nothing else knows the word. So the separate `-guess` file isn't needed.
+
+`guess=lower` (engine 5.1.1) is the same, but not for a word with a capital
+letter, which is probably a name: *Fernando* is not a form of *fernar*. It is set
+per ending, because it depends on the language and the ending: German writes
+every noun with a capital, and Portuguese *-mente* says enough even at the start
+of a sentence. The readings carry `guess=1` either way. `inflect()` ignores the
+difference. In an `.att` file it is the tag `+guess=lower`. Engine 5.1.0 reads it
+as `guess=1`.
 Only endings that say something should be marked: `-o` ends every kind of word.
 
 ## In the engine

@@ -12,7 +12,9 @@
     << " " << inflect("ir","tense=past")
     << " " << inflect("New York","number=plural")
     << " " << inflect("água","number=plural")
-    << " " << inflect("blogar","tense=past guess=1") << "\n";
+    << " " << inflect("blogar","tense=past guess=1")
+    << " " << inflect("barroso","number=plural guess=1")
+    << " " << inflect("Barroso","number=plural guess=1") << "\n";
 L("r") = morph("New York");
 "output.txt" << strval(L("r")[0],"number") << "\n";
 if (findconcept(findroot(),"morphology")) "output.txt" << "It should not be in the KB\n";

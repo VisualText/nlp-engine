@@ -33,6 +33,7 @@ struct Row							// An m01 line.
 	Pairs attrs;					// Its own, without end, form, guess and weight.
 	bool none = false;			// Takes a form away.
 	bool guess = false;
+	bool lower = false;			// guess=lower.
 	double weight = 0;
 	long line = 0;
 	};
@@ -419,7 +420,7 @@ return false;
 /********************************************
 * FN:		LOADKBB
 * SUBJ:	Read a *-morph.kbb file.
-* NOTE:	Endings with guess=1 go in GUESSER. A line with a mistake is left
+* NOTE:	Endings with guess=1 or guess=lower go in GUESSER. A line with a mistake is left
 *			out and reported in MISTAKES; the rest is used.
 *			The states: the letters of the words' stems, shared as a tree, then
 *			those of a class, shared by its words. Each ending has a path of its
@@ -567,7 +568,10 @@ while (std::getline(in, str))
 			row.end = attr.second;
 			}
 		else if (attr.first == "guess" && part == CLASSES)
+			{
 			row.guess = attr.second != "0";
+			row.lower = attr.second == "lower";
+			}
 		else if (attr.first == "weight")
 			row.weight = atof(attr.second.c_str());
 		else
@@ -724,7 +728,10 @@ for (std::pair<const std::string, Entry> &cls : classes)
 				guesser.newState();
 				guesses = true;
 				}
-			guesser.path(3, cls.second.root, row.end, joined(cls.second.attrs, row.attrs), row.weight);
+			Pairs all = joined(cls.second.attrs, row.attrs);
+			if (row.lower)
+				all.push_back(std::make_pair(std::string("guess"), std::string("lower")));
+			guesser.path(3, cls.second.root, row.end, all, row.weight);
 			}
 if (guesses)
 	{
@@ -1117,7 +1124,7 @@ return true;
 /********************************************
 * FN:		CONVERT
 * SUBJ:	Turn an .att into a *-morph.kbb, or back.
-* NOTE:	The endings a .kbb marks with guess=1 go to a second .att.
+* NOTE:	The endings a .kbb marks with guess= go to a second .att.
 ********************************************/
 
 bool Fst::convert(const std::string &from, const std::string &to, /*UP*/ std::vector<std::string> &told)

@@ -325,8 +325,13 @@ for (const std::pair<int, std::string> &item : out)
 		}
 	for (const std::pair<std::string, std::string> &attr : sym.attrs)
 		{
-		(attr.first == "pos" ? res.attrs : rest).push_back(attr);
 		hasRoot = hasRoot || attr.first == "root";
+		if (guess_ && attr.first == "guess" && attr.second == "lower")
+			{
+			res.lower = true;			// It shows as guess=1, added below.
+			continue;
+			}
+		(attr.first == "pos" ? res.attrs : rest).push_back(attr);
 		hasGuess = hasGuess || attr.first == "guess";
 		}
 	}

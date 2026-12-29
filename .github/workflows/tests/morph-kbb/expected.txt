@@ -31,7 +31,11 @@ blogei: root=blogar pos=verb tense=past person=1 number=singular guess=1
 blogo:
 ei:
 zebra:
+Blogei: root=blogar pos=verb tense=past person=1 number=singular guess=1
+barroso: root=barroso pos=adj number=singular guess=1
+Barroso:
+BARROSOS:
 
-fiquei fico cantamos itemes dou fui New Yorks 0 blogei
+fiquei fico cantamos itemes dou fui New Yorks 0 blogei barrosos barrosos
 singular
 zebra legs: 4
