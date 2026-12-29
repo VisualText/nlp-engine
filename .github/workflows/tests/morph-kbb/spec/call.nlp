@@ -17,6 +17,13 @@
     << " " << inflect("Barroso","number=plural guess=1") << "\n";
 L("r") = morph("New York");
 "output.txt" << strval(L("r")[0],"number") << "\n";
+# A form's weight. 0 isn't written on a reading, but can be asked for.
+"output.txt" << "weights: itemns " << weight("itemns") << ", itemes " << weight("itemes") << "\n";
+"output.txt" << "all: " << forms("item","number=plural") << "\n";
+"output.txt" << "weight=0: " << forms("item","number=plural weight=0") << "\n";
+"output.txt" << "weight=1: " << forms("item","weight=1") << "\n";
+"output.txt" << "weight=2: " << forms("item","weight=2") << "\n";
+"output.txt" << "inflect: " << inflect("item","number=plural weight=1") << " " << inflect("casa","number=plural weight=1") << "\n";
 if (findconcept(findroot(),"morphology")) "output.txt" << "It should not be in the KB\n";
 "output.txt" << "zebra legs: " << numval(findconcept(findhierconcept("dictionary",findroot()),"zebra"),"legs") << "\n";
 @@CODE
