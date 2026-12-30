@@ -360,7 +360,7 @@ std::vector<int> todo;
 steps.push_back(Step { 0, 0, -1, -1, 0, 0 });
 todo.push_back(0);
 std::vector<Reading> found;
-std::set<Pairs> seen;
+std::map<Pairs, size_t> seen;		// Where in FOUND.
 bool all = true;
 
 while (!todo.empty())
@@ -384,13 +384,17 @@ while (!todo.empty())
 		std::reverse(out.begin(), out.end());
 		Reading res = reading(out);
 		res.weight = cur.weight + st.weight;
-		if (!res.attrs.empty() && seen.insert(res.attrs).second)
+		std::map<Pairs, size_t>::const_iterator had = seen.find(res.attrs);
+		if (had != seen.end())
+			found[had->second].weight = (std::min)(found[had->second].weight, res.weight);
+		else if (!res.attrs.empty())
 			{
 			if (found.size() == MAXREADINGS)
 				{
 				all = false;
 				break;
 				}
+			seen[res.attrs] = found.size();
 			found.push_back(res);
 			}
 		}

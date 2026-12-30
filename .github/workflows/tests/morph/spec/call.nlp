@@ -15,4 +15,10 @@
 # An analyzer may remove the concepts. They are made again.
 rmconcept(findconcept(findroot(),"morph"));
 "output.txt" << "morph removed casa: " << list(morph("casa")) << "\n";
+# A weight that isn't whole, and a tag that is called weight.
+L("w") = morph("zor");
+"output.txt" << "zor weight: " << fltval(L("w")[0],"weight") << " " << inflect("zor","weight=2.35") << " " << inflect("zor","weight=0")
+    << " " << inflect("zor","weight=2") << "\n";
+L("w") = morph("zir");
+"output.txt" << "zir weight: " << strval(L("w")[0],"weight") << " " << inflect("zir","weight=heavy") << " " << inflect("zir","weight=1") << "\n";
 @@CODE

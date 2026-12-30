@@ -108,6 +108,13 @@ switch (ptr->kind)
 		return sameText(std::to_string(ptr->v.vnum).c_str(), val, len);
 	case pCON:
 		return sameText(conName(ptr->v.vcon), val, len);
+	case pFLOAT:							// Only a weight can be one.
+		{
+		std::string str(val, len);
+		char *end = 0;
+		float num = (float) strtod(str.c_str(), &end);
+		return end != str.c_str() && !*end && num == ptr->v.vfloat;
+		}
 	default:
 		return false;
 	}
@@ -201,9 +208,11 @@ int count = 0, got;
 while ((got = nextPair(cond, attr, alen, val, vlen)) > 0)
 	{
 	const PTR *ptr = attrVals(reading, attr, alen);
+	// A weight of 0 isn't written on a reading.
+	bool light = !ptr && sameText(_T("weight"), attr, alen) && sameText(_T("0"), val, vlen);
 	while (ptr && !valueIs(ptr, val, vlen))
 		ptr = ptr->next;
-	if (!ptr)
+	if (!ptr && !light)
 		return false;
 	++count;
 	}
@@ -373,7 +382,8 @@ return !a && !b;
 * SUBJ:	Give a node the readings of a word that a transducer analyzed.
 * NOTE:	Sets "meaning", the part-of-speech flags and "pos num" as for a .dict
 *			word, and any other attribute that every reading agrees on. Where
-*			they differ, picking one would mix readings up again.
+*			they differ, picking one would mix readings up again. A weight isn't
+*			set: it is about the form, and a likely name for a variable.
 *			What the node has already is from the word's own dictionary entry
 *			and stays. If that includes a "meaning", the readings go in
 *			"readings" instead, which counts first.
@@ -412,7 +422,7 @@ for (const PTR *ptr = list[0]->attrs; ptr; ptr = ptr->next)
 	{
 	const PTR *slot = ptr->v.vptr;
 	const _TCHAR *attr = slot ? conName(slot->v.vcon) : 0;
-	if (!attr || !_tcscmp(attr, _T("pos")) || !slot->next)
+	if (!attr || !_tcscmp(attr, _T("pos")) || !_tcscmp(attr, _T("weight")) || !slot->next)
 		continue;
 	bool agree = true;
 	for (CON *con : list)

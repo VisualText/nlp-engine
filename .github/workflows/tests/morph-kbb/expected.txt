@@ -36,6 +36,16 @@ barroso: root=barroso pos=adj number=singular guess=1
 Barroso:
 BARROSOS:
 
+weight 0: casas
+weight 1: itemns, on the node 0plural, found 1, left 01
+weight 0: itemes
+weight 0: dars
 fiquei fico cantamos itemes dou fui New Yorks 0 blogei barrosos barrosos
 singular
+weights: itemns 1, itemes 0
+all:  itemes itemns
+weight=0:  itemes
+weight=1:  itemns
+weight=2: 
+inflect: itemns 0
 zebra legs: 4
