@@ -5058,65 +5058,21 @@ return true;
 
 
 /********************************************
-* FN:		POSTRFAWHILESTMT
-* CR:		08/31/00 AM.
-* SUBJ:	Create a WHILE STMT semantic object.
-* RET:	True if ok, else false.
-* RULE:	@POST
-*				whilestmt(2, 3)
-*				single()
-*			@RULES
-*			_WHILESTMT <- WHILE _EXPR _xWILD [s one match=(_BLOCK _STMT)] @@
-* FORM:	whilestmt(2,3) -- 2 - expr,num. 3- stmts, stmt.
+* FN:		LOOPBLOCK
+* CR:		12/30/26 DD. From postRFAwhilestmt.
+* SUBJ:	Take the body of a while or for statement out of its node.
+* RET:	True if ok, else false. semblock is 0 for an empty body.
 ********************************************/
 
-bool PostRFA::postRFAwhilestmt(
-	Delt<Iarg> *args,
-	Nlppp *nlppp
+bool PostRFA::loopBlock(
+	Pn *pnblock,
+	Nlppp *nlppp,
+	/*UP*/
+	RFASem* &semblock
 	)
 {
-Node<Pn> *ncond = 0, *nblock = 0;
-
-if (!args_0to2(_T("whilestmt"),args,nlppp->collect_,nlppp->sem_,
-																		/*DU*/ ncond,nblock))
-	return false;
-
-// Get semantics from the kiddies.
-Pn *pncond = ncond->getData();
-Pn *pnblock = nblock->getData();
-RFASem *semcond = 0, *semblock = 0;
 Iexprstmt *estmt = 0;
-if (!(semcond = (RFASem *) pncond->getSem()))
-	{
-	// Condition could be a _NUM or _STR.
-	// But not handling these useless cases for now.
-	std::_t_strstream gerrStr;
-	gerrStr << _T("[RFA whilestmt action: No semantics in cond. Unimplemented.]") << std::ends;
-	nlppp->parse_->errOut(&gerrStr,false,true);
-	return false;
-	}
-else
-	{
-	switch (semcond->getType())
-		{
-		case RSNAME: case RSSTR: case RSNUM: case RSLONG:
-		case RSFLOAT:															// 08/19/01 AM.
-		case RSVAR:  case RSEXPR:
-		case RSACTION:
-		case RSPNODE:								// PREEMPTIVE FIX.	// 11/11/01 AM.
-			// Done.
-			break;
-		default:
-			{
-			std::_t_strstream gerrStr;
-			gerrStr << _T("[RFA whilestmt action: Bad cond semantic object.]")
-					  << std::ends;
-			nlppp->parse_->errOut(&gerrStr,false,true);
-			return false;
-			}
-		}
-	pncond->setSem(0);		// Clear out of node.
-	}
+semblock = 0;
 if (!(semblock = (RFASem *) pnblock->getSem()))
 	{
 	// ALLOWING EMPTY WHILE STATEMENTS.
@@ -5149,7 +5105,7 @@ else
 		default:
 			{
 			std::_t_strstream gerrStr;
-			gerrStr << _T("[RFA whilestmt action: Bad semantic object.]") << std::ends;
+			gerrStr << _T("[RFA loop action: Bad semantic object.]") << std::ends;
 			nlppp->parse_->errOut(&gerrStr,false,true);
 			}
 
@@ -5157,7 +5113,73 @@ else
 		}
 	pnblock->setSem(0);					// Clear out of node.
 	}
+return true;
+}
 
+/********************************************
+* FN:		POSTRFAWHILESTMT
+* CR:		08/31/00 AM.
+* SUBJ:	Create a WHILE STMT semantic object.
+* RET:	True if ok, else false.
+* RULE:	@POST
+*				whilestmt(2, 3)
+*				single()
+*			@RULES
+*			_WHILESTMT <- WHILE _EXPR _xWILD [s one match=(_BLOCK _STMT)] @@
+* FORM:	whilestmt(2,3) -- 2 - expr,num. 3- stmts, stmt.
+********************************************/
+
+bool PostRFA::postRFAwhilestmt(
+	Delt<Iarg> *args,
+	Nlppp *nlppp
+	)
+{
+Node<Pn> *ncond = 0, *nblock = 0;
+
+if (!args_0to2(_T("whilestmt"),args,nlppp->collect_,nlppp->sem_,
+																		/*DU*/ ncond,nblock))
+	return false;
+
+// Get semantics from the kiddies.
+Pn *pncond = ncond->getData();
+Pn *pnblock = nblock->getData();
+RFASem *semcond = 0, *semblock = 0;
+if (!(semcond = (RFASem *) pncond->getSem()))
+	{
+	// Condition could be a _NUM or _STR.
+	// But not handling these useless cases for now.
+	std::_t_strstream gerrStr;
+	gerrStr << _T("[RFA whilestmt action: No semantics in cond. Unimplemented.]") << std::ends;
+	nlppp->parse_->errOut(&gerrStr,false,true);
+	return false;
+	}
+else
+	{
+	switch (semcond->getType())
+		{
+		case RSNAME: case RSSTR: case RSNUM: case RSLONG:
+		case RSFLOAT:															// 08/19/01 AM.
+		case RSVAR:  case RSEXPR:
+		case RSACTION:
+		case RSPNODE:								// PREEMPTIVE FIX.	// 11/11/01 AM.
+			// Done.
+			break;
+		default:
+			{
+			std::_t_strstream gerrStr;
+			gerrStr << _T("[RFA whilestmt action: Bad cond semantic object.]")
+					  << std::ends;
+			nlppp->parse_->errOut(&gerrStr,false,true);
+			return false;
+			}
+		}
+	pncond->setSem(0);		// Clear out of node.
+	}
+if (!loopBlock(pnblock, nlppp, /*UP*/ semblock))					// 12/30/26 DD.
+	{
+	delete semcond;
+	return false;
+	}
 
 // Build if statement object.
 Iwhilestmt *whilestmt = new Iwhilestmt(semcond, semblock,
@@ -5168,6 +5190,116 @@ rfasem = new RFASem(whilestmt);
 nlppp->sem_ = rfasem;
 return true;
 }
+
+/********************************************
+* FN:		POSTRFAFORHEAD
+* CR:		12/30/26 DD.
+* SUBJ:	Create a FOR STMT semantic object, all but its body.
+* RET:	True if ok, else false.
+* FORM:	rfaforhead(1,3,5,7) -- for keyword, init, test, step.
+* NOTE:	Init, test and step may each be missing.
+********************************************/
+
+bool PostRFA::postRFAforhead(
+	Delt<Iarg> *args,
+	Nlppp *nlppp
+	)
+{
+Pn *pns[4] = {0,0,0,0};
+Node<Pn> *colls = nlppp->collect_->getRoot();
+int ii = 0;
+for (; args && ii < 4; args = args->Right(), ++ii)
+	{
+	long long num = 0;
+	if (args->getData()->getType() == IANUM)
+		num = args->getData()->getNum();
+	else if (args->getData()->getType() != IASTR
+			|| !str_to_long(args->getData()->getStr(), num))
+		num = 0;
+	Node<Pn> *coll = (num > 0 && num <= colls->length()) ? colls->nth(num) : 0;
+	if (!coll)
+		break;
+	if (coll->Down())
+		pns[ii] = coll->Down()->getData();
+	}
+if (ii != 4 || args || !pns[0])
+	{
+	std::_t_strstream gerrStr;
+	gerrStr << _T("[RFA forhead action: Four element numbers required.]") << std::ends;
+	nlppp->parse_->errOut(&gerrStr,false,true);
+	return false;
+	}
+
+RFASem *sems[4] = {0,0,0,0};
+for (ii = 1; ii < 4; ++ii)
+	{
+	if (!pns[ii])
+		continue;
+	sems[ii] = (RFASem *) pns[ii]->getSem();
+	pns[ii]->setSem(0);		// Clear out of node.
+	}
+
+Iwhilestmt *forstmt = new Iwhilestmt(sems[2], 0, pns[0]->getLine());
+forstmt->setFor(sems[1], sems[3]);
+nlppp->sem_ = new RFASem(forstmt);
+return true;
+}
+
+
+/********************************************
+* FN:		POSTRFAFORSTMT
+* CR:		12/30/26 DD.
+* SUBJ:	Give a FOR STMT its body.
+* RET:	True if ok, else false.
+* FORM:	rfaforstmt(1,2) -- 1 - for head. 2 - stmts, stmt.
+********************************************/
+
+bool PostRFA::postRFAforstmt(
+	Delt<Iarg> *args,
+	Nlppp *nlppp
+	)
+{
+Node<Pn> *nhead = 0, *nblock = 0;
+if (!args_0to2(_T("forstmt"),args,nlppp->collect_,nlppp->sem_,
+																		/*DU*/ nhead,nblock)
+	|| !nhead || !nblock)
+	return false;
+
+RFASem *semfor = (RFASem *) nhead->getData()->getSem();
+if (!semfor || semfor->getType() != RSSTMT)
+	return false;
+RFASem *semblock = 0;
+if (!loopBlock(nblock->getData(), nlppp, /*UP*/ semblock))
+	return false;
+nhead->getData()->setSem(0);			// Clear out of node.
+((Iwhilestmt *) semfor->getStmt())->setBlock(semblock);
+nlppp->sem_ = semfor;
+return true;
+}
+
+
+/********************************************
+* FN:		POSTRFALOOPCTL
+* CR:		12/30/26 DD.
+* SUBJ:	Create a break or continue semantic object.
+* RET:	True if ok, else false.
+* FORM:	rfabreakstmt(1), rfacontinuestmt(1) -- 1 - the keyword.
+********************************************/
+
+bool PostRFA::postRFAloopctl(
+	Delt<Iarg> *args,
+	Nlppp *nlppp,
+	bool isbreak
+	)
+{
+Node<Pn> *nstart = 0, *nend = 0;
+if (!args_1(_T("loopctl"),args,nlppp->collect_,nlppp->sem_,/*DU*/ nstart,nend)
+	|| !nstart)
+	return false;
+nlppp->sem_ = new RFASem(new Iloopctl(isbreak, nstart->getData()->getLine()));
+return true;
+}
+
 
 
 

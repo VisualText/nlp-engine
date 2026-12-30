@@ -70,6 +70,7 @@ ruleid_	= 0;
 eltid_	= 0;
 recid_	= 0;																	// 05/30/00 AM.
 region_	= region;
+loopdepth_ = 0;
 label_	= false;
 nlp_		= 0;																	// 12/22/01 AM.
 
@@ -171,6 +172,7 @@ ruleid_	= 0;
 eltid_	= 0;
 recid_	= 0;
 region_	= REGNULL;
+loopdepth_ = 0;
 label_	= false;
 nlp_		= 0;																	// 12/22/01 AM.
 }
@@ -199,6 +201,7 @@ dest->ruleid_	= orig->ruleid_;
 dest->eltid_	= orig->eltid_;
 dest->recid_	= orig->recid_;
 dest->region_	= orig->region_;
+dest->loopdepth_ = orig->loopdepth_;
 dest->label_	= orig->label_;
 dest->nlp_		= orig->nlp_;
 }

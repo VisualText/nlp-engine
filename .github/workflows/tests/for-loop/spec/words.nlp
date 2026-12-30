@@ -1,0 +1,32 @@
+###############################################
+# FILE:     words.nlp
+# SUBJ:     for, break and continue are keywords in code only. In rules
+#           they are still plain words to match. Log() is in loops.nlp.
+###############################################
+
+@NODES _ROOT
+
+@CHECK
+for (L("i") = 0; L("i") < 5; L("i")++) {
+	if (L("i") == 3) break;
+}
+if (L("i") != 3) fail();
+@@CHECK
+@POST
+for (L("i") = 1; L("i") <= 3; L("i")++) {
+	if (L("i") == 2) continue;
+	Log("rule turn " + str(L("i")) + ": " + N("$text",1));
+}
+single();
+@@POST
+@RULES
+_forphrase <- for [s] a [s] @@
+@@RULES
+
+@POST
+Log("word: " + N("$text",1));
+single();
+@@POST
+@RULES
+_word <- _xWILD [one match=(break continue)] @@
+@@RULES

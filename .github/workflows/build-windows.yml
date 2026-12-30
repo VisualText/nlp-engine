@@ -2392,6 +2392,37 @@ jobs:
             echo "[$T] the output is the same, interpreted and compiled"
           done
 
+      - name: "for, break and continue, interpreted and compiled"
+        shell: bash
+        run: |
+          set -eo pipefail
+          # for, break and continue are keywords in code and plain words in rules.
+          # A loop that never ends is a failure here, hence the time limits.
+          FIX=.github/workflows/tests/for-loop
+          LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+          mkdir -p "$FIX/logs"
+          timeout 60 ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(cat "$FIX"/input/text.txt_log/*.txt | tr -d '\r'); then
+            echo "FAIL(for-loop): interpreted output differs from expected"; exit 1
+          fi
+          cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$FIX/build" --config Release
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          timeout 60 ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(for-loop): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
+          if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(cat "$FIX"/input/text.txt_log/*.txt | tr -d '\r'); then
+            echo "FAIL(for-loop): compiled output differs from expected"; exit 1
+          fi
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.*
+          echo "[for-loop] loops run the same, interpreted and compiled"
+
       - name: "Match lists and long strings, interpreted and compiled (#858 #859)"
         shell: bash
         run: |

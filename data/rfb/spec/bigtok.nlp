@@ -160,6 +160,7 @@ _LIT <- _xWILD [s one match=(
 	N X G P s
 	L			# LOCAL VARS FOR USER-DEFINED FNS.	# 03/09/02 AM.
 	if else while return
+	for break continue	# 12/30/26 DD.
 	)] @@		# 11/06/99 AM.
 
 

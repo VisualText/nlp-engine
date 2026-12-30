@@ -479,6 +479,14 @@ else if (!strcmp_i(func, _T("ifelse")))										// 11/12/99 AM.
 	return PostRFA::postRFAifelse(args,nlppp);
 else if (!strcmp_i(func, _T("whilestmt")))									// 08/31/00 AM.
 	return PostRFA::postRFAwhilestmt(args,nlppp);
+else if (!strcmp_i(func, _T("rfaforhead")))								// 12/30/26 DD.
+	return PostRFA::postRFAforhead(args,nlppp);
+else if (!strcmp_i(func, _T("rfaforstmt")))
+	return PostRFA::postRFAforstmt(args,nlppp);
+else if (!strcmp_i(func, _T("rfabreakstmt")))
+	return PostRFA::postRFAloopctl(args,nlppp,true);
+else if (!strcmp_i(func, _T("rfacontinuestmt")))
+	return PostRFA::postRFAloopctl(args,nlppp,false);
 else if (!strcmp_i(func, _T("rfaexpr")))										// 11/10/99 AM.
 	return PostRFA::postRFAexpr(args,nlppp);
 else if (!strcmp_i(func, _T("rfaunary")))									// 11/11/99 AM.
@@ -2192,9 +2200,11 @@ if (nlppp->nlookahead_)											// 09/16/08 AM.
 		nlppp->parse_->errOut(&gerrStr,false);
 		}
 	}
-else if (num2 > nlppp->len_)									// 09/16/08 AM.
+// Only compiled code sets len_; here, count the matched elements. Before,
+// oldgroup() failed in every rule without a lookahead.		// 12/30/26 DD.
+else if (num2 > nodes->length())								// 09/16/08 AM.
 	{
-	num2 = nlppp->len_;											// 09/16/08 AM.
+	num2 = nodes->length();										// 09/16/08 AM.
 	std::_t_strstream gerrStr;
 	gerrStr << _T("[group: 2nd number too large.]") << std::ends;
 	nlppp->parse_->errOut(&gerrStr,false);
