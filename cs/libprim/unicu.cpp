@@ -1,5 +1,7 @@
 #include "prim/unicu.h"
 
+#include "unicode/uscript.h"
+
 #include <string.h>
 
 using namespace unicu;
@@ -61,27 +63,22 @@ bool unicu::isSingle(UChar32 c) {
 	return isChinese(c) || isEmoji(c);
 }
 
+// A letter of the Han script. Chinese is written without spaces, so the
+// tokenizers make a token of each one.					// #908
 bool unicu::isChinese(UChar32 c) {
-	return (
-		(0x4E00 <= c && c <= 0x9FFF) ||
-		(0x3400 <= c && c <= 0x4DBF) ||
-		(0x20000 <= c && c <= 0x2A6DF) ||
-		(0x2A700 <= c && c <= 0x2B73F) ||
-		(0x2B740 <= c && c <= 0x2B81F) ||
-		(0x2B820 <= c && c <= 0x2CEAF) ||
-		(0xF900 <= c && c <= 0xFAFF) ||
-		(0x2F800 <= c && c <= 0x2FA1F) ||
-		(c >= 0x20000 && u_hasBinaryProperty(c, UCHAR_UNIFIED_IDEOGRAPH))	// Later extensions.
-	);
+	UErrorCode err = U_ZERO_ERROR;
+	return c >= 0x80 && uscript_getScript(c, &err) == USCRIPT_HAN && u_isUAlphabetic(c);
 }
 
-// Planes 2 and 3 (U+20000 to U+3FFFF) hold rare Chinese characters, not emoji.
+// Emoji by Unicode's properties. Emoji that are also ordinary text signs stay
+// what they were: letterlike and punctuation ones, (c) (R) TM !! and so on,
+// which come before the arrows (U+2190).				// #908
 bool unicu::isEmoji(UChar32 c) {
-	return (
-		(0x1F004 <= c && c <= 0x1FFFF) ||
-		(0x40000 <= c && c <= 0xE007F) ||
-		(0x2194 <= c && c <= 0x2B55)
-	);
+	if (c < 0x2190)
+		return false;
+	return u_hasBinaryProperty(c, UCHAR_EMOJI_PRESENTATION)
+		|| u_hasBinaryProperty(c, UCHAR_EMOJI_MODIFIER)
+		|| (u_hasBinaryProperty(c, UCHAR_EXTENDED_PICTOGRAPHIC) && !u_ispunct(c));
 }
 
 bool unicu::isEmojiJoiner(UChar32 c) {
@@ -90,13 +87,12 @@ bool unicu::isEmojiJoiner(UChar32 c) {
 	);
 }
 
+// What goes on with the emoji before it: a variation selector, a skin tone,
+// or the tags that spell the region of a flag.
 bool unicu::isEmojiVariation(UChar32 c) {
-	return (
-		(0xFE00 <= c && c <= 0xFE0F) ||		// Variation selector
-		(0x1F3FB <= c && c <= 0x1F3FF) ||	// skin tone indicator
-		0x2642 == c ||	// male
-		0x2640 == c		// female
-	);
+	return u_hasBinaryProperty(c, UCHAR_VARIATION_SELECTOR)
+		|| u_hasBinaryProperty(c, UCHAR_EMOJI_MODIFIER)
+		|| ublock_getCode(c) == UBLOCK_TAGS;
 }
 
 bool unicu::isUpper(UChar32 c) {

@@ -231,6 +231,8 @@ else if (unicu::isEmoji(ch))
 	hier = ACON::con_parent(acon_->c_dict_ALPHA);
 	hier = ACON::con_get_child(hier, _T("emoji"));
 	}
+else if (unicu::isSymbol(ch))		// Arrows, math and currency signs.	// #908
+	return acon_->con_add_word_first(name, acon_->c_nlp_PUNCT);
 else if (unicu::isDigit(ch))									// 05/13/99 AM.
 	{
 	// Hacking in a place for phrases that start with digit.
