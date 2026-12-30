@@ -1,0 +1,17 @@
+###############################################
+# FILE:     funcs.nlp
+# SUBJ:     Character tests on text outside ASCII.
+# NOTE:     The loops counted characters against a length in bytes, so
+#           strisalpha and strisdigit said no to every non-ASCII string, and
+#           striscaps said yes to lowercase ones.
+###############################################
+
+@CODE
+"out.txt" << "strisalpha" << " " << strisalpha("я") << " " << strisalpha("блаженъ") << " " << strisalpha("é") << " " << strisalpha("naïve") << " " << strisalpha("λόγος") << " " << strisalpha("中文") << " " << strisalpha("தமிழ்") << " " << strisalpha("яab") << " " << strisalpha("abя") << " " << strisalpha("") << " " << strisalpha("я1") << " " << strisalpha("1я") << " " << strisalpha("бо гъ") << " " << strisalpha("боже!") << " " << strisalpha("бо́г") << "\n";
+"out.txt" << "strisdigit" << " " << strisdigit("٣٤") << " " << strisdigit("१२") << " " << strisdigit("12") << " " << strisdigit("") << " " << strisdigit("٣x") << " " << strisdigit("1я") << " " << strisdigit("я1") << "\n";
+"out.txt" << "striscaps" << " " << striscaps("БОГЪ") << " " << striscaps("ÉTÉ") << " " << striscaps("ABC") << " " << striscaps("Богъ") << " " << striscaps("богъ") << " " << striscaps("БОГъ") << " " << striscaps("été") << " " << striscaps("ÉTé") << "\n";
+"out.txt" << "strisupper" << " " << strisupper("Богъ") << " " << strisupper("богъ") << "\n";
+"out.txt" << "strislower" << " " << strislower("Богъ") << " " << strislower("богъ") << "\n";
+"out.txt" << "strhaspunct" << " " << strhaspunct("богъ") << " " << strhaspunct("богъ!") << "\n";
+"out.txt" << "num " << num("176") + 1 << "\n";
+@@CODE

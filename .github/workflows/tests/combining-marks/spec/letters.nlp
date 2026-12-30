@@ -1,0 +1,16 @@
+###############################################
+# FILE:     letters.nlp
+# SUBJ:     A letter with an accent on it is one letter.
+###############################################
+
+@NODES _ROOT
+
+@POST
+"out.txt" << "capital letter " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xCAPLET @@
+
+@POST
+"out.txt" << "letter " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xLET @@

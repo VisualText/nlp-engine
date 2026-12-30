@@ -402,19 +402,16 @@ if (args && !warned)
 // Get the node's text.  If alphabetic chars are all uppercase, then
 // success.
 _TCHAR *buf;
-_TCHAR ch;
 
 buf = pn->getName();
-if (!(ch = *buf))
+if (!*buf)
 	{
 	std::_t_strstream gerrStr;
 	gerrStr << _T("[Cap pre action: Node with no text.]") << std::ends;
 	errOut(&gerrStr,false);
 	return false;
 	}
-if (!alphabetic(ch))			// 09/22/99 AM.
-	return false;				// NON ALPHABETIC FAILS.	// 01/31/99 AM.
-if (is_upper((_TUCHAR)ch))											// 12/16/01 AM.
+if (unicu::firstIsUpper(buf))
 	return ok;
 return false;
 }

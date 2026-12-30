@@ -891,4 +891,36 @@ for (; *str; ++str)		// Traverse string.
 return buf;
 }
 
+
+/********************************************
+* FN:		C_LITERAL
+* CR:		12/30/26 DD.
+* SUBJ:	Text of a string for a C++ literal in generated code, any length.
+* NOTE:	c_str() with a MAXSTR buffer cut the literal off without a word.
+*			MSVC refuses one literal of more than 16380 bytes, so a long one is
+*			written as adjacent pieces: goes between the quotes of _T("...").
+*			A piece never ends inside a UTF-8 character.
+********************************************/
+
+std::string c_literal(const _TCHAR *str)
+{
+std::string out;
+if (!str)
+	return out;
+_TCHAR chbuf[32];
+long piece = 0;
+for (; *str; ++str)
+	{
+	if (piece >= 8000 && ((_TUCHAR) *str & 0xC0) != 0x80)
+		{
+		out += "\" \"";
+		piece = 0;
+		}
+	_TCHAR *ch = c_char(*str,chbuf);
+	piece += (long) _tcsclen(ch);
+	out += ch;
+	}
+return out;
+}
+
 /******************************************************************************/

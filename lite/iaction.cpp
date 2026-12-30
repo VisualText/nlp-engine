@@ -1101,7 +1101,6 @@ if (top) *fcode << indent << _T("Arun::stmt(");
 // Returns false on a structural failure (matching the legacy code paths
 // that propagate `return false` out of Iaction::genEval).
 auto emitArgExpr = [&](Iarg *iarg) -> bool {
-	_TCHAR buf[MAXSTR+1];
 	long long num = 0;
 	RFASem *sem = 0;
 	switch (iarg->getType())
@@ -1115,7 +1114,7 @@ auto emitArgExpr = [&](Iarg *iarg) -> bool {
 			// lambda-wrapped emission path) deduces _TCHAR* instead of
 			// const char *, matching the existing Arun::* overloads that
 			// take _TCHAR*. Harmless in the legacy inline path too.
-			*fcode << _T("(_TCHAR*)_T(\"") << c_str(iarg->getStr(), buf, MAXSTR) << _T("\")");
+			*fcode << _T("(_TCHAR*)_T(\"") << c_literal(iarg->getStr()) << _T("\")");
 			break;
 		case IANUM:
 			num = iarg->getNum();

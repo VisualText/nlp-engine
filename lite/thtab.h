@@ -925,7 +925,6 @@ _TCHAR buf[MAXSTR];
 _TCHAR arr[1024];
 _TCHAR chain[MAXSTR];
 _TCHAR buf1[MAXSTR+1];
-_TCHAR buf2[MAXSTR+1];
 int linemax=20;		// Limit of elts per line.
 _stprintf(buf, _T("%s%d_%d"), rname,id,recid);
 
@@ -976,9 +975,12 @@ for (ii = 0; ii < size_; ++ii)
 		Gen::eol(rdata);	// 04/04/03 AM.
 
 		// Three-member struct (key, array, len, rulenum array).
-		str_to_lower(sym->getStr(), buf1);
-		*rchain << _T("{") << _T("_T(\"") << c_str(buf1,buf2,MAXSTR) << _T("\"),")
+		bool alloced;
+		_TCHAR *lc = str_to_lower_safe(sym->getStr(), buf1, MAXSTR+1, /*UP*/ alloced);
+		*rchain << _T("{") << _T("_T(\"") << c_literal(lc) << _T("\"),")
 				  << len << _T(",");												// 06/19/00 AM.
+		if (alloced)
+			Chars::destroy(lc);
 		*rchain << chain << _T("},");
 		}
 	*rchain << _T("0};");	// Null termination.

@@ -1,0 +1,3 @@
+dicttokz	nil	# tokenize
+nlp	letters	# _xLET and _xCAPLET with a mark
+nlp	tokens	# what each token is

@@ -2042,7 +2042,6 @@ _TCHAR *gp;																		// 09/23/00 AM.
 // Should see if any element has a pair action.  If not, need not
 // traverse them at all!  (Could have a flag for the interpreted mode,
 // even!)
-_TCHAR buf[MAXSTR+1];
 for (delt = phrase->getFirst(); delt; delt = delt->Right())
 	{
 	gen->setEltid(++count);													// 05/31/00 AM.
@@ -2054,7 +2053,7 @@ for (delt = phrase->getFirst(); delt; delt = delt->Right())
 		*fcode << indent << _T("Arun::group_elt(")							// 09/23/00 AM.
 				 << count  << _T(",")												// 09/23/00 AM.
 				 << _T("_T(\"")
-				 << c_str(gp, buf, MAXSTR)
+				 << c_literal(gp)
 				 << _T("\")")
 				 << _T(",") << _T("nlppp")
 				 << _T(");  /* Group. */");
@@ -2068,7 +2067,7 @@ for (delt = phrase->getFirst(); delt; delt = delt->Right())
 		*fcode << indent << _T("Arun::set_node_name(")					// 05/23/00 AM.
 				 << count  << _T(",")												// 05/23/00 AM.
 				 << _T("_T(\"")
-				 << c_str(ren, buf, MAXSTR)
+				 << c_literal(ren)
 				 << _T("\")")
 				 << _T(",") << _T("nlppp")											// 05/23/00 AM.
 				 << _T(");  /* Rename. */");

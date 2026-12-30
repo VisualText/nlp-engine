@@ -64,6 +64,11 @@ All rights reserved.
 // For pretty printing the algorithm name.
 static _TCHAR algo_name[] = _T("dicttok");
 
+// Room for the lowercase form of any token. internTok() keeps a token under
+// MAXSTR bytes, and lowercasing can make UTF-8 text up to 3 times as long. With
+// MAXSTR bytes, a word of 256 Cyrillic letters overflowed the stack.
+#define LCSIZ (3 * MAXSTR + 4)
+
 // Look up the Capitalized form of a lowercase word ("jumps" -> "Jumps").
 // Single-word lookups try the token as written, then lowercase; a .dict
 // entry written "Jumps" was found only by the exact token "Jumps", never by
@@ -252,7 +257,7 @@ bool DICTTok::ApplyDictFiles() {
 	CONCEPT *con = NULL;
 	_TCHAR *name, *suggested, *str, *lcstr;
 	bool reduceIt = false;
-	_TCHAR buf[PATHSIZ];
+	_TCHAR buf[LCSIZ];
 	_TCHAR conName[MAXSTR];
 	bool litFlag = false;
 
@@ -428,7 +433,7 @@ return true;
 // attributes.
 void DICTTok::lookupTokens(Node<Pn> *node)
 {
-_TCHAR buf[PATHSIZ];
+_TCHAR buf[LCSIZ];
 for (; node; node = node->Right())
 	{
 	Pn *pn = node->getData();
@@ -500,7 +505,7 @@ Node<Pn>* DICTTok::MatchLongest(CONCEPT *con, Node<Pn> *parentN, CONCEPT **end, 
 ********************************************/
 
 CONCEPT *DICTTok::lookupWord(_TCHAR *name) {
-	_TCHAR buf[PATHSIZ];
+	_TCHAR buf[LCSIZ];
 	CONCEPT *con = cg_->findWordConcept(name);
 	if (!con)
 		con = cg_->findWordConcept(str_to_lower(name, buf));
@@ -1069,6 +1074,8 @@ if (len >= MAXSTR)					// FIX.	// 08/06/06 AM.
 	gerrStr << _T("[Intern Token: Too long -- truncating.]") << std::ends;
 	errOut(&gerrStr,false);
 	len = MAXSTR - 1;	// Recover.	// FIX.	// 08/06/06 AM.
+	while (len > 1 && ((_TUCHAR) str[len] & 0xC0) == 0x80)
+		--len;				// Not inside a UTF-8 character.
 	}
 
 // 01/26/99 AM. Building lowercase variant of sym here also.
@@ -1317,6 +1324,9 @@ bool DICTTok::checkCase(_TCHAR *name, Node<Pn> *node, bool &lower, bool &cap, bo
 		if (unicu::isStrLower(name)) {
 			lower = true;
 			found = true;
+		}
+		else if (!unicu::hasUpper(name)) {
+			found = true;		// A script without case: none of the three.
 		}
 		else {
 			cap = true;

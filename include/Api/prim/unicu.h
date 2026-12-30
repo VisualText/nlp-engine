@@ -23,22 +23,25 @@ using namespace icu;
 namespace unicu
 {
     bool isAlphabetic(UChar32 c);
+    bool isMark(UChar32 c);
     bool isDigit(UChar32 c);
     bool isWhiteSpace(UChar32 c);
     bool isPunct(UChar32 c);
     bool isPunct128(UChar32 c);
     bool isSymbol(UChar32 c);
     bool isSingle(UChar32 c);
-    bool isGlyph(UChar32 c);
     bool isChinese(UChar32 c);
-    bool isNepali(UChar32 c);
     bool isEmoji(UChar32 c);
     bool isEmojiJoiner(UChar32 c);
     bool isEmojiVariation(UChar32 c);
-    bool isTamilGlyph(UChar32 c);
     bool isUpper(UChar32 c);
     bool isLower(UChar32 c);
+    bool firstIsUpper(const _TCHAR *str);
+    bool firstIsLower(const _TCHAR *str);
+    bool isOneLetter(const _TCHAR *str);
     bool isStrLower(_TCHAR *str);
+    bool isStrUpper(_TCHAR *str);
+    bool hasUpper(const _TCHAR *str);
     bool isStrWhiteSpace(_TCHAR *str);
     bool isStrAlphabetic(_TCHAR *str);
     int strLen(const UChar *str);

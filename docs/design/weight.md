@@ -1,6 +1,6 @@
 # Showing a form's weight: design
 
-**Status:** built, for engine 5.1.2. It builds on
+**Status:** built, for engine 5.1.4. It builds on
 [morphology files](morph-kbb.md) and [`inflect()`](inflect.md).
 
 In a morphology file, `weight=1` puts a form after another one with the same
@@ -86,7 +86,7 @@ A `weight` that you wrote in your own dictionary is still put on the node.
   the same order.
 - The morphology files don't change.
 - On engine 5.1.1 and earlier, `weight=0` fits nothing: `inflect()` gives 0 and
-  `inflections()` an empty array. The help will say that it needs 5.1.2.
+  `inflections()` an empty array. The help will say that it needs 5.1.4.
 
 ## What this leaves out
 
@@ -119,4 +119,4 @@ A `weight` that you wrote in your own dictionary is still put on the node.
 1. The attribute is called `weight`, as in the file.
 2. It is left out when it is 0, and `weight=0` fits such a reading.
 3. It isn't put on the node.
-4. It is released as 5.1.2.
+4. It is released as 5.1.4.

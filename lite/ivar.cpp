@@ -1551,10 +1551,8 @@ if (!strcmp_i(name, _T("cap")))	// $CAP $cap.	// 01/11/00 AM.
 	// Get the node's text.  If alphabetic chars are all uppercase, then
 	// success.
 	_TCHAR *buf;
-	_TCHAR ch;
 	buf = pn->getName();
-	if ((ch = *buf) && alphabetic(ch)
-		&& is_upper((_TUCHAR)ch))									// 12/16/01 AM.
+	if (unicu::firstIsUpper(buf))
 		num = 1;
 	else
 		num = 0;

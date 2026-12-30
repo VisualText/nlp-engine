@@ -1,0 +1,65 @@
+strisalpha 1 1 1 1 1 1 1 1 1 1 0 0 0 0 1
+strisdigit 1 1 1 1 0 0 0
+striscaps 1 1 1 0 0 0 0 0
+strisupper 1 0
+strislower 0 1
+strhaspunct 0 1
+num 177
+[слов][«да»][34][я]
+новый > [год] noun
+корень [дети][слово][34][да нет][внук][я]
+٣x b d e
+lengths 600 341 700 540 9300
+ends 789 эюя дело эюя
+escapes 1
+cap Богъ
+cap СЛОВО
+cap Λόγος
+cap Élan
+cap Word
+caplet Я
+let я
+let 中
+let 文
+caplet in list Я
+cap test Богъ
+cap test СЛОВО
+cap test Λόγος
+cap test Élan
+cap test Word
+cap test Я
+long word matched
+long word matched
+[Богъ] text[Богъ] raw[Богъ] type alpha alpha 1 cap 1 upper 0 lower 0 attrs 1,0,0
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[бл҃же́нъ] text[бл҃же́нъ] raw[бл҃же́нъ] type alpha alpha 1 cap 0 upper 0 lower 1 attrs 0,0,1
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[12] text[12] raw[12] type num alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[\n] text[ ] raw[\n] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[_long] text[СЛОВО] raw[СЛОВО] type node alpha 1 cap 1 upper 1 lower 0 attrs 0,0,0
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[_long] text[яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя] raw[яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя] type node alpha 1 cap 0 upper 0 lower 1 attrs 0,0,0
+[\n] text[ ] raw[\n] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[Λόγος] text[Λόγος] raw[Λόγος] type alpha alpha 1 cap 1 upper 0 lower 0 attrs 1,0,0
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[Élan] text[Élan] raw[Élan] type alpha alpha 1 cap 1 upper 0 lower 0 attrs 1,0,0
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[Word] text[Word] raw[Word] type alpha alpha 1 cap 1 upper 0 lower 0 attrs 1,0,0
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[word] text[word] raw[word] type alpha alpha 1 cap 0 upper 0 lower 1 attrs 0,0,1
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[Я] text[Я] raw[Я] type alpha alpha 1 cap 1 upper 1 lower 0 attrs 1,1,0
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[я] text[я] raw[я] type alpha alpha 1 cap 0 upper 0 lower 1 attrs 0,0,1
+[\n] text[ ] raw[\n] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[العربية] text[العربية] raw[العربية] type alpha alpha 1 cap 0 upper 0 lower 0 attrs 0,0,0
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[עברית] text[עברית] raw[עברית] type alpha alpha 1 cap 0 upper 0 lower 0 attrs 0,0,0
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[中] text[中] raw[中] type alpha alpha 1 cap 0 upper 0 lower 0 attrs 0,0,0
+[文] text[文] raw[文] type alpha alpha 1 cap 0 upper 0 lower 0 attrs 0,0,0
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[한국어] text[한국어] raw[한국어] type alpha alpha 1 cap 0 upper 0 lower 0 attrs 0,0,0
+[ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
+[हिन्दी] text[हिन्दी] raw[हिन्दी] type alpha alpha 1 cap 0 upper 0 lower 0 attrs 0,0,0
+[\n] text[ ] raw[\n] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0

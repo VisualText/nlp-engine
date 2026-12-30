@@ -1,0 +1,25 @@
+letter е́
+capital letter Е́
+letter है
+strisalpha 110000
+[бо́г] alpha cap 00 upper 00 lower 11 noun 1 adv 0
+[БО́Г] alpha cap 11 upper 11 lower 00 noun 1 adv 0
+[Бо́г] alpha cap 11 upper 00 lower 00 noun 1 adv 0
+[е́] alpha cap 00 upper 00 lower 11 noun 0 adv 0
+[Е́] alpha cap 11 upper 11 lower 00 noun 0 adv 0
+[ที่นี่] alpha cap 00 upper 00 lower 00 noun 0 adv 1
+[বাংলাদেশ্ক] alpha cap 00 upper 00 lower 00 noun 0 adv 0
+[తెలుగు్క] alpha cap 00 upper 00 lower 00 noun 0 adv 0
+[हिन्दी] alpha cap 00 upper 00 lower 00 noun 0 adv 0
+[है] alpha cap 00 upper 00 lower 00 noun 0 adv 0
+[।] punct cap 00 upper 00 lower 00 noun 0 adv 0
+[कक्षा] alpha cap 00 upper 00 lower 00 noun 0 adv 0
+[५] num cap 00 upper 00 lower 00 noun 0 adv 0
+[தமிழ்] alpha cap 00 upper 00 lower 00 noun 0 adv 0
+[كَتَبَ] alpha cap 00 upper 00 lower 00 noun 0 adv 0
+[שָׁלוֹם] alpha cap 00 upper 00 lower 00 noun 0 adv 0
+[Việt] alpha cap 11 upper 00 lower 00 noun 0 adv 0
+[сло́во бо́жие] node cap 00 upper 00 lower 10 noun 0 adv 0
+[5] num cap 00 upper 00 lower 00 noun 0 adv 0
+[́] ctrl cap 00 upper 00 lower 00 noun 0 adv 0
+[́] ctrl cap 00 upper 00 lower 00 noun 0 adv 0

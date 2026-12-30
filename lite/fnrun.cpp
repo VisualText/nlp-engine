@@ -7575,23 +7575,7 @@ bool Arun::strisdigit(
 if (!str1)
 	str1 = Parse::emptyStr();
 
-icu::StringPiece sp(str1);
-const char *spd = sp.data();
-int32_t length = sp.length();
-
-UChar32 c = 1;
-int32_t s = 0;
-int i = 0;
-
-while (c && i<length) {
-	U8_NEXT(spd, s, length, c);
-	if (!unicu::isDigit(c)) {
-		return false;
-	}
-	i++;
-}
-
-return true;
+return unicu::isNumeric(str1);
 }
 
 
@@ -7637,23 +7621,7 @@ bool Arun::strisalpha(
 if (!str1)
 	str1 = Parse::emptyStr();
 
-icu::StringPiece sp(str1);
-const char *spd = sp.data();
-int32_t length = sp.length();
-
-UChar32 c = 1;
-int32_t s = 0;
-int i = 0;
-
-while (c && i<length) {
-	U8_NEXT(spd, s, length, c);
-	if (!unicu::isAlphabetic(c)) {
-		return false;
-	}
-	i++;
-}
-
-return true;
+return unicu::isStrAlphabetic(str1);
 }
 
 
@@ -13109,9 +13077,7 @@ return new RFASem(str, RSSTR);
 
 bool Arun::strisupper(Nlppp *nlppp, _TCHAR *str)
 {
-if (str && *str && is_upper(*str))										// 12/16/01 AM.
-	return true;
-return false;
+return unicu::firstIsUpper(str);
 }
 
 bool Arun::strisupper(Nlppp *nlppp, RFASem *sem)
@@ -13137,9 +13103,7 @@ switch (sem->getType())
 		break;
 	}
 delete sem;
-if (str && *str && is_upper(*str))										// 12/16/01 AM.
-	return true;
-return false;
+return unicu::firstIsUpper(str);
 }
 
 bool Arun::strisupper(	// 07/11/03 AM.
@@ -13160,9 +13124,7 @@ return false;
 
 bool Arun::strislower(Nlppp *nlppp, _TCHAR *str)
 {
-if (str && *str && is_lower(*str))										// 12/16/01 AM.
-	return true;
-return false;
+return unicu::firstIsLower(str);
 }
 
 bool Arun::strislower(Nlppp *nlppp, RFASem *sem)
@@ -13188,9 +13150,7 @@ switch (sem->getType())
 		break;
 	}
 delete sem;
-if (str && *str && is_lower(*str))										// 12/16/01 AM.
-	return true;
-return false;
+return unicu::firstIsLower(str);
 }
 
 bool Arun::strislower(	// 07/11/03 AM.
