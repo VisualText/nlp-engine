@@ -35,11 +35,16 @@ build() {
   fi
 }
 
-# The text a run wrote: every .txt file in its log folder, in name order. A
+# The text a run wrote: every .txt file in its log folder, in name order, but
+# not retext.txt, the CML tokenizer's own copy of the text it read. A
 # test that writes none is judged by what it prints instead.
 output() {
   local FIX=$1 out=$2
-  cat "$FIX"/input/text.txt_log/*.txt 2>/dev/null | tr -d '\r' > "$out" || true
+  local f
+  for f in "$FIX"/input/text.txt_log/*.txt; do
+    case $f in */retext.txt) continue ;; esac
+    [ ! -f "$f" ] || cat "$f"
+  done | tr -d '\r' > "$out"
   [ -s "$out" ] || grep -avE '^\[' "$FIX.stdout" | tr -d '\r' > "$out" || true
 }
 
