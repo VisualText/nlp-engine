@@ -473,7 +473,7 @@ Node<Pn>* DICTTok::MatchLongest(CONCEPT *con, Node<Pn> *parentN, CONCEPT **end, 
 			parentN = parentN->pRight;
 		}
 		else {
-			if (!_tcsicmp(conName, pnName)) {
+			if (!strcmp_i(conName, pnName)) {	// Any alphabet.	// #903
 				*end = next;
 				length = len;
 				pn = parentN;

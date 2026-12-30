@@ -1,0 +1,56 @@
+###############################################
+# FILE:     preactions.nlp
+# SUBJ:     @PRE actions count characters and ignore case in any alphabet.
+###############################################
+
+@NODES _ROOT
+
+@PRE
+<1,1> regexp("сл?во");
+@POST
+"out.txt" << "regexp('сл?во'): " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA @@
+
+@PRE
+<1,1> regexp("с*е");
+@POST
+"out.txt" << "regexp('с*е'): " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA @@
+
+@PRE
+<1,1> regexpi("сл*");
+@POST
+"out.txt" << "regexpi('сл*'): " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA @@
+
+@PRE
+<1,1> regexpi("ab*");
+@POST
+"out.txt" << "regexpi('ab*'): " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA @@
+
+@PRE
+<1,1> length(3);
+@POST
+"out.txt" << "length(3): " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA @@
+
+@PRE
+<1,1> lengthr(8,9);
+@POST
+"out.txt" << "lengthr(8,9): " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA @@
+
+@PRE
+<1,1> numrange(1,20);
+@POST
+"out.txt" << "numrange(1,20): " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xNUM @@
+

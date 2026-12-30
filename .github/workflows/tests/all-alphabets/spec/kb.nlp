@@ -1,0 +1,11 @@
+###############################################
+# FILE:     kb.nlp
+# SUBJ:     attrwithval() is 1 when the value matches, in any case.
+###############################################
+
+@CODE
+G("con") = getconcept(findroot(),"apple");
+addstrval(G("con"),"colour","Красный");
+addstrval(G("con"),"colour","red");
+"out.txt" << "attrwithval " << attrwithval(G("con"),"colour","red") << attrwithval(G("con"),"colour","красный") << attrwithval(G("con"),"colour","blue") << "\n";
+@@CODE

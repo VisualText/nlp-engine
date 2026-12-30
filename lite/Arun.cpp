@@ -4868,7 +4868,7 @@ if (len1 < 0 || len2 < 0 || (len1 > len2))
 
 Pn *pn = Pat::leafNode(nlppp->node_)->getData();
 
-long long len = _tcsclen(pn->getName());
+long long len = u_strlen(pn->getName());	// Characters.	// #899
 if ((len >= len1) && (len <= len2))
 	return true;
 return false;
@@ -5342,7 +5342,7 @@ Pn *pn = nlppp->node_->getData();
 if (!pn)
 	return false;
 _TCHAR *nstr = pn->pnStr();
-bool ok = Regexp::regexp_match(nstr,str);
+bool ok = Regexp::regexpi_match(nstr,str);
 Chars::destroy(nstr);			// Free up buffer.
 return ok;
 }
@@ -5361,7 +5361,7 @@ Pn *pn = nlppp->node_->getData();
 if (!pn)
 	return false;
 _TCHAR *nstr = pn->pnStr();
-bool ok = Regexp::regexp_match(nstr,str);
+bool ok = Regexp::regexpi_match(nstr,str);
 Chars::destroy(nstr);			// Free up buffer.
 return ok;
 }

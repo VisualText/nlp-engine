@@ -412,6 +412,17 @@ void Tok::nextTok(
 					lastEnd = end;
 					U8_NEXT(s, end, length, c);
 					++ulen;
+					// A joiner between letters is part of the word.		// #901
+					if (unicu::isJoiner(c) && end < length) {
+						int32_t next = end;
+						UChar32 c2;
+						U8_NEXT(s, next, length, c2);
+						if ((unicu::isAlphabetic(c2) || unicu::isMark(c2)) && !unicu::isSingle(c2)) {
+							end = next;
+							c = c2;
+							++ulen;
+						}
+					}
 				}
 				end -= end - lastEnd;
 			}

@@ -178,11 +178,11 @@ bool ok;
 while (*fmptr_)	// While there's input buffer.
 	{
 	ok = false;
-	if (_istdigit(*fmptr_))	// Assume standard CML line.
+	if (_istdigit((_TUCHAR)*fmptr_))	// Assume standard CML line.
 		ok = getCMLline();
 	else if (*fmptr_ == _T('<'))
 		ok = getCMLpagetag();
-	else if (_istspace(*fmptr_))
+	else if (_istspace((_TUCHAR)*fmptr_))
 		ok = getCMLblank();	// Accept and ignore line starting with whitespace.
 
 	if (!ok)
@@ -560,11 +560,35 @@ return true;
 
 
 /********************************************
+* FN:		CMLCHAR
+* SUBJ:	The character at a place in the text, and its length in bytes. (#904)
+********************************************/
+
+static inline UChar32 cmlchar(const _TCHAR *ptr, /*UP*/ int32_t &len)
+{
+UChar32 c;
+len = 0;
+U8_NEXT(ptr, len, -1, c);
+return c;
+}
+
+// Does the character go on with the word before it, as in Tok::nextTok?
+static inline bool cmlinword(const _TCHAR *ptr, UChar32 c, int32_t len)
+{
+if (unicu::isJoiner(c))		// Only if the word goes on after it.
+	{
+	int32_t next;
+	c = cmlchar(ptr + len, next);
+	}
+return (unicu::isAlphabetic(c) || unicu::isMark(c)) && !unicu::isSingle(c);
+}
+
+
+/********************************************
 * FN:		GETCMLTOKEN
 * CR:		08/20/08 AM.
 * SUBJ:	Get a token from current CML line.
 * RET:	True if didn't see end of line etc.  Else false.
-* NOTE:	Ignoring any UNICODE issues for now.
 ********************************************/
 
 bool CMLTok::getCMLtoken()
@@ -591,31 +615,32 @@ long ulen = 0;	// [UNICODE]	// 06/15/22 AM.
 long ustart = toupos_;	// [UNICODE]	// 06/15/22 AM.
 
 // ALPHABETIC TOKEN
-if (alphabetic(*fmptr_))
+// By characters, not bytes: letters of any alphabet, with their marks. (#904)
+int32_t clen;
+UChar32 c = cmlchar(fmptr_, clen);
+if (unicu::isAlphabetic(c))
 	{
-	*ptr_ = *fmptr_;
-	++len;
-	++ulen;	// [UNICODE MOD]	// 06/15/22 AM.
-	barcodeChar(*fmptr_);
 	bool any_lower = false;
 	bool any_upper = false;
-	if (is_upper((_TUCHAR)*fmptr_))
-		any_upper = true;
-	else
-		any_lower = true;
-	while (alphabetic(*++fmptr_))
+	bool single = unicu::isSingle(c);	// Chinese: a token for each character.
+	do
 		{
-		++fmpos_;
-		*++ptr_ = *fmptr_;
-		++len;
-		++ulen;	// [UNICODE MOD]	// 06/15/22 AM.
-		barcodeChar(*fmptr_);
-		if (is_upper((_TUCHAR)*fmptr_))
+		if (unicu::isUpper(c))
 			any_upper = true;
-		else
+		else if (unicu::isLower(c))
 			any_lower = true;
+		if (clen == 1)
+			barcodeChar(*fmptr_);
+		for (int32_t ii = 0; ii < clen; ++ii)
+			*ptr_++ = *fmptr_++;
+		len += clen;
+		fmpos_ += clen;
+		++ulen;	// [UNICODE MOD]	// 06/15/22 AM.
+		++fmupos_;
+		c = cmlchar(fmptr_, clen);
 		}
-	++fmpos_;
+	while (!single && cmlinword(fmptr_, c, clen));
+	--ptr_;	// Last char filled.
 //	*++ptr_ = '\0';	// Terminate str.
 	// Make token.
 	// Attach to parse tree.
@@ -628,8 +653,8 @@ if (alphabetic(*fmptr_))
 	// From pointers are already at lookahead.
 
 	// Collect data.
-	wlen_ += len;
-	walphas_ += len;
+	wlen_ += ulen;
+	walphas_ += ulen;
 	// [UNICODE MOD]	// What to do about word length.	// 06/15/22 AM.
 
 	if (Arun::spellword(0,str))
@@ -644,7 +669,7 @@ if (alphabetic(*fmptr_))
 		}
 
 	// Single-letter cap being counted as cap here.
-	if (!any_lower && len > 1)
+	if (any_upper && !any_lower && ulen > 1)
 		{
 		++luppers_;	// Uppercase only.
 		replaceNum(tok_,_T("upper"),1);
@@ -660,6 +685,12 @@ if (alphabetic(*fmptr_))
 			lfirst_ = _T("cap");
 		llast_ = _T("cap");
 		}
+	else if (!any_lower)	// A script without capitals.	// #904
+		{
+		if (!lfirst_)
+			lfirst_ = _T("alpha");
+		llast_ = _T("alpha");
+		}
 	else
 		{
 		++llowers_;	// All lowercase.
@@ -673,58 +704,68 @@ if (alphabetic(*fmptr_))
 	return true;
 	}
 
-// OTHER EXTENDED ANSI CHAR.
-if (*fmptr_ < 0)
+// OTHER NON-ASCII CHAR.	// #904
+if (clen > 1 && !unicu::isDigit(c))
 	{
+	enum Pntype typ = PNCTRL;
+	_TCHAR *kind = _T("ctrl");
+	if (unicu::isEmoji(c))
+		typ = PNEMOJI;
+	else if (unicu::isPunct(c) || unicu::isSymbol(c))
+		{
+		typ = PNPUNCT;
+		kind = _T("punct");
+		++wlen_;
+		++wpuncts_;
+		}
 	// Put from vars at lookahead.
-	*ptr_++ = *fmptr_++;
-	++fmpos_;
-	++len;
+	for (len = 0; len < clen; ++len)
+		*ptr_++ = *fmptr_++;
+	fmpos_ += len;
 	++fmupos_;	// [UNICODE MOD]	// 06/15/22 AM.
 	++ulen;	// [UNICODE MOD]	// 06/15/22 AM.
-	makeToknode(o_start,len, ustart, ulen, PNCTRL,toptr_);	// [UNICODE]	// 06/15/22 AM.
-	++topos_;
+	makeToknode(o_start,len, ustart, ulen, typ,toptr_);	// [UNICODE]	// 06/15/22 AM.
+	topos_ += len;
 	++toupos_;	// [UNICODE MOD]	// 06/15/22 AM.
 
 	toptr_ = ptr_;
 	if (!lfirst_)
-		lfirst_ = _T("ctrl");
-	llast_ = _T("ctrl");
+		lfirst_ = kind;
+	llast_ = kind;
 	llasteos_ = llastcolon_ = 0;
 	return true;
 	}
 
 // NUMERIC TOKEN
-if (_istdigit(*fmptr_) && *fmptr_ > 0)
+if (unicu::isDigit(c))
 	{
-	*ptr_ = *fmptr_;
-	++len;
-	++ulen;	// [UNICODE MOD]	// 06/15/22 AM.
-	barcodeChar(*fmptr_);
-	while (_istdigit(*++fmptr_) && *fmptr_ > 0)
+	do
 		{
-		++fmpos_;
-		*++ptr_ = *fmptr_;
-		++len;
-		++fmupos_;	// [UNICODE MOD]	// 06/15/22 AM.
+		if (clen == 1)
+			barcodeChar(*fmptr_);
+		for (int32_t ii = 0; ii < clen; ++ii)
+			*ptr_++ = *fmptr_++;
+		len += clen;
+		fmpos_ += clen;
 		++ulen;	// [UNICODE MOD]	// 06/15/22 AM.
-		barcodeChar(*fmptr_);
+		++fmupos_;
+		c = cmlchar(fmptr_, clen);
 		}
-	++fmpos_;
-	++fmupos_;	// [UNICODE MOD]	// 06/15/22 AM.
+	while (unicu::isDigit(c));
+	--ptr_;	// Last char filled.
 //	*++ptr_ = '\0';	// Terminate str.
 	// Make token.
 	// Attach to parse tree.
 	makeToknode(o_start,len,ustart,ulen,PNNUM,toptr_);
 	// Update state.
 	topos_ += len;
-	++toupos_;	// [UNICODE MOD]	// 06/15/22 AM.
+	toupos_ += ulen;	// [UNICODE MOD]	// 06/15/22 AM.
 	toptr_ = ++ptr_;	// Sitting on the char position to fill next.
 	// From pointers are already at lookahead.
 
 	// Collect data.
-	wlen_ += len;
-	wnums_ += len;
+	wlen_ += ulen;
+	wnums_ += ulen;
 
 	if (!lfirst_)
 		lfirst_ = _T("num");
@@ -778,7 +819,7 @@ if (_istpunct((_TUCHAR)*fmptr_))
 
 
 // Get whitespace -- shouldn't be any here.
-if (_istspace(*fmptr_))
+if (_istspace((_TUCHAR)*fmptr_))
 	return false;
 
 // CTRL CHAR TOKEN
@@ -1021,7 +1062,7 @@ return true;
 bool CMLTok::getCMLblank()
 {
 // Grab and throw away this line.
-while (*fmptr_ && _istspace(*fmptr_))
+while (*fmptr_ && _istspace((_TUCHAR)*fmptr_))
 	{
 	++fmptr_;
 	++fmpos_;
@@ -1042,10 +1083,11 @@ return true;
 
 bool CMLTok::skipBlanks()
 {
-while (*fmptr_ && _istspace(*fmptr_) && *fmptr_ != '\n')
+int32_t clen;
+while (*fmptr_ && *fmptr_ != '\n' && unicu::isWhiteSpace(cmlchar(fmptr_, clen)))
 	{
-	++fmptr_;
-	++fmpos_;
+	fmptr_ += clen;
+	fmpos_ += clen;
 	++fmupos_;	// [UNICODE MOD]	// 06/15/22 AM.
 	}
 

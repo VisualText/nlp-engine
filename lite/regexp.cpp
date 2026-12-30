@@ -173,7 +173,11 @@ int ii = 0;
 while (ii < elt_[count].qms)
 	{
 	++ii;
-	if (!*++str)
+	// Skip one character, however many bytes it has.	// #896
+	int32_t clen = 0;
+	U8_FWD_1(str, clen, -1);
+	str += clen;
+	if (!*str)
 		{
 		// Ran out of string.
 		if (ii < elt_[count].qms || elt_[count].alpha)
@@ -243,114 +247,6 @@ return false;
 
 
 /********************************************
-* FN:		MATCHI
-* CR:		03/26/09 AM.
-* NOTE:	Recursive match of pattern. (Case insensitive)
-********************************************/
-
-bool Regexp::matchi(
-	int count,	// Zero based counter for where we are in pattern.
-	_TCHAR *str	// Remaining text to be matched.
-	)
-{
-if (count < 0)
-	return false;	// Bad data check.
-if (count > elts_)
-	{
-	if (!str || !*str)
-		return true;	// Presumably reached end of pattern.
-	return false;
-	}
-
-// Match the current element.
-
-// No string left to match.
-if (!str || !*str)
-	{
-	// String gone, so current element should be wild or nil.
-	if (elt_[count].alpha)
-		return false;
-	if (elt_[count].qms)
-		return false;
-	return true;	// If wild or empty, it's ok.
-	}
-
-// If there are question marks, skip same number of chars.
-int ii = 0;
-while (ii < elt_[count].qms)
-	{
-	++ii;
-	if (!*++str)
-		{
-		// Ran out of string.
-		if (ii < elt_[count].qms || elt_[count].alpha)
-			return false;
-		return true;
-		}
-	}
-
-// Only the last element may omit an alpha.
-if (!(elt_[count].alpha))
-	{
-	if (elt_[count].stars)
-		return true;
-	if (!str || !*str)
-		return true;
-	return false;
-	}
-
-bool wild = (elt_[count].stars > 0);
-
-// Now we're at the alpha.
-int slen = _tcslen(str);
-int xlen = _tcslen(elt_[count].alpha);
-
-// If not wild, must match the alpha now.
-if (!wild)
-	{
-	if (slen < xlen)
-		return false;	// String not long enough.
-	if (strcmp_ni(str,elt_[count].alpha,xlen))	// Nonmatch.
-		return false;
-	// ALPHA MATCH.
-	// Set up to match the rest of the elements.
-	// Recurse into matchi, NOT match: the latter compares case-sensitively,
-	// so going through it dropped case-insensitivity for every element
-	// after the first.	// 08/03/26 DD.
-	return matchi(1+count,str+xlen);
-	}
-
-// Wild.
-// Try to match it.  If succeeeded, match next element.
-bool ok = false;
-if (slen < xlen)
-	return false;	// String not long enough.
-if (!strcmp_ni(str,elt_[count].alpha,xlen))	// Match.
-	{
-	ok = matchi(1+count,str+xlen);	// 08/03/26 DD.
-	if (ok)
-		return true;
-	// Since we are a wildcard, we get to move right...
-	}
-
-// If failed, move right iteratively, repeat match.
-while (*++str)
-	{
-	--slen;	// String is shorter.
-	if (slen < xlen)
-		return false;
-	if (!strcmp_ni(str,elt_[count].alpha,xlen))	// Match.
-		{
-		ok = matchi(1+count,str+xlen);	// 08/03/26 DD.
-		if (ok)
-			return true;
-		// Since we are a wildcard, we get to move right...
-		}
-	}
-
-return false;
-}
-/********************************************
 * FN:		Class-Wide Functions
 ********************************************/
 
@@ -392,7 +288,7 @@ return ok;
 * CR:		03/26/09 AM.
 * RET:	1 = match. 0 = not match.
 * NOTE:	Regular expression can include *, ? for now.
-*	Case sensitive matching.
+*	Case insensitive matching.
 *
 **************************************************/
 
@@ -404,16 +300,10 @@ bool Regexp::regexpi_match(
 if (!str || !*str || !xstr || !*xstr)
 	return false;
 
-// Internalize pattern.
-Regexp pattern;
-bool ok = pattern.init(xstr);
-if (!ok)
-	return false;
-
-// Recursively match each element of pattern to string.
-ok = pattern.matchi(0,str);
-
-return ok;
+// Ignore case by removing it from both sides, in any alphabet.	// #896
+std::string fstr = unicu::foldCase(str);
+std::string fxstr = unicu::foldCase(xstr);
+return regexp_match(&fstr[0], &fxstr[0]);
 }
 
 

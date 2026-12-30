@@ -1,0 +1,50 @@
+###############################################
+# FILE:     functions.nlp
+# SUBJ:     String functions work on characters of any alphabet.
+###############################################
+
+@DECL
+elt(L("list"),L("i"))
+{
+return L("list")[L("i")];
+}
+@@DECL
+
+@CODE
+"out.txt" << "strspellcompare('сова','сова') = " << strspellcompare("сова","сова") << "\n";
+"out.txt" << "strspellcompare('кот','рот') = " << strspellcompare("кот","рот") << "\n";
+"out.txt" << "strspellcompare('cat','rat') = " << strspellcompare("cat","rat") << "\n";
+"out.txt" << "strspellcompare('слово','солво') = " << strspellcompare("слово","солво") << "\n";
+"out.txt" << "strspellcompare('recieve','receive') = " << strspellcompare("recieve","receive") << "\n";
+"out.txt" << "strspellcandidate('Слво','слава слово солома') = " << strspellcandidate("Слво","слава слово солома") << "\n";
+"out.txt" << "strspellcandidate('СЛВО','слава слово солома') = " << strspellcandidate("СЛВО","слава слово солома") << "\n";
+"out.txt" << "strspellcandidate('Éln','élan été') = " << strspellcandidate("Éln","élan été") << "\n";
+"out.txt" << "strspellcandidate('Wrod','word ward') = " << strspellcandidate("Wrod","word ward") << "\n";
+"out.txt" << "deaccent('café Élan ñ Æ') = " << deaccent("café Élan ñ Æ") << "\n";
+"out.txt" << "deaccent('Čapek Łódź ő ş Đ Ễ') = " << deaccent("Čapek Łódź ő ş Đ Ễ") << "\n";
+"out.txt" << "deaccent('бо́г и́мя') = " << deaccent("бо́г и́мя") << "\n";
+"out.txt" << "deaccent('ёлка чай Ελλάς') = " << deaccent("ёлка чай Ελλάς") << "\n";
+"out.txt" << "deaccent('हिन्दी が ที่ 한글') = " << deaccent("हिन्दी が ที่ 한글") << "\n";
+"out.txt" << "dejunk('слово é — “x” ‘y’… № © １２') = " << dejunk("слово é — “x” ‘y’… № © １２") << "\n";
+"out.txt" << "dejunk('plain text') = " << dejunk("plain text") << "\n";
+"out.txt" << "strtrim('　 x y  ') = " << strtrim("　 x y  ") << "\n";
+"out.txt" << "'[' + strclean(' a 　b  c ') + ']' = " << "[" + strclean(" a 　b  c ") + "]" << "\n";
+"out.txt" << "strwrap('один　два три',5) = " << strwrap("один　два три",5) << "\n";
+"out.txt" << "strwrap('a b c',2) = " << strwrap("a b c",2) << "\n";
+"out.txt" << "rematch('слово','^сл.во') = " << rematch("слово","^сл.во$") << "\n";
+"out.txt" << "rematch('слово','^[а-я]+') = " << rematch("слово","^[а-я]+$") << "\n";
+"out.txt" << "rematch('СЛОВО','слово') = " << rematch("СЛОВО","слово") << "\n";
+"out.txt" << "rematch('СЛОВО','слово','i') = " << rematch("СЛОВО","слово","i") << "\n";
+"out.txt" << "rematch('да слово нет','bсловоb') = " << rematch("да слово нет","\\bслово\\b") << "\n";
+"out.txt" << "rematch('слово','^w+') = " << rematch("слово","^\\w+$") << "\n";
+"out.txt" << "rematch('cat','^c.t') = " << rematch("cat","^c.t$") << "\n";
+"out.txt" << "rematch('CAT','cat','i') = " << rematch("CAT","cat","i") << "\n";
+"out.txt" << "refind('год 1917 и 1991','([а-я]+) ([0-9]+)')[2] = " << elt(refind("год 1917 и 1991","([а-я]+) ([0-9]+)"),2) << "\n";
+"out.txt" << "refind('Новый год','(.)ый')[1] = " << elt(refind("Новый год","(.)ый"),1) << "\n";
+"out.txt" << "resubst('слово дело','о','а') = " << resubst("слово дело","о","а") << "\n";
+"out.txt" << "resubst('иван петров','(.+) (.+)','2 1 [&] ') = " << resubst("иван петров","(.+) (.+)","$2 $1 [$&] $$") << "\n";
+"out.txt" << "resubst('john smith','(.+) (.+)','2 1 [&] ') = " << resubst("john smith","(.+) (.+)","$2 $1 [$&] $$") << "\n";
+"out.txt" << "resubst('СЛОВО','л','_','i') = " << resubst("СЛОВО","л","_","i") << "\n";
+"out.txt" << "strisalpha('می‌خواهم') = " << strisalpha("می‌خواهم") << "\n";
+"out.txt" << "resubst('é1ñ2',digits) = " << resubst("é1ñ2","[0-9]","<$&>") << "\n";
+@@CODE

@@ -21,6 +21,8 @@ All rights reserved.
 #include <fstream>		// For readfile, readlines.					// 08/03/26 DD.
 #include <iterator>		// For istreambuf_iterator.					// 08/03/26 DD.
 #include <regex>			// For rematch, refind, resubst.				// 08/03/26 DD.
+#include <memory>
+#include <unicode/regex.h>	// Regexes over non-ASCII text.	// #895
 #include <map>			// For the compiled-regex cache.				// 08/03/26 DD.
 #include <set>			// For arrayunique.								// 08/03/26 DD.
 #include <cstdlib>		// For std::atof in arraysort.					// 08/03/26 DD.
@@ -7651,7 +7653,7 @@ if (!str1 || !*str1 || !str2 || !*str2)								// 09/28/00 AM.
 
 // Remember the case of word, if all caps or capitalized.		// 09/28/00 AM.
 bool allcap = all_uppercase(str1);										// 09/28/00 AM.
-bool cap = (is_upper((_TUCHAR)*str1) ? true : false);		// 12/16/01 AM.
+bool cap = unicu::firstIsUpper(str1);	// Any alphabet.	// #892
 // Forget about mix cap!
 
 // Convert to lowercase.													// 09/28/00 AM.
@@ -7678,8 +7680,7 @@ if (allcap)	// Orig word was all caps.									// 09/28/00 AM.
 	}
 else if (cap)			// Orig word was capitalized.					// 09/28/00 AM.
 	{
-	buf[0] = to_upper(buf[0]);												// 12/16/01 AM.
-	parse->internStr(buf, /*UP*/ str);
+	parse->internStr(&unicu::upperFirst(buf)[0], /*UP*/ str);	// #892
 	}
 else	// lower case. (mix cap falls in here also.)					// 09/28/00 AM.
 	parse->internStr(buf, /*UP*/ str);
@@ -7872,7 +7873,7 @@ if (!str || !*str)
 
 // Remember the case of word, if all caps or capitalized.		// 09/28/00 AM.
 bool allcap = all_uppercase(str);										// 09/28/00 AM.
-bool cap = (is_upper((_TUCHAR)*str) ? true : false);		// 12/16/01 AM.
+bool cap = unicu::firstIsUpper(str);	// Any alphabet.	// #892
 // Forget about mix cap!
 
 // Convert to lowercase.													// 09/28/00 AM.
@@ -7926,8 +7927,7 @@ if (allcap)	// Orig word was all caps.									// 09/28/00 AM.
 	}
 else if (cap)			// Orig word was capitalized.					// 09/28/00 AM.
 	{
-	*str = to_upper(*str);													// 12/16/01 AM.
-	parse->internStr(str, /*UP*/ istr);
+	parse->internStr(&unicu::upperFirst(str)[0], /*UP*/ istr);	// #892
 	}
 else	// lower case. (mix cap falls in here also.)					// 09/28/00 AM.
 	parse->internStr(str, /*UP*/ istr);
@@ -11603,15 +11603,24 @@ static bool glob_match_util(
 	const _TCHAR *str
 	)
 {
-const _TCHAR *p = pat;
-const _TCHAR *s = str;
+// Without case, in any alphabet.	// #896
+std::string fpat = unicu::foldCase(pat);
+std::string fstr = unicu::foldCase(str);
+const _TCHAR *p = fpat.c_str();
+const _TCHAR *s = fstr.c_str();
 const _TCHAR *star = 0;		// Last "*" seen in the pattern.
 const _TCHAR *retry = 0;		// Where to resume the string on backtrack.
 
 while (*s)
 	{
-	if (*p == '?'
-	 || (*p && _totlower((_TUCHAR)*p) == _totlower((_TUCHAR)*s)))
+	if (*p == '?')
+		{
+		int32_t clen = 0;			// One character, however many bytes.
+		U8_FWD_1(s, clen, -1);
+		s += clen;
+		++p;
+		}
+	else if (*p == *s && *p != '*')
 		{
 		++p;
 		++s;
@@ -11694,6 +11703,155 @@ catch (const std::regex_error &e)
 	return false;
 	}
 return true;
+}
+
+
+/********************************************
+* FN:		RE_ICU_UTIL
+* SUBJ:	Compile a regex with ICU, caching the compiled object. (#895)
+* RET:	The pattern, or 0 if ICU does not accept it.
+********************************************/
+
+static const icu::RegexPattern *re_icu_util(const _TCHAR *pat, bool nocase)
+{
+static std::map<std::string,std::unique_ptr<icu::RegexPattern> > cache;
+
+std::string key(nocase ? "i:" : "-:");
+key += pat;
+std::map<std::string,std::unique_ptr<icu::RegexPattern> >::iterator it = cache.find(key);
+if (it != cache.end())
+	return it->second.get();
+
+UErrorCode err = U_ZERO_ERROR;
+UParseError perr;
+std::unique_ptr<icu::RegexPattern> compiled(icu::RegexPattern::compile(
+	icu::UnicodeString::fromUTF8(pat), nocase ? UREGEX_CASE_INSENSITIVE : 0, perr, err));
+if (U_FAILURE(err))
+	compiled.reset();
+if (cache.size() >= RE_CACHE_MAX)
+	cache.clear();
+return (cache[key] = std::move(compiled)).get();
+}
+
+
+/********************************************
+* FN:		RE_PICK_UTIL
+* SUBJ:	Compile a pattern for the engine that suits the text. (#895)
+* RET:	False with err set if the pattern is bad.
+*			UP: one of re, icure is set.
+* NOTE:	std::regex works on bytes, so once either side holds a character
+*			outside ASCII the ICU engine does the work: there "." and a class
+*			take a whole character, and \w, \b and the i flag know every
+*			alphabet. ASCII text goes on as before, and so does a pattern that
+*			only std::regex accepts.
+********************************************/
+
+static bool re_ascii(const _TCHAR *str)
+{
+for (; str && *str; ++str)
+	if ((_TUCHAR) *str >= 0x80)
+		return false;
+return true;
+}
+
+static bool re_pick_util(
+	const _TCHAR *pat,
+	const _TCHAR *str,
+	bool nocase,
+	/*UP*/
+	const std::regex* &re,
+	const icu::RegexPattern* &icure,
+	std::string &err
+	)
+{
+re = 0;
+icure = 0;
+bool plain = re_ascii(pat);
+if (plain && !re_compile_util(pat, nocase, /*UP*/ re, err))
+	return false;
+if ((!plain || !re_ascii(str)) && (icure = re_icu_util(pat, nocase)))
+	return true;
+return re || re_compile_util(pat, nocase, /*UP*/ re, err);
+}
+
+
+/********************************************
+* FN:		RE_GROUP
+* SUBJ:	A capture group of an ICU match, as UTF-8; "" if it took no part.
+********************************************/
+
+static std::string re_group(icu::RegexMatcher &m, int32_t n)
+{
+std::string out;
+UErrorCode err = U_ZERO_ERROR;
+icu::UnicodeString text = m.group(n, err);
+if (U_SUCCESS(err))
+	text.toUTF8String(out);
+return out;
+}
+
+
+/********************************************
+* FN:		RE_REPLACE_ICU
+* SUBJ:	Replace every match, with the $ forms std::regex_replace knows.
+********************************************/
+
+static std::string re_replace_icu(
+	const icu::RegexPattern *pat,
+	const _TCHAR *str,
+	const _TCHAR *rep
+	)
+{
+UErrorCode err = U_ZERO_ERROR;
+icu::UnicodeString subj = icu::UnicodeString::fromUTF8(str);
+std::unique_ptr<icu::RegexMatcher> m(pat->matcher(subj, err));
+if (U_FAILURE(err))
+	return str;
+std::string out;
+int32_t last = 0;
+while (m->find(err) && U_SUCCESS(err))
+	{
+	int32_t start = m->start(err);
+	int32_t end = m->end(err);
+	subj.tempSubStringBetween(last, start).toUTF8String(out);
+	last = end;
+	for (const _TCHAR *r = rep; *r; ++r)
+		{
+		if (*r != '$')
+			{
+			out += *r;
+			continue;
+			}
+		_TCHAR next = r[1];
+		if (next == '$')
+			out += '$';
+		else if (next == '&')
+			out += re_group(*m, 0);
+		else if (next == '`')
+			subj.tempSubStringBetween(0, start).toUTF8String(out);
+		else if (next == '\'')
+			subj.tempSubString(end).toUTF8String(out);
+		else if (next >= '0' && next <= '9')
+			{
+			int32_t n = next - '0';
+			if (r[2] >= '0' && r[2] <= '9' && 10 * n + (r[2] - '0') <= m->groupCount())
+				{
+				n = 10 * n + (r[2] - '0');
+				++r;
+				}
+			if (n <= m->groupCount())
+				out += re_group(*m, n);
+			}
+		else
+			{
+			out += '$';
+			continue;
+			}
+		++r;
+		}
+	}
+subj.tempSubString(last).toUTF8String(out);
+return out;
 }
 
 
@@ -12014,15 +12172,23 @@ if (!pat || !*pat)
 	}
 
 const std::regex *re=0;
+const icu::RegexPattern *icure=0;	// #895
 std::string err;
-if (!re_compile_util(pat, nocase, /*UP*/ re, err))
+if (!re_pick_util(pat, str, nocase, /*UP*/ re, icure, err))
 	{
 	snprintf(Errbuf, MAXSTR, _T("[rematch: Bad pattern=%s]"),pat);
 	return parse->errOut(true); // UNFIXED
 	}
 
 bool yes = false;
-if (str && *str)
+if (str && *str && icure)
+	{
+	UErrorCode uerr = U_ZERO_ERROR;
+	icu::UnicodeString subj = icu::UnicodeString::fromUTF8(str);
+	std::unique_ptr<icu::RegexMatcher> m(icure->matcher(subj, uerr));
+	yes = U_SUCCESS(uerr) && m->find(uerr) && U_SUCCESS(uerr);
+	}
+else if (str && *str)
 	yes = std::regex_search(std::string(str), *re);
 
 sem = new RFASem(yes ? 1LL : 0LL);
@@ -12073,8 +12239,9 @@ if (!pat || !*pat)
 	}
 
 const std::regex *re=0;
+const icu::RegexPattern *icure=0;	// #895
 std::string err;
-if (!re_compile_util(pat, nocase, /*UP*/ re, err))
+if (!re_pick_util(pat, str, nocase, /*UP*/ re, icure, err))
 	{
 	empty_array_util(/*UP*/ sem);
 	snprintf(Errbuf, MAXSTR, _T("[refind: Bad pattern=%s]"),pat);
@@ -12087,9 +12254,25 @@ if (!str || !*str)
 	return true;			// Nothing to match against.
 	}
 
-std::string subj(str);
-std::smatch m;
-if (!std::regex_search(subj, m, *re))
+std::vector<std::string> pieces;	// Whole match, then the groups.
+if (icure)
+	{
+	UErrorCode uerr = U_ZERO_ERROR;
+	icu::UnicodeString usubj = icu::UnicodeString::fromUTF8(str);
+	std::unique_ptr<icu::RegexMatcher> um(icure->matcher(usubj, uerr));
+	if (U_SUCCESS(uerr) && um->find(uerr) && U_SUCCESS(uerr))
+		for (int32_t i = 0; i <= um->groupCount(); ++i)
+			pieces.push_back(re_group(*um, i));
+	}
+else
+	{
+	std::string subj(str);
+	std::smatch m;
+	if (std::regex_search(subj, m, *re))
+		for (size_t i = 0; i < m.size(); ++i)
+			pieces.push_back(m[i].matched ? m[i].str() : std::string());
+	}
+if (pieces.empty())
 	{
 	// No match.  Empty array, so "if (arraylength(x))" is a valid guard.
 	empty_array_util(/*UP*/ sem);
@@ -12097,9 +12280,9 @@ if (!std::regex_search(subj, m, *re))
 	}
 
 Dlist<Iarg> *list = new Dlist<Iarg>();		// Make empty list of args.
-for (size_t i = 0; i < m.size(); ++i)
+for (size_t i = 0; i < pieces.size(); ++i)
 	{
-	std::string piece = m[i].matched ? m[i].str() : std::string();
+	std::string &piece = pieces[i];
 	_TCHAR *istr;
 	if (piece.empty())
 		istr = 0;			// Empty group, same convention as split.
@@ -12158,8 +12341,9 @@ if (!pat || !*pat)
 	}
 
 const std::regex *re=0;
+const icu::RegexPattern *icure=0;	// #895
 std::string err;
-if (!re_compile_util(pat, nocase, /*UP*/ re, err))
+if (!re_pick_util(pat, str, nocase, /*UP*/ re, icure, err))
 	{
 	snprintf(Errbuf, MAXSTR, _T("[resubst: Bad pattern=%s]"),pat);
 	return parse->errOut(true); // UNFIXED
@@ -12171,7 +12355,10 @@ if (!str || !*str)
 std::string out;
 try
 	{
-	out = std::regex_replace(std::string(str), *re,
+	if (icure)
+		out = re_replace_icu(icure, str, rep ? rep : _T(""));
+	else
+		out = std::regex_replace(std::string(str), *re,
 									 std::string(rep ? rep : _T("")));
 	}
 catch (const std::regex_error &e)
@@ -15773,19 +15960,19 @@ enum Pntype typ = PNNULL;
 // Todo: These type checks are hooks for future enhancement of pninsert.
 if (*name_str == '_')
 	typ = PNNODE;
-else if (alphabetic(*name_str))
+else if (unicu::isAlphabetic(unicu::firstChar(name_str)))	// #905
 	{
 	typ = PNALPHA;
 	}
-else if (_istdigit(*name_str))
+else if (unicu::isDigit(unicu::firstChar(name_str)))
 	{
 	typ = PNNUM;
 	}
-else if (_istpunct(*name_str))
+else if (unicu::isPunct(unicu::firstChar(name_str)))
 	{
 	typ = PNPUNCT;
 	}
-else if (_istspace(*name_str))
+else if (unicu::isWhiteSpace(unicu::firstChar(name_str)))
 	{
 	typ = PNWHITE;
 	}
@@ -16246,9 +16433,9 @@ while (!done)
 	ptr = buf;
 	Fn::prosify(x,true,buf,ptr,siz);
 	str_to_upper(buf);	// Phrase hierarchy assumed all uppercase.
-	if (_istspace(*buf))	// Whitepace.
+	if (unicu::isWhiteSpace(unicu::firstChar(buf)))	// Whitepace.	// #905
 		;	// Move to next.
-	else if (_istpunct(*buf) && punct_num)
+	else if (punct_num && unicu::isPunct(unicu::firstChar(buf)))
 		; // Skip punctuation too.
 	else if ((cx = cg->findConcept(cc, buf)))	// MATCHED CHILD
 		{

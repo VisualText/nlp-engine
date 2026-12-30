@@ -1,5 +1,7 @@
 #include "prim/unicu.h"
 
+#include "unicode/uscript.h"
+
 #include <string.h>
 
 using namespace unicu;
@@ -13,6 +15,12 @@ bool unicu::isAlphabetic(UChar32 c) {
 // not alphabetic, but they are part of the word they are in.
 bool unicu::isMark(UChar32 c) {
 	return (U_GET_GC_MASK(c) & U_GC_M_MASK) != 0;
+}
+
+// The invisible joiners written inside Persian, Sinhala and other words to
+// choose the shape of a letter. They do not end a word (UAX #29).
+bool unicu::isJoiner(UChar32 c) {
+	return u_hasBinaryProperty(c, UCHAR_JOIN_CONTROL) != 0;
 }
 
 bool unicu::isDigit(UChar32 c) {
@@ -55,24 +63,22 @@ bool unicu::isSingle(UChar32 c) {
 	return isChinese(c) || isEmoji(c);
 }
 
+// A letter of the Han script. Chinese is written without spaces, so the
+// tokenizers make a token of each one.					// #908
 bool unicu::isChinese(UChar32 c) {
-	return (
-		(0x4E00 <= c && c <= 0x9FFF) ||
-		(0x3400 <= c && c <= 0x4DBF) ||
-		(0x20000 <= c && c <= 0x2A6DF) ||
-		(0x2A700 <= c && c <= 0x2B73F) ||
-		(0x2B740 <= c && c <= 0x2B81F) ||
-		(0x2B820 <= c && c <= 0x2CEAF) ||
-		(0xF900 <= c && c <= 0xFAFF) ||
-		(0x2F800 <= c && c <= 0x2FA1F)
-	);
+	UErrorCode err = U_ZERO_ERROR;
+	return c >= 0x80 && uscript_getScript(c, &err) == USCRIPT_HAN && u_isUAlphabetic(c);
 }
 
+// Emoji by Unicode's properties. Emoji that are also ordinary text signs stay
+// what they were: letterlike and punctuation ones, (c) (R) TM !! and so on,
+// which come before the arrows (U+2190).				// #908
 bool unicu::isEmoji(UChar32 c) {
-	return (
-		(0x1F004 <= c && c <= 0xE007F) ||
-		(0x2194 <= c && c <= 0x2B55)
-	);
+	if (c < 0x2190)
+		return false;
+	return u_hasBinaryProperty(c, UCHAR_EMOJI_PRESENTATION)
+		|| u_hasBinaryProperty(c, UCHAR_EMOJI_MODIFIER)
+		|| (u_hasBinaryProperty(c, UCHAR_EXTENDED_PICTOGRAPHIC) && !u_ispunct(c));
 }
 
 bool unicu::isEmojiJoiner(UChar32 c) {
@@ -81,13 +87,12 @@ bool unicu::isEmojiJoiner(UChar32 c) {
 	);
 }
 
+// What goes on with the emoji before it: a variation selector, a skin tone,
+// or the tags that spell the region of a flag.
 bool unicu::isEmojiVariation(UChar32 c) {
-	return (
-		(0xFE00 <= c && c <= 0xFE0F) ||		// Variation selector
-		(0x1F3FB <= c && c <= 0x1F3FF) ||	// skin tone indicator
-		0x2642 == c ||	// male
-		0x2640 == c		// female
-	);
+	return u_hasBinaryProperty(c, UCHAR_VARIATION_SELECTOR)
+		|| u_hasBinaryProperty(c, UCHAR_EMOJI_MODIFIER)
+		|| ublock_getCode(c) == UBLOCK_TAGS;
 }
 
 bool unicu::isUpper(UChar32 c) {
@@ -112,22 +117,62 @@ static inline UChar32 firstChar(const _TCHAR *str, int32_t &next) {
 	return c;
 }
 
+// First character of a string, for testing with the functions above; 0 if none.
+UChar32 unicu::firstChar(const _TCHAR *str) {
+	int32_t next;
+	return ::firstChar(str, next);
+}
+
+// The string with its first letter made a capital.
+std::string unicu::upperFirst(const _TCHAR *str) {
+	int32_t next;
+	std::string out;
+	UChar32 c = ::firstChar(str, next);
+	if (!next)
+		return out;
+	if (c < 0)						// Not UTF-8: leave it alone.
+		return str;
+	icu::UnicodeString((UChar32) u_totitle(c)).toUTF8String(out);
+	return out + (str + next);
+}
+
+// The string with case differences removed, one character for one character.
+std::string unicu::foldCase(const _TCHAR *str) {
+	std::string out;
+	if (!str)
+		return out;
+	int32_t length = (int32_t) strlen(str);
+	int32_t i = 0;
+	UChar32 c;
+	while (i < length) {
+		int32_t start = i;
+		U8_NEXT(str, i, length, c);
+		if (c < 0)
+			out.append(str + start, i - start);
+		else if (c < 0x80)
+			out += (char) u_foldCase(c, U_FOLD_CASE_DEFAULT);
+		else
+			icu::UnicodeString((UChar32) u_foldCase(c, U_FOLD_CASE_DEFAULT)).toUTF8String(out);
+	}
+	return out;
+}
+
 // Is the first character of a string upper case? Looking at the first byte
 // alone, as _xCAP, [cap] and $cap did, says no to every letter outside ASCII.
 bool unicu::firstIsUpper(const _TCHAR *str) {
 	int32_t next;
-	return unicu::isUpper(firstChar(str, next));
+	return unicu::isUpper(::firstChar(str, next));
 }
 
 bool unicu::firstIsLower(const _TCHAR *str) {
 	int32_t next;
-	return unicu::isLower(firstChar(str, next));
+	return unicu::isLower(::firstChar(str, next));
 }
 
 // Is the string a single letter, with any marks on it?
 bool unicu::isOneLetter(const _TCHAR *str) {
 	int32_t next;
-	UChar32 c = firstChar(str, next);
+	UChar32 c = ::firstChar(str, next);
 	if (!next || !unicu::isAlphabetic(c))
 		return false;
 	while (str[next]) {
@@ -156,22 +201,22 @@ static bool allChars(const _TCHAR *str, bool (*test)(UChar32)) {
 }
 
 static bool isAlphaOrMark(UChar32 c) {
-	return unicu::isAlphabetic(c) || unicu::isMark(c);
+	return unicu::isAlphabetic(c) || unicu::isMark(c) || unicu::isJoiner(c);
 }
 
 static bool isLowerOrMark(UChar32 c) {
-	return unicu::isLower(c) || unicu::isMark(c);
+	return unicu::isLower(c) || unicu::isMark(c) || unicu::isJoiner(c);
 }
 
 static bool isUpperOrMark(UChar32 c) {
-	return unicu::isUpper(c) || unicu::isMark(c);
+	return unicu::isUpper(c) || unicu::isMark(c) || unicu::isJoiner(c);
 }
 
 // Is a string what the tokenizer takes for one word: a letter, then letters
 // and marks? True for "".
 bool unicu::isStrAlphabetic(_TCHAR *str) {
 	int32_t next;
-	UChar32 c = firstChar(str, next);
+	UChar32 c = ::firstChar(str, next);
 	return !next || (unicu::isAlphabetic(c) && allChars(str, isAlphaOrMark));
 }
 
