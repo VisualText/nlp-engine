@@ -72,6 +72,7 @@ public:
 	bool getActive();						// 01/08/99 AM.
 	bool getDisplaytree();
 	_TCHAR *getAlgoname();					// 01/08/99 AM.
+	bool getWords();						// "tokenize words".	// #909
 	_TCHAR *getComment();					// 01/08/99 AM.
 	int   getPassnum();					// 09/23/99 AM.
 	int	getRecid();						// 05/31/00 AM.

@@ -2199,6 +2199,7 @@ jobs:
           NLP=./bin/nlp LIBS=compile-libs ICU_INC=vcpkg_installed/x64-linux/include \
             bash .github/workflows/tests/compiled-check.sh \
               compiled-bridge compiled-operands zone-mode wild-end xvar-list short-circuit \
+              icu-words icu-words-off icu-words-tokenize \
               long-strings rec-merge kb-move empty-vars string-order remove-vars \
               operand-order list-match long-text readings morph inflect morph-kbb \
               non-ascii combining-marks all-alphabets cml-alphabets

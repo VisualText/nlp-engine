@@ -57,6 +57,7 @@ Tok::Tok()			// Constructor
 {
 bad_ = false;					// 01/15/99 AM.
 separateChars_ = false;
+words_ = false;
 //parse = 0;
 }
 
@@ -65,6 +66,9 @@ Tok::Tok(const Tok &orig)			// Copy constructor	// 12/03/98 AM.
 name = orig.name;
 //parse = orig.parse;			// 12/04/98 AM.
 debug_ = orig.debug_;
+bad_ = orig.bad_;
+separateChars_ = orig.separateChars_;
+words_ = orig.words_;
 }
 
 #ifdef OLD_
@@ -97,6 +101,79 @@ void		Tok::setBad(bool x)	{bad_		= x;}			// 01/15/99 AM.
 
 bool		Tok::getSeparateChars()		{return separateChars_;}
 void		Tok::setSeparateChars(bool x)	{separateChars_		= x;}
+
+bool		Tok::getWords()				{return words_;}
+void		Tok::setWords(bool x)		{words_ = x;}
+
+/********************************************
+* FN:		STARTWORDS
+* SUBJ:	Get ready to split the text into words, if the pass asks for it.
+* NOTE:	If ICU was built without the data, say so and go on as if the pass
+*			had not asked.	// #909
+********************************************/
+
+void Tok::startWords(const char *s, int32_t length)
+{
+endWords();
+if (!words_ || separateChars_)
+	return;
+breaks_.reset(new unicu::WordBreaks());
+if (!breaks_->open(s, length))
+	{
+	endWords();
+	std::_t_strstream gerrStr;
+	gerrStr << _T("[Tokenize: No word data in ICU. Ignoring 'words'.]") << std::ends;
+	errOut(&gerrStr,false);
+	}
+}
+
+void Tok::endWords()	{breaks_.reset();}
+
+/********************************************
+* FN:		INWORD
+* SUBJ:	Does the character go on with an alphabetic token?
+********************************************/
+
+bool Tok::inWord(UChar32 c)
+{
+return (unicu::isAlphabetic(c) || unicu::isMark(c)) && !unicu::isSingle(c)
+	&& !(breaks_ && unicu::isUnspaced(c));
+}
+
+/********************************************
+* FN:		WORDEND
+* SUBJ:	End of the word at START, in text written without spaces. (#909)
+* RET:	Offset after the word. ULEN gets its number of characters.
+* NOTE:	ICU can take a word past the letters of these scripts (Thai with
+*			Latin letters right after it), so the word stops with them too.
+********************************************/
+
+int32_t Tok::wordEnd(const char *s, int32_t start, int32_t length, int32_t &ulen)
+{
+int32_t brk = breaks_->next(start);
+if (brk == icu::BreakIterator::DONE || brk > length)
+	brk = length;
+int32_t end = start;
+UChar32 c;
+U8_NEXT(s, end, length, c);			// A letter: the caller has seen it.
+ulen = 1;
+while (end < brk)
+	{
+	int32_t next = end;
+	U8_NEXT(s, next, length, c);
+	int32_t count = 1;
+	if (unicu::isJoiner(c) && next < length)	// Only if the word goes on.
+		{
+		U8_NEXT(s, next, length, c);
+		++count;
+		}
+	if (c <= 0 || !(unicu::isUnspaced(c) || unicu::isMark(c)))
+		break;
+	end = next;
+	ulen += count;
+	}
+return end;
+}
 
 /********************************************
 * FN:		DUP
@@ -209,6 +286,8 @@ bool Tok::Tokenize(Parse *parse)
 	StringPiece sp(text);
 	const char *s = sp.data();
 
+	startWords(s, len);		// #909
+
 	// Get first token and attach to tree.
 	FirstToken(tree, htab, &buf, s, len, start, ustart, last, line);
 
@@ -216,8 +295,12 @@ bool Tok::Tokenize(Parse *parse)
 	while (start < len)
 		{
 		if (!NextToken(tree, htab, &buf, s, len, start, ustart, last, line))
+			{
+			endWords();
 			return false;															// 01/26/02 AM.
+			}
 		}
+	endWords();
 	if (parse->getEana()->getFlogfiles())						// FIX	// 02/01/00 AM.
 		{
 		tree->Traverse(tree->getRoot(), *gout);
@@ -383,6 +466,10 @@ void Tok::nextTok(
 				end = saveEnd;
 			}
 		}
+		else if (breaks_ && unicu::isUnspaced(c)) {			// #909
+			typ = PNALPHA;
+			end = wordEnd(s, start, length, ulen);
+		}
 		else if (unicu::isChinese(c)) {
 			typ = PNALPHA;
 			++ulen;
@@ -408,7 +495,7 @@ void Tok::nextTok(
 			if (getSeparateChars()) {
 				++ulen;
 			} else {
-				while (c && (unicu::isAlphabetic(c) || unicu::isMark(c)) && !unicu::isSingle(c)) {
+				while (c && inWord(c)) {
 					lastEnd = end;
 					U8_NEXT(s, end, length, c);
 					++ulen;
@@ -417,7 +504,7 @@ void Tok::nextTok(
 						int32_t next = end;
 						UChar32 c2;
 						U8_NEXT(s, next, length, c2);
-						if ((unicu::isAlphabetic(c2) || unicu::isMark(c2)) && !unicu::isSingle(c2)) {
+						if (inWord(c2)) {
 							end = next;
 							c = c2;
 							++ulen;
