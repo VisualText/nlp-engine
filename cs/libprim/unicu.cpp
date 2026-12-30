@@ -73,12 +73,20 @@ bool unicu::isChinese(UChar32 c) {
 // Emoji by Unicode's properties. Emoji that are also ordinary text signs stay
 // what they were: letterlike and punctuation ones, (c) (R) TM !! and so on,
 // which come before the arrows (U+2190).				// #908
+// ICU 62 added Extended_Pictographic. The Linux Python wheels build with ICU
+// 60, where the Emoji property comes closest.				// #914
+#if U_ICU_VERSION_MAJOR_NUM >= 62
+#define UNICU_PICTOGRAPHIC UCHAR_EXTENDED_PICTOGRAPHIC
+#else
+#define UNICU_PICTOGRAPHIC UCHAR_EMOJI
+#endif
+
 bool unicu::isEmoji(UChar32 c) {
 	if (c < 0x2190)
 		return false;
 	return u_hasBinaryProperty(c, UCHAR_EMOJI_PRESENTATION)
 		|| u_hasBinaryProperty(c, UCHAR_EMOJI_MODIFIER)
-		|| (u_hasBinaryProperty(c, UCHAR_EXTENDED_PICTOGRAPHIC) && !u_ispunct(c));
+		|| (u_hasBinaryProperty(c, UNICU_PICTOGRAPHIC) && !u_ispunct(c));
 }
 
 bool unicu::isEmojiJoiner(UChar32 c) {
