@@ -19,6 +19,12 @@ on:
     tags:
       - '*'
 
+# A new push to a PR cancels the build of the commit before it. Builds of master
+# and of tags are never cancelled: each is a group of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   build_engine:
     name: Build NLP-ENGINE (${{ matrix.display_name }})
