@@ -390,7 +390,7 @@ for (node = start; node != end; node = node->Right())
 		// removes the need for sorting.  Hey! We're generating them, so lets
 		// do it in an optimized way.)  ie "cap" precedes "length", etc.
 		Ipre *pre = 0;
-		bool cap = is_upper((_TUCHAR)*tok);						// 12/16/01 AM.
+		bool cap = unicu::firstIsUpper(tok);						// 12/16/01 AM.
 
 		if (cap)
 			{

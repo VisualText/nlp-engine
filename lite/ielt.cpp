@@ -3214,7 +3214,6 @@ std::_t_ofstream *fhead = gen->fhead_;
 
 Iarg *arg;
 Delt<Iarg> *darg;
-_TCHAR buff[MAXSTR+1];
 long num = 0;
 int count = 0;																	// 06/05/00 AM.
 _TCHAR *str;
@@ -3227,7 +3226,7 @@ for (Delt<Iarg> *dv = darg; dv; dv = dv->Right())
 	{
 	str = dv->getData()->getStr();
 	if (str && !_tcsncmp(str, _T("_xVAR("), 6))
-		*fdata << _T("_T(\"") << c_str(str, buff, MAXSTR) << _T("\"),");
+		*fdata << _T("_T(\"") << c_literal(str) << _T("\"),");
 	}
 for (; darg; darg = darg->Right())
 	{
@@ -3237,7 +3236,7 @@ for (; darg; darg = darg->Right())
 		continue;			// Ignore it here.  Handle elsewhere.	// 06/09/00 AM.
 
 	*fdata << _T("_T(\"")
-			 << c_str(arg->getStr(), buff, MAXSTR)
+			 << c_literal(arg->getStr())
 			 << _T("\"),");
 // VC++ handles very long lines, but only 64K lines per  file.	// 04/04/03 AM.
 #ifdef GENPRETTY_
@@ -3376,7 +3375,6 @@ _TCHAR s_match[128];															// 06/09/00 AM.
 _TCHAR s_fail[128];
 _TCHAR s_except[128];
 
-_TCHAR buff[MAXSTR+1];
 
 *fdata << _T("static const ELT ") << buf << _T("[] = {");
 *fdata << _T("{0,0,{0,0,0,0},{0,0,0,0},{0,0,0,0},-1,-1,0,0,0,false,0}");	
@@ -3391,7 +3389,7 @@ for (delt = phrase->getFirst(); delt; delt = delt->Right())
 	Gen::nl(fdata);															// 04/04/03 AM.
 
 	*fdata << _T("{_T(\"")	// 04/04/03 AM.
-			 << c_str(elt->name_, buff, MAXSTR)
+			 << c_literal(elt->name_)
 			 << _T("\"),");
 
 	if (elt->layers_ || elt->attrs_)
@@ -3469,7 +3467,7 @@ for (delt = phrase->getFirst(); delt; delt = delt->Right())
 			 << elt->max_ << _T(",");
 	if (elt->rename_)
 		*fdata << _T("_T(\"")
-				 << c_str(elt->rename_, buff, MAXSTR)
+				 << c_literal(elt->rename_)
 				 << _T("\"),");
 	else
 		*fdata << _T("0,");
@@ -3477,7 +3475,7 @@ for (delt = phrase->getFirst(); delt; delt = delt->Right())
 #ifdef UNUSED_
 	if (elt->group_)															// 09/23/00 AM.
 		*fdata << _T("_T(\"")
-				 << c_str(elt->group_, buff, MAXSTR)					// 09/23/00 AM.
+				 << c_literal(elt->group_)					// 09/23/00 AM.
 				 << _T("\"),");
 	else
 		*fdata << _T("0,");

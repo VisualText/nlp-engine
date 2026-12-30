@@ -11,6 +11,8 @@ All rights reserved.
 *******************************************************************************/
 
 #include "StdAfx.h"
+#include <string>
+#include <vector>
 #include "machine.h"	// 10/25/06 AM.
 #include "u_out.h"		// 01/19/06 AM.
 #include "lite/global.h"
@@ -917,12 +919,9 @@ else
 RFASem *semelt;
 Pn *pn;
 
-_TCHAR buf[MAXSTR];					// Build string in here.
-_TCHAR *ptr;
-long count;
-count = MAXSTR;					// Track space left in buffer.
-buf[0] = '\0';
-ptr = &(buf[0]);					// Track first empty loc in buffer.
+// Any length. This was a MAXSTR (512) byte buffer, and an analyzer with a
+// longer string literal -- 256 Cyrillic letters -- failed to load.
+std::string buf;					// Build string in here.
 _TCHAR *tmpstr;																// 09/23/00 AM.
 
 for (; nelts != bound; nelts = nelts->Right())
@@ -939,14 +938,8 @@ for (; nelts != bound; nelts = nelts->Right())
 		if (tmpstr && *tmpstr == '\\' && !*(tmpstr+1))				// 09/23/00 AM.
 			tmpstr = _T("\\\\");			// UNDO GLOMMING.		// FIX.	// 09/23/00 AM.
 
-		// WARN: ptr is modified to be at end of new string.
-		if (!strcat_e(ptr, tmpstr, count))								// 09/23/00 AM.
-			{
-			std::_t_strstream gerrStr;
-			gerrStr << _T("[RFA str action: Failed to build string.]") << std::ends;
-			nlppp->parse_->errOut(&gerrStr,false,true);
-			return false;
-			}
+		if (tmpstr)
+			buf += tmpstr;
 		}
 	else
 		{
@@ -955,13 +948,8 @@ for (; nelts != bound; nelts = nelts->Right())
 		long len;
 		text = pn->getText();
 		len = pn->getEnd() - pn->getStart() + 1;
-		if (!strncat_e(ptr, text, len, count))
-			{
-			std::_t_strstream gerrStr;
-			gerrStr << _T("[RFA str action: Failed to build string.]") << std::ends;
-			nlppp->parse_->errOut(&gerrStr,false,true);
-			return false;
-			}
+		if (text && len > 0)
+			buf.append(text, len);
 		}
 
 	if (semelt)
@@ -978,9 +966,9 @@ for (; nelts != bound; nelts = nelts->Right())
 // Since RFA and RFB grammars have rules to collect backslashed
 // chars, this conversion is INVALID!									// 08/10/00 AM.
 // BUG FIX. Convert string with backslashes to C string.			// 12/15/99 AM.
-_TCHAR cbuf[MAXSTR];	// For converting to C string.				// 08/19/00 AM.
-cbuf[0] = '\0';																// 08/19/00 AM.
-str_to_cstr(buf, /*UP*/ cbuf);											// 08/19/00 AM.
+std::vector<_TCHAR> cvec(buf.size() + 1);	// Never longer than buf.
+_TCHAR *cbuf = &cvec[0];
+str_to_cstr((_TCHAR *) buf.c_str(), /*UP*/ cbuf);											// 08/19/00 AM.
 
 
 // Internalize the string in hash and string table. (Don't really need hash.)

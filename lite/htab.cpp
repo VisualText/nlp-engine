@@ -948,7 +948,6 @@ int hmax = 20;		// Number of entries to put on one line of hash table.
 int smax = 20;		// Number of entries to put on one line of string array.
 long jj = 0;
 _TCHAR buf[MAXSTR+1];
-_TCHAR buf2[MAXSTR+1];
 for (ii = 0; ii < size_; ++ii)
 	{
 #ifdef GENPRETTY_
@@ -982,8 +981,11 @@ for (ii = 0; ii < size_; ++ii)
 #endif
 		sym = ptr->getData();
 		// OPT: These can be condensed to one string traversal...
-		str_to_lower(sym->getStr(), buf);
-		*edata << _T("_T(\"") << c_str(buf,buf2,MAXSTR) << _T("\"),");
+		bool alloced;
+		_TCHAR *lc = str_to_lower_safe(sym->getStr(), buf, MAXSTR+1, /*UP*/ alloced);
+		*edata << _T("_T(\"") << c_literal(lc) << _T("\"),");
+		if (alloced)
+			Chars::destroy(lc);
 		}
 	*edata << _T("0};");
 	Gen::eol(edata);	// 04/04/03 AM.

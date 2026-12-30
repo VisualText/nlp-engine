@@ -38,6 +38,9 @@ namespace unicu
     bool isTamilGlyph(UChar32 c);
     bool isUpper(UChar32 c);
     bool isLower(UChar32 c);
+    bool firstIsUpper(const _TCHAR *str);
+    bool firstIsLower(const _TCHAR *str);
+    bool isOneLetter(const _TCHAR *str);
     bool isStrLower(_TCHAR *str);
     bool isStrWhiteSpace(_TCHAR *str);
     bool isStrAlphabetic(_TCHAR *str);

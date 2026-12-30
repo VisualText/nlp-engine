@@ -1,0 +1,22 @@
+###############################################
+# FILE:     caps.nlp
+# SUBJ:     Rule elements that test for a capital or a single letter.
+# NOTE:     They looked at the first byte, so nothing outside ASCII matched.
+###############################################
+
+@NODES _ROOT
+
+@POST
+"out.txt" << "caplet " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xCAPLET @@
+
+@POST
+"out.txt" << "let " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xLET @@
+
+@POST
+"out.txt" << "cap " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xCAP @@

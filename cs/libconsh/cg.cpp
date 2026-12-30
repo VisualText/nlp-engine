@@ -4311,6 +4311,9 @@ bool CG::parseDictLine(_TCHAR *buf, CONCEPT *ambigKB, const std::string &file, i
 		U8_NEXT(line, e, length, c);
 
 		// get tokens
+		// The character in c starts at eLast. It was taken to start at e - 1,
+		// which is so only for ASCII: any other word but the first on a line
+		// ("root=...", the second word of a phrase) lost its first bytes.
 		while (c) {
 			// A single iteration can emit up to two tokens; stop before
 			// begins[]/lens[] can overflow and report the over-long line.
@@ -4351,11 +4354,11 @@ bool CG::parseDictLine(_TCHAR *buf, CONCEPT *ambigKB, const std::string &file, i
 				}
 				else if (unicu::isWhiteSpace(c)) {
 					if (inWord) {
-						lens[tokint] = e - begins[tokint] - 1;
+						lens[tokint] = eLast - begins[tokint];
 						tokint++;
 						inWord = false;
 					}
-					start = e - 1;
+					start = eLast;
 					lastWhite = true;
 				}
 				else if (unicu::isSingle(c)) {
@@ -4379,14 +4382,14 @@ bool CG::parseDictLine(_TCHAR *buf, CONCEPT *ambigKB, const std::string &file, i
 				}
 				else if (c != '_' && (unicu::isPunct(c) || c == '=')) {
 					if (inWord) {
-						lens[tokint] = e - begins[tokint] - 1;
+						lens[tokint] = eLast - begins[tokint];
 						tokint++;
 					}
 					if (c == '=' && eqSign == -1 && !backSlash) {
 						eqSign = tokint;
 					}
-					begins[tokint] = backSlash ? e - 2 : e - 1;
-					lens[tokint++] = backSlash ? 2 : 1;
+					begins[tokint] = backSlash ? eLast - 1 : eLast;
+					lens[tokint++] = U8_LENGTH(c) + (backSlash ? 1 : 0);
 					inWord = false;
 					lastWhite = false;
 					backSlash = false;
@@ -4394,7 +4397,7 @@ bool CG::parseDictLine(_TCHAR *buf, CONCEPT *ambigKB, const std::string &file, i
 				else {
 					if (!inWord) {
 						inWord = true;
-						begins[tokint] = firstTime ? 0 : e - 1;
+						begins[tokint] = eLast;
 					}
 					lastWhite = false;
 					backSlash = false;
@@ -4406,7 +4409,7 @@ bool CG::parseDictLine(_TCHAR *buf, CONCEPT *ambigKB, const std::string &file, i
 			firstTime = false;
 		}
 		if (inWord) {
-			lens[tokint] = e - begins[tokint] - 1;
+			lens[tokint] = eLast - begins[tokint];
 			tokint++;
 		}
 		
