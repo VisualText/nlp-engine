@@ -469,6 +469,8 @@ if (len >= MAXSTR)					// FIX.	// 08/06/06 AM.
 	gerrStr << _T("[Intern Token: Too long -- truncating.]") << std::ends;
 	errOut(&gerrStr,false);
 	len = MAXSTR - 1;	// Recover.	// FIX.	// 08/06/06 AM.
+	while (len > 1 && ((_TUCHAR) str[len] & 0xC0) == 0x80)
+		--len;				// Not inside a UTF-8 character.
 	}
 
 // 01/26/99 AM. Building lowercase variant of sym here also.

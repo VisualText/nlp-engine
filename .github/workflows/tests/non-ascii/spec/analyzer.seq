@@ -1,4 +1,4 @@
-tokenize	nil	# tokenize, keeping white space
+dicttok	nil	# tokenize, keeping white space
 nlp	funcs	# character tests on any alphabet
 nlp	kb	# .dict and .kbb files
 nlp	literals	# string literals of any length

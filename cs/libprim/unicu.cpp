@@ -170,6 +170,20 @@ bool unicu::isStrLower(_TCHAR *str) {
 	return allChars(str, unicu::isLower);
 }
 
+// Does any letter of a string have a capital form that it is in? No for the
+// scripts without case: Arabic, Hebrew, Chinese, Hindi, ...
+bool unicu::hasUpper(const _TCHAR *str) {
+	int32_t length = (int32_t) strlen(str);
+	int32_t i = 0;
+	UChar32 c;
+	while (i < length) {
+		U8_NEXT(str, i, length, c);
+		if (unicu::isUpper(c) || u_istitle(c))
+			return true;
+	}
+	return false;
+}
+
 bool unicu::isStrWhiteSpace(_TCHAR *str) {
 	return allChars(str, unicu::isWhiteSpace);
 }
