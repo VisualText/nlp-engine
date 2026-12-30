@@ -44,11 +44,30 @@ jobs:
       ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
       MAX_ATTEMPTS: 24
       WAIT_MINUTES: 45
+      EVENT: ${{ github.event.workflow_run.event }}
+      WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
     steps:
       - name: Re-run jobs that never got a runner
         shell: bash
         run: |
           set -euo pipefail
+          # A new push to a PR cancels the build of the commit before it, which
+          # can look like a job no runner took. Leave that one cancelled: run
+          # again, it would cancel the build of the new commit.
+          superseded() {
+            [ "$EVENT" = pull_request ] || return 1
+            local newest
+            newest=$(gh api --method GET "repos/$REPO/actions/workflows/$WORKFLOW_ID/runs" \
+              -f event=pull_request -f branch="$HEAD_BRANCH" -F per_page=50 \
+              | jq --arg repo "$HEAD_REPO" '[.workflow_runs[] | select(.head_repository.full_name == $repo) | .id] | max // 0')
+            [ "$newest" -gt "$RUN_ID" ]
+          }
+          if superseded; then
+            echo "Run $RUN_ID is of an older commit of $HEAD_BRANCH; not re-running."
+            exit 0
+          fi
           if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
             echo "Run $RUN_ID is on attempt $ATTEMPT of $MAX_ATTEMPTS; not re-running."
             exit 0
@@ -71,6 +90,10 @@ jobs:
             now=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '.run_attempt')
             if [ "$now" != "$ATTEMPT" ]; then
               echo "Run $RUN_ID is already on attempt $now; nothing to do."
+              exit 0
+            fi
+            if superseded; then
+              echo "A newer commit of $HEAD_BRANCH came meanwhile; not re-running."
               exit 0
             fi
           fi

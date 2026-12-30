@@ -19,6 +19,12 @@ on:
     tags:
       - '*'
 
+# A new push to a PR cancels the build of the commit before it. Builds of master
+# and of tags are never cancelled: each is a group of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # The Linux Python wheels build with ICU 60, not the ICU vcpkg gives the
   # builds below. Find out here, not after a release is tagged (#914).
