@@ -1,0 +1,79 @@
+alpha [ฉัน] ฉัน
+alpha [รัก] รัก
+alpha [ภาษา] ภาษา
+alpha [ไทย] ไทย
+white [ ] 
+
+alpha [ຂ້ອຍ] ຂ້ອຍ
+alpha [ຮັກ] ຮັກ
+alpha [ພາສາ] ພາສາ
+alpha [ລາວ] ລາວ
+white [ ] 
+
+alpha [ខ្ញុំ] ខ្ញុំ
+alpha [ស្រលាញ់] ស្រលាញ់
+alpha [ភាសាខ្មែរ] ភាសាខ្មែរ
+white [ ] 
+
+alpha [ကျွန်တော်] ကျွန်တော်
+alpha [မြန်မာ] မြန်မာ
+alpha [စကားပြော] စကားပြော
+alpha [တယ်] တယ်
+white [ ] 
+
+alpha [私] 私
+alpha [は] は
+alpha [日本語] 日本語
+alpha [を] を
+alpha [勉強] 勉強
+alpha [し] し
+alpha [ます] ます
+punct [。] 。
+white [ ] 
+
+alpha [お金] お金
+alpha [と] と
+alpha [コーヒー] コーヒー
+white [ ] 
+
+alpha [我] 我
+alpha [爱] 爱
+alpha [中国] 中国
+alpha [人民] 人民
+punct [,] ,
+alpha [他在] 他在
+alpha [北京] 北京
+alpha [大学] 大学
+alpha [学习] 学习
+white [ ] 
+
+alpha [ไทย] ไทย
+alpha [abc] abc
+num [12] 12
+white [ ]  
+alpha [T] T
+alpha [恤] 恤
+white [ ]  
+alpha [New] New
+white [ ]  
+alpha [York] York
+white [ ]  
+num [3] 3
+alpha [月] 月
+white [ ]  
+alpha [don] don
+punct ['] '
+alpha [t] t
+white [ ] 
+
+alpha [한국어] 한국어
+white [ ]  
+alpha [단어] 단어
+white [ ] 
+
+alpha [大阪] 大阪
+alpha [と] と
+alpha [ภาษา] ภาษา
+alpha [อังกฤษ] อังกฤษ
+white [ ] 
+

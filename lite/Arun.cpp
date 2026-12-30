@@ -115,7 +115,8 @@ long long SPECIALARR_LEN = 0;	// Global to keep length of array.	// 06/09/00 AM.
 
 bool Arun::tokenize(
 	Parse *parse,
-	int num									// Pass number.				// 05/21/00 AM.
+	int num,								// Pass number.				// 05/21/00 AM.
+	bool words								// #909
 	)
 {
 std::_t_ofstream *fout;				// File pass output.
@@ -132,6 +133,7 @@ parse->iniPass(num,prefix,flogfiles,ftimepass,true,0,salgo,			// 05/21/00 AM.
 			/*DU*/fout,sout,s_time,pretname);
 
 Tok tok;			// Create object.
+tok.setWords(words);
 if (!tok.Tokenize(parse))													// 01/26/02 AM.
 	return false;																// 01/26/02 AM.
 
@@ -185,7 +187,8 @@ return true;
 
 bool Arun::dicttok(
 	Parse *parse,
-	int num									// Pass number.
+	int num,								// Pass number.
+	bool words								// #909
 	)
 {
 std::_t_ofstream *fout;				// File pass output.
@@ -203,6 +206,7 @@ parse->iniPass(num,prefix,flogfiles,ftimepass,true,0,salgo,
 			/*DU*/fout,sout,s_time,pretname);
 
 DICTTok dicttok;			// Create object.
+dicttok.setWords(words);
 if (!dicttok.Execute(parse,0))
 	return false;
 
@@ -222,7 +226,8 @@ return true;
 
 bool Arun::dicttokz(
 	Parse *parse,
-	int num									// Pass number.
+	int num,								// Pass number.
+	bool words								// #909
 	)
 {
 std::_t_ofstream *fout;				// File pass output.
@@ -240,6 +245,7 @@ parse->iniPass(num,prefix,flogfiles,ftimepass,true,0,salgo,
 			/*DU*/fout,sout,s_time,pretname);
 
 DICTTok dicttokz;			// Create object.
+dicttokz.setWords(words);
 dicttokz.setZapwhite(true);	// SKIP WHITESPACE IN PARSE TREE.	// 08/16/11 AM.
 if (!dicttokz.Execute(parse,0))
 	return false;
@@ -369,12 +375,13 @@ return ok;
 *			as callanalyzer() does for an interpreted callee.
 ********************************************/
 
-bool Arun::calleeDict(Parse *parse, int num)
+bool Arun::calleeDict(Parse *parse, int num, bool words)
 {
 parse->setCurrpass(num);
 parse->setRulepass(num);
 Tree<Pn> *tree = (Tree<Pn> *) parse->getTree();
 DICTTok dicttok;
+dicttok.setWords(words);
 return tree && dicttok.applyToSubtree(parse, tree->getRoot());
 }
 

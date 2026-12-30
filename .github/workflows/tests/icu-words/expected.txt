@@ -1,0 +1,73 @@
+alpha [ฉัน] ฉัน
+alpha [รัก] รัก verb
+node [ภาษาไทย] _language name=thai
+white [ ] 
+
+alpha [ຂ້ອຍ] ຂ້ອຍ
+alpha [ຮັກ] ຮັກ
+alpha [ພາສາ] ພາສາ
+alpha [ລາວ] ລາວ
+white [ ] 
+
+alpha [ខ្ញុំ] ខ្ញុំ
+alpha [ស្រលាញ់] ស្រលាញ់
+alpha [ភាសាខ្មែរ] ភាសាខ្មែរ
+white [ ] 
+
+alpha [ကျွန်တော်] ကျွန်တော်
+alpha [မြန်မာ] မြန်မာ
+alpha [စကားပြော] စကားပြော
+alpha [တယ်] တယ်
+white [ ] 
+
+alpha [私] 私
+alpha [は] は
+node [日本語] _language name=japanese
+alpha [を] を
+alpha [勉強] 勉強
+alpha [し] し
+alpha [ます] ます
+punct [。] 。
+white [ ] 
+
+alpha [お金] お金 noun gloss=money
+alpha [と] と
+alpha [コーヒー] コーヒー noun gloss=coffee
+white [ ] 
+
+alpha [我] 我
+alpha [爱] 爱 verb
+node [中国] _country
+alpha [人民] 人民
+punct [,] ,
+alpha [他在] 他在
+node [北京大学] _school name=pku
+alpha [学习] 学习 verb gloss=study
+white [ ] 
+
+alpha [ไทย] ไทย
+alpha [abc] abc
+num [12] 12
+white [ ]  
+node [T恤] _clothes
+white [ ]  
+node [New York] _city
+white [ ]  
+num [3] 3
+alpha [月] 月
+white [ ]  
+alpha [don] don
+punct ['] '
+alpha [t] t
+white [ ] 
+
+alpha [한국어] 한국어
+white [ ]  
+alpha [단어] 단어
+white [ ] 
+
+alpha [大阪] 大阪 noun gloss=osaka
+alpha [と] と
+node [ภาษาอังกฤษ] _language name=english
+white [ ] 
+

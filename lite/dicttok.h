@@ -42,6 +42,7 @@ public:
 	bool getZapwhite();        // 08/16/11 AM.
 	void setZapwhite(bool);    // 08/16/11 AM.
 	void setCharTok(bool);
+	void setWords(bool);			// "dicttok words".		// #909
 
 	//Parse *getParse();
 	//void   setParse(Parse *);
@@ -54,6 +55,10 @@ public:
 	bool applyToSubtree(Parse *, Node<Pn> *);	// For callanalyzer().	// 09/13/26 DD.
 	void lookupTokens(Node<Pn> *);				// 09/13/26 DD.
 	Node<Pn>* MatchLongest(CONCEPT *con, Node<Pn> *parentN, CONCEPT **end, int &length, int level);
+	// The same for "dicttok words", by letters instead of by tokens.	// #909
+	Node<Pn> *matchWords(CONCEPT *con, Node<Pn> *node, CONCEPT **end, int &length);
+	void walkEntry(CONCEPT *con, Node<Pn> *node, size_t off, int count,
+		Node<Pn>* &last, CONCEPT **end, int &length);
 	bool copyAttrsToSuggested(Pn *pn, Node<Pn> *suggestedPn, Node<Pn> *endNode);
 	bool checkCase(_TCHAR *name, Node<Pn> *node, bool &lower, bool &cap, bool &upper);
 	void FirstToken(Tree<Pn> *tree, Htab *htab, _TCHAR* *buf, const char* s, int32_t length,

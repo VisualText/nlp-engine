@@ -1,0 +1,15 @@
+# Thai: the entry is one word, and ICU cuts it in two.
+ภาษาไทย s=language name=thai
+รัก pos=verb
+# Chinese: the reader keeps one concept per character.
+中国 s=country
+北京大学 s=school name=pku
+学习 pos=verb gloss=study
+爱 pos=verb
+# Japanese, with kana before a Chinese character (#912).
+お金 pos=noun gloss=money
+日本語 s=language name=japanese
+コーヒー pos=noun gloss=coffee
+# Latin letters before a Chinese character, and an ordinary phrase.
+T恤 s=clothes
+new york s=city

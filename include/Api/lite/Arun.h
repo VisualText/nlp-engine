@@ -195,17 +195,18 @@ public:
 
 
 	// PASSES
-	static bool tokenize(Parse *, int);
+	// The last argument: split text written without spaces into words (#909).
+	static bool tokenize(Parse *, int, bool words = false);
 	static bool cmltokenize(Parse *, int);                      // 08/18/08 AM.
-	static bool dicttok(Parse *, int);                          // 07/29/11 AM.
-	static bool dicttokz(Parse *, int);                         // 08/16/11 AM.
+	static bool dicttok(Parse *, int, bool words = false);                          // 07/29/11 AM.
+	static bool dicttokz(Parse *, int, bool words = false);                         // 08/16/11 AM.
 	static bool python(Parse *, int, const _TCHAR *);           // 07/14/26. compiled python pass.
 	static bool lines(Parse *, int);
 	static void runPostcode(Parse *parse, const PASS *pass);	// #392.
 	static bool zones(Parse *parse, const _TCHAR *ztype,	// Zone mode.
 		bool (*zonefn)(Parse *), bool (*endfn)(Parse *));
 	static bool callee(Parse *parse, bool (*passes)(Parse *));	// #833.
-	static bool calleeDict(Parse *parse, int num);	// #833.
+	static bool calleeDict(Parse *parse, int num, bool words = false);	// #833.
 	static bool patExecute(
 		Parse *,
 		const PASS *,

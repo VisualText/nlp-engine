@@ -19,9 +19,46 @@ on:
     tags:
       - '*'
 
+# A new push to a PR cancels the build of the commit before it. Builds of master
+# and of tags are never cancelled: each is a group of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  # Macs are scarce, so a PR that changes only documents does not ask for one.
+  # Not a paths filter on the workflow: "Build NLP-ENGINE" is a required check,
+  # and a check that never reports blocks the PR, while a skipped job passes.
+  changes:
+    name: Does this need a Mac
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for anything but documents
+        id: files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Both names of a renamed file.
+          gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' > changed.txt
+          cat changed.txt
+          bash .github/workflows/docs-only.sh < changed.txt | tee -a "$GITHUB_OUTPUT"
+
   build_engine:
     name: Build NLP-ENGINE
+    needs: changes
+    # Unless the job above said there is nothing to build: it is skipped for
+    # master and tags, and if it fails the build must still run.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: macOS-latest
     env:
       # Re-use compiled vcpkg packages between runs; otherwise every run
@@ -567,6 +604,7 @@ jobs:
           NLP=./bin/nlp LIBS=compile-libs ICU_INC="$ICU_INC" \
             bash .github/workflows/tests/compiled-check.sh \
               compiled-bridge compiled-operands zone-mode wild-end xvar-list short-circuit \
+              icu-words icu-words-off icu-words-tokenize \
               long-strings rec-merge kb-move empty-vars string-order remove-vars \
               operand-order list-match long-text readings morph inflect morph-kbb \
               dot-variables non-ascii combining-marks all-alphabets cml-alphabets for-loop

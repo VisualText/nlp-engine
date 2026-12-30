@@ -23,6 +23,12 @@ on:
     tags:
       - '*'
 
+# A new push to a PR cancels the build of the commit before it. Builds of master
+# and of tags are never cancelled: each is a group of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   build_engine:
     name: Build NLP-ENGINE
@@ -2351,6 +2357,40 @@ jobs:
           fi
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.*
           echo "[cml-alphabets] CML words stay whole in every alphabet, interpreted and compiled"
+
+      - name: "Text written without spaces split into words, interpreted and compiled (#909 #912)"
+        shell: bash
+        run: |
+          set -eo pipefail
+          # "dicttok words" and "tokenize words" split Thai, Lao, Khmer, Burmese,
+          # Japanese and Chinese with ICU's dictionaries; icu-words-off is the same
+          # text without the option, which must stay as it was.
+          for T in icu-words icu-words-off icu-words-tokenize; do
+            FIX=.github/workflows/tests/$T
+            LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+            rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+            mkdir -p "$FIX/logs"
+            ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+            if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+              echo "FAIL($T): interpreted output differs from expected"; exit 1
+            fi
+            cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+            ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+            cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+            cmake --build "$FIX/build" --config Release
+            mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+            rm -f "$FIX/logs/make_ana.log"
+            rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+            ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+            if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+              echo "FAIL($T): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+            fi
+            if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+              echo "FAIL($T): compiled output differs from expected"; exit 1
+            fi
+            rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.*
+            echo "[$T] same output as expected, interpreted and compiled"
+          done
 
       - name: "pnremoveval and string + 0 + string, interpreted and compiled (#852)"
         shell: bash

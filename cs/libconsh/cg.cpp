@@ -4390,6 +4390,11 @@ bool CG::parseDictLine(_TCHAR *buf, CONCEPT *ambigKB, const std::string &file, i
 					lastWhite = true;
 				}
 				else if (unicu::isSingle(c)) {
+					if (inWord) {		// Kana or Latin right before it.	// #912
+						lens[tokint] = eLast - begins[tokint];
+						tokint++;
+						inWord = false;
+					}
 					if (unicu::isEmoji(c)) {
 						int32_t eSave = e;
 						U8_NEXT(line, e, length, c);
