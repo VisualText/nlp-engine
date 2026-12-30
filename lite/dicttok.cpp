@@ -119,6 +119,13 @@ DICTTok::DICTTok(const DICTTok &orig)			// Copy constructor	// 12/03/98 AM.
 name = orig.name;
 //parse = orig.parse;			// 12/04/98 AM.
 debug_ = orig.debug_;
+bad_ = orig.bad_;
+zapwhite_ = orig.zapwhite_;
+lines_ = tabs_ = 0;
+tottabs_ = 0;
+totlines_ = 1;
+totlowers_ = totcaps_ = totuppers_ = totnums_ = 0;
+token_ = new Tok(*orig.token_);
 }
 
 #ifdef OLD_
@@ -149,6 +156,7 @@ bool		DICTTok::getZapwhite()		{return zapwhite_;}		// 08/16/11 AM.
 
 //void DICTTok::setParse(Parse *x) { parse = x; }
 void		DICTTok::setBad(bool x)	{bad_		= x;}			// 01/15/99 AM.
+void		DICTTok::setWords(bool x)	{token_->setWords(x);}	// #909
 void		DICTTok::setZapwhite(bool x)	{zapwhite_		= x;}			// 08/16/11 AM. AM.
 
 /********************************************
@@ -233,6 +241,8 @@ prevwh_ = false;	// No whitespace before first token.	// 08/16/11 AM.
 long line = 1;
 long len  = parse->getLength();
 
+token_->startWords(s, len);		// #909
+
 // Get first token and attach to tree.
 FirstToken(tree_, htab_, &buf, s, len, start, ustart, last, line);
 
@@ -240,8 +250,12 @@ FirstToken(tree_, htab_, &buf, s, len, start, ustart, last, line);
 while (*buf)
 	{
 	if (!NextToken(tree_, htab_, &buf, s, len, start, ustart, last, line))
+		{
+		token_->endWords();
 		return false;															// 01/26/02 AM.
+		}
 	}
+token_->endWords();
 
 // Match dict file
 ApplyDictFiles();
@@ -279,7 +293,11 @@ bool DICTTok::ApplyDictFiles() {
 
 		int length = 0;
 		CONCEPT *end = NULL;
-		Node<Pn> *endNode = MatchLongest(con,node,&end,length,0);
+		Node<Pn> *endNode = token_->getWords()
+			? matchWords(con,node,&end,length)				// #909
+			: MatchLongest(con,node,&end,length,0);
+		if (length == 1 && end != con && splitToken(node, end))
+			continue;			// Found only by matchWords.
 		ATTR *attrs = cg_->findAttrs(end);
 		if (endNode && end && attrs) {
 			CON *e = (CON *)end;
@@ -324,6 +342,10 @@ bool DICTTok::ApplyDictFiles() {
 			if (vals) {
 				suggested = popsval(vals);
 				sugg = std::string(litFlag ? "" : "_") + (suggested ? suggested : "");
+				// The reader gives s=phrase to an entry it keeps as several
+				// concepts, such as a Chinese word. As one token, it is a word.
+				if (token_->getWords() && length == 1 && sugg == "_phrase")	// #909
+					reduces = false;
 			} else if (length > 1) {
 				sugg = "_phrase";
 			} else {
@@ -450,6 +472,13 @@ for (; node; node = node->Right())
 		con = cg_->findWordConcept(str_to_lower(name, buf));
 	if (!con)
 		con = findCapitalized(cg_, buf);	// #386.
+	if (token_->getWords() && !cg_->findAttrs(con))		// #909
+		{
+		CONCEPT *end = 0;
+		int length = 0;
+		if (matchWords(con, node, &end, length) && length == 1)
+			con = end;
+		}
 	findAttrs(node, con, name, false);
 	morphAttrs(node, con, name);
 	}
@@ -497,6 +526,103 @@ Node<Pn>* DICTTok::MatchLongest(CONCEPT *con, Node<Pn> *parentN, CONCEPT **end, 
 		}
 	}
 	return pn;
+}
+
+/********************************************
+* FN:		MATCHWORDS
+* SUBJ:	Longest dictionary entry at a token, for "dicttok words". (#909)
+* RET:	Its last token, or 0. END gets the entry's concept and LENGTH the
+*			number of tokens. CON is the token's own concept, if it has one.
+* NOTE:	A .dict entry is kept as the reader cut it, which is not how ICU
+*			cuts the text: Chinese one concept per character, Thai one concept
+*			for the whole entry. So text written without spaces is compared by
+*			letters, and an entry matches if it ends where a token ends. An
+*			entry can start with any letters the text starts with.
+********************************************/
+
+static const int MATCHTOKS = 8;	// Tokens the first word of an entry can span.
+
+static bool unspaced(Node<Pn> *node) {
+	Pn *pn = node->getData();
+	return pn->getType() == PNALPHA && pn->getName()
+		&& unicu::isUnspaced(unicu::firstChar(pn->getName()));
+}
+
+Node<Pn> *DICTTok::matchWords(CONCEPT *con, Node<Pn> *node, CONCEPT **end, int &length) {
+	Node<Pn> *last = 0;
+	length = 0;
+	if (con)
+		walkEntry(con, node, 0, 0, last, end, length);
+	if (!unspaced(node))
+		return last;
+
+	std::string text;
+	std::vector<size_t> ends;		// Where each token ends in text.
+	int count = 0;
+	for (Node<Pn> *n = node; n && count < MATCHTOKS && unspaced(n); n = n->Right(), ++count) {
+		text += n->getData()->getName();
+		ends.push_back(text.size());
+	}
+	// The whole tokens first: that loads their entries from a *full.dict.
+	for (size_t i = 0; i < ends.size(); ++i) {
+		std::string word = text.substr(0, ends[i]);
+		cg_->findWordConcept(word.data());
+	}
+	int32_t pos = 0;
+	while (pos < (int32_t) text.size()) {
+		U8_FWD_1(text.data(), pos, (int32_t) text.size());
+		std::string word = text.substr(0, pos);
+		CONCEPT *start = cg_->findWordInMemory(word.data());
+		if (start && start != con)
+			walkEntry(start, node, 0, 0, last, end, length);
+	}
+	return last;
+}
+
+// Compare an entry's word with the text OFF bytes into the token NODE, after
+// COUNT tokens, then go on with the words after it in the entry.
+void DICTTok::walkEntry(CONCEPT *con, Node<Pn> *node, size_t off, int count,
+	Node<Pn>* &last, CONCEPT **end, int &length) {
+	_TCHAR name[MAXSTR];
+	cg_->conceptName(con, name);
+	if (!off)
+		while (node && node->getData()->getType() == PNWHITE)
+			node = node->Right();
+	if (!node || !*name)
+		return;
+
+	Node<Pn> *done = 0;			// Last token used up.
+	if (!off && !strcmp_i(name, node->getData()->getName())) {
+		done = node;
+		node = node->Right();
+		++count;
+	} else {
+		const _TCHAR *p = name;
+		while (*p) {
+			if (!node || !unspaced(node))
+				return;
+			const _TCHAR *t = node->getData()->getName() + off;
+			while (*t && *t == *p) {
+				++t;
+				++p;
+				++off;
+			}
+			if (!*t) {
+				done = node;
+				node = node->Right();
+				++count;
+				off = 0;
+			} else if (*p)
+				return;
+		}
+	}
+	if (!off && done && count > length && cg_->findAttrs(con)) {
+		*end = con;
+		last = done;
+		length = count;
+	}
+	for (CONCEPT *next = cg_->Down(con); next; next = cg_->Next(next))
+		walkEntry(next, node, off, count, last, end, length);
 }
 
 /********************************************
@@ -1165,6 +1291,12 @@ void DICTTok::findTokAttrs(Node<Pn> *node, 	Node<Pn> *last, CONCEPT *con, _TCHAR
 	}
 	if (!con)
 		con = findCapitalized(cg_, lcstr);	// #386.
+	if (token_->getWords() && !cg_->findAttrs(con)) {		// #909
+		CONCEPT *end = 0;
+		int length = 0;
+		if (matchWords(con, node, &end, length))	// This token alone: it is
+			con = end;							// not in the tree yet.
+	}
 	findAttrs(node, con, str, false);
 	morphAttrs(node, con, str);
 }

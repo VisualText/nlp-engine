@@ -21,6 +21,8 @@ All rights reserved.
 #include "lite/algo.h"
 #include "htab.h"
 #include <unicode/uchar.h>
+#include <memory>
+#include "prim/unicu.h"
 
 enum TokWhite
 	{
@@ -49,6 +51,13 @@ public:
 	void setBad(bool);			// 01/15/99 AM.
 	bool getSeparateChars();
 	void setSeparateChars(bool);
+
+	// "tokenize words": split text written without spaces (Thai, Japanese,
+	// Chinese and others) into words with ICU's dictionaries.		// #909
+	bool getWords();
+	void setWords(bool);
+	void startWords(const char *s, int32_t length);
+	void endWords();
 
 	//Parse *getParse();
 	//void   setParse(Parse *);
@@ -96,9 +105,14 @@ public:
 	bool isEmoji(UChar32 c);
 
 private:
+	int32_t wordEnd(const char *s, int32_t start, int32_t length, int32_t &ulen);
+	bool inWord(UChar32 c);
+
 	//Parse *parse;			// The analyze instance that we're tokenizing for.
 	bool bad_;					// If unknown char seen.	// 01/15/99 AM.
 	bool separateChars_;
+	bool words_;				// #909
+	std::unique_ptr<unicu::WordBreaks> breaks_;	// While tokenizing.
 };
 
 

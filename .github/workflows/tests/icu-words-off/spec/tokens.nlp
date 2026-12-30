@@ -1,0 +1,15 @@
+@NODES _ROOT
+
+@POST
+"out.txt" << pntype(N(1)) << " [" << N("$text",1) << "]"
+	<< " " << pnname(N(1));
+if (N("verb",1)) "out.txt" << " verb";
+if (N("noun",1)) "out.txt" << " noun";
+if (N("name",1)) "out.txt" << " name=" << N("name",1);
+if (N("gloss",1)) "out.txt" << " gloss=" << N("gloss",1);
+"out.txt" << "\n";
+
+@RULES
+_xNIL <-
+	_xANY [one fail=(_xWHITE)]
+	@@

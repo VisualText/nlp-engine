@@ -566,6 +566,15 @@ _TCHAR *s_data = 0;
 
 s_algo = pass->getAlgoname();
 s_data = pass->getRulesfilename();
+if (!empty(s_algo) && pass->getWords()							// #909
+ && (!strcmp_i(s_algo, _T("cmltokenize")) || !strcmp_i(s_algo, _T("cmltok"))
+  || !strcmp_i(s_algo, _T("chartok"))))
+	{
+	std::_t_strstream gerrStr;
+	gerrStr << _T("[In sequence file: 'words' is for tokenize, dicttok and dicttokz. Ignored for ")
+			  << s_algo << _T(".]") << std::ends;
+	errOut(&gerrStr,false);
+	}
 //cout << "[Internpass: pass file name=" << s_data << "]" << std::endl;
 //cout << "[Pass id=" << (long) pass << "]" << std::endl;
 
@@ -608,7 +617,9 @@ else if (	!strcmp_i(s_algo, _T("tokenize"))
 			|| !strcmp_i(s_algo, _T("token"))
 		  )
 	{
-	algo = new Tok();
+	Tok *tk = new Tok();
+	tk->setWords(pass->getWords());						// #909
+	algo = tk;
 	if (gen)		// Gen'ing code for analyzer.							// 05/10/00 AM.
 		genTok(pass, gen);													// 05/10/00 AM.
 	}
@@ -623,7 +634,9 @@ else if (	!strcmp_i(s_algo, _T("cmltokenize"))					// 08/18/08 AM.
 else if ( !strcmp_i(s_algo, _T("dicttok"))							// 07/29/11 AM.
 		  )
 	{
-	algo = new DICTTok();														// 07/29/11 AM.
+	DICTTok *dt = new DICTTok();											// 07/29/11 AM.
+	dt->setWords(pass->getWords());						// #909
+	algo = dt;
 	if (gen)		// Gen'ing code for analyzer.							// 07/29/11 AM.
 		genDICTTok(pass, gen);												// 07/29/11 AM.
 	}
@@ -633,6 +646,7 @@ else if ( !strcmp_i(s_algo, _T("dicttokz"))							// 08/16/11 AM.
 //	algo = new DICTTok();													// 08/16/11 AM.
 	DICTTok *dt = new DICTTok();											// 08/16/11 AM.
 	dt->setZapwhite(true);													// 08/16/11 AM.
+	dt->setWords(pass->getWords());						// #909
 	algo = dt;																	// 08/16/11 AM.
 	if (gen)		// Gen'ing code for analyzer.							// 08/16/11 AM.
 		genDICTTokz(pass, gen);												// 08/16/11 AM.
@@ -1041,7 +1055,8 @@ Gen::nl(fcode);																// 04/04/03 AM.
 *fcode << _T("{");
 Gen::nl(fcode);																// 04/04/03 AM.
 // Return false if fatal error on tokenization.						// 01/26/02 AM.
-*fcode << _T("if (!Arun::tokenize(parse,") << id << _T(")) return false;");
+*fcode << _T("if (!Arun::tokenize(parse,") << id
+		 << (pass->getWords() ? _T(",true") : _T("")) << _T(")) return false;");
 Gen::nl(fcode);																// 04/04/03 AM.
 *fcode << _T("return true;");
 Gen::nl(fcode);																// 04/04/03 AM.
@@ -1108,7 +1123,8 @@ Gen::nl(fcode);
 *fcode << _T("{");
 Gen::nl(fcode);
 // Return false if fatal error on tokenization.
-*fcode << _T("if (!Arun::dicttok(parse,") << id << _T(")) return false;");
+*fcode << _T("if (!Arun::dicttok(parse,") << id
+		 << (pass->getWords() ? _T(",true") : _T("")) << _T(")) return false;");
 Gen::nl(fcode);
 *fcode << _T("return true;");
 Gen::nl(fcode);
@@ -1142,7 +1158,8 @@ Gen::nl(fcode);
 *fcode << _T("{");
 Gen::nl(fcode);
 // Return false if fatal error on tokenization.
-*fcode << _T("if (!Arun::dicttokz(parse,") << id << _T(")) return false;");
+*fcode << _T("if (!Arun::dicttokz(parse,") << id
+		 << (pass->getWords() ? _T(",true") : _T("")) << _T(")) return false;");
 Gen::nl(fcode);
 *fcode << _T("return true;");
 Gen::nl(fcode);

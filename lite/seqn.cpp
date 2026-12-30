@@ -154,6 +154,9 @@ return output;
 
 Algo			 *Seqn::getAlgo()				{return algo;			}
 _TCHAR			 *Seqn::getRulesfilename()	{return rules_file_name_; }
+// Does a tokenizer line ask for words, as in "dicttok words"?		// #909
+bool			  Seqn::getWords()
+{return rules_file_name_ && !strcmp_i(rules_file_name_, _T("words"));}
 Dlist<Irule> *Seqn::getRules()			{return rules_;		}
 _TCHAR			 *Seqn::getName()				{return name_;			}
 Ifile			 *Seqn::getRulesfile()		{return rulesfile_;	}
@@ -734,7 +737,8 @@ for (Delt<Seqn> *dseq = seqs->getFirst(); dseq; dseq = dseq->Right())
 	if (fn)
 		*fcode << _T("if (!") << fn << count << _T("(parse)) return false;");
 	else if (!_tcscmp(_T("dicttok"), name) || !_tcscmp(_T("dicttokz"), name))
-		*fcode << _T("if (!Arun::calleeDict(parse,") << count << _T(")) return false;");
+		*fcode << _T("if (!Arun::calleeDict(parse,") << count
+				 << (seq->getWords() ? _T(",true") : _T("")) << _T(")) return false;");
 	else
 		continue;
 	Gen::nl(fcode);

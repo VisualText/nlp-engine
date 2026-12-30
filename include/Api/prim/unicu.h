@@ -11,7 +11,9 @@
 #include "unicode/ucasemap.h"
 #include "unicode/brkiter.h"
 #include "unicode/locid.h"
+#include "unicode/utext.h"
 
+#include <memory>
 #include <string>
 
 #ifdef LINUX
@@ -34,6 +36,7 @@ namespace unicu
     bool isSymbol(UChar32 c);
     bool isSingle(UChar32 c);
     bool isChinese(UChar32 c);
+    bool isUnspaced(UChar32 c);
     bool isEmoji(UChar32 c);
     bool isEmojiJoiner(UChar32 c);
     bool isEmojiVariation(UChar32 c);
@@ -57,6 +60,22 @@ namespace unicu
     bool isNumeric(_TCHAR *str);
     bool strToLong(_TCHAR *str, long long &num);
     int charToDigit(UChar ch);
+
+    // Where the words of a UTF-8 text begin and end, by ICU's dictionaries
+    // for the languages written without spaces between words. (#909)
+    class WordBreaks
+    {
+    public:
+        WordBreaks() : text_(0) {}
+        ~WordBreaks();
+        bool open(const char *text, int32_t length);	// Text must outlive this.
+        int32_t next(int32_t start);	// First boundary after a byte offset.
+    private:
+        WordBreaks(const WordBreaks &);
+        WordBreaks &operator=(const WordBreaks &);
+        std::unique_ptr<icu::BreakIterator> iter_;
+        UText *text_;
+    };
 }
 
 

@@ -70,6 +70,42 @@ bool unicu::isChinese(UChar32 c) {
 	return c >= 0x80 && uscript_getScript(c, &err) == USCRIPT_HAN && u_isUAlphabetic(c);
 }
 
+// A letter of a language written without spaces between words: Thai, Lao,
+// Khmer, Burmese and the scripts like them (Unicode's line breaking class for
+// them is SA), Chinese and Japanese.					// #909
+bool unicu::isUnspaced(UChar32 c) {
+	if (c < 0x0E00 || !u_isUAlphabetic(c))
+		return false;
+	return u_getIntPropertyValue(c, UCHAR_LINE_BREAK) == U_LB_COMPLEX_CONTEXT
+		|| uscript_hasScript(c, USCRIPT_HAN)
+		|| uscript_hasScript(c, USCRIPT_HIRAGANA)
+		|| uscript_hasScript(c, USCRIPT_KATAKANA);
+}
+
+unicu::WordBreaks::~WordBreaks() {
+	iter_.reset();			// Before the text it reads.
+	if (text_)
+		utext_close(text_);
+}
+
+bool unicu::WordBreaks::open(const char *text, int32_t length) {
+	UErrorCode err = U_ZERO_ERROR;
+	text_ = utext_openUTF8(text_, text, length, &err);
+	if (U_FAILURE(err))
+		return false;
+	iter_.reset(icu::BreakIterator::createWordInstance(icu::Locale::getRoot(), err));
+	if (U_FAILURE(err) || !iter_) {
+		iter_.reset();
+		return false;
+	}
+	iter_->setText(text_, err);
+	return U_SUCCESS(err) != 0;
+}
+
+int32_t unicu::WordBreaks::next(int32_t start) {
+	return iter_ ? iter_->following(start) : icu::BreakIterator::DONE;
+}
+
 // Emoji by Unicode's properties. Emoji that are also ordinary text signs stay
 // what they were: letterlike and punctuation ones, (c) (R) TM !! and so on,
 // which come before the arrows (U+2190).				// #908
