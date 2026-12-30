@@ -240,6 +240,27 @@ _VAR [layer=(_EXPR)] <- _VARLIST \)
 	_xWILD [one fail=( \[ )]	# lookahead.	# 10/15/00 AM.
 	@@
 
+# DOT NOTATION.  DOTVAR and DOTVAR1 leave the same semantics on _DOTVAR that
+# _VARLIST has when its closing paren is reached.
+@POST
+  varfnarray(1,3)
+  single()
+@RULES
+_VAR [layer=(_EXPR)] <-
+	_DOTVAR
+	\[
+	_xWILD [opt match=(_EXPR _NUM)]
+	\]
+	@@
+
+@POST
+  varfn()
+  singler(1,1)
+@RULES
+_VAR [layer=(_EXPR)] <- _DOTVAR
+	_xWILD [one fail=( \[ )]	# lookahead.
+	@@
+
 # 12/19/01 AM. Keeping function declaration from being an EXPR.
 @POST
   movesem(1)

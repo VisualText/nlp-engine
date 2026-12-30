@@ -181,6 +181,19 @@ _LIT [base] <- _xPUNCT [except=(
 	\[ \\ \] \^ \_ \` \{ \| \} \~
 	)] @@
 
+# DOT NOTATION FOR VARIABLES, eg L.con, N2.pos, N.$text.
+# Glom the name here, while whitespace is still in the tree, so the name ends
+# at the first space. DOTVAR.NLP joins it to the L, G, S, N, or X.
+# An unescaped period had no other use outside a float. A name can't start
+# with a digit: _DOTNUM matches nothing later, so L.5 is a syntax error.
+@RULES
+_DOTNUM [base] <- \. _xNUM @@
+@POST
+	rfastr(2)
+	single()
+@RULES
+_DOTNAME [base] <- \. _xWILD [s plus match=(_xALPHA _xNUM \_ \$)] @@
+
 # ADDING FLOAT TO GRAMMAR.  # 08/19/01 AM.
 @POST
     rfafloat(1,3)

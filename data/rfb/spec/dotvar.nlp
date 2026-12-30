@@ -1,0 +1,34 @@
+###############################################
+# FILE: dotvar.nlp
+# SUBJ: Dot notation for variables, step 1 of 2.
+# NOTE:	L.con			same as L("con")
+#	N2.pos			same as N("pos",2)
+#	N2			same as N(2), the node itself
+#	L."from value"		same as L("from value")
+#	N2."from value"		same as N("from value",2)
+#	Both notations build the same variable, so everything after
+#	GRAM2 (interpreter and code generator) sees no difference.
+#	This pass turns the variable letter into _DOTVAR. DOTVAR1 adds the
+#	name and number to it, and GRAM2 makes the _VAR.
+###############################################
+
+@NODES _NLPPP
+
+@POST
+  fncallstart()
+  singler(1,1)
+@RULES
+_DOTVAR [base] <-
+	_xWILD [s one match=( s G N X P L ) layer=(_VARNAME)]
+	_DOTNAME
+	@@
+_DOTVAR [base] <-
+	_xWILD [s one match=( s G N X P L ) layer=(_VARNAME)]
+	\. _STR
+	@@
+
+# N2.pos, N2."from value", and N2 alone. Only N and X take a number.
+_DOTVAR [base] <-
+	_xWILD [s one match=( N X ) layer=(_VARNAME)]
+	_NUM
+	@@
