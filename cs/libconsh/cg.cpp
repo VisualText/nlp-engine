@@ -4005,6 +4005,25 @@ return !str.empty() && str.size() < 19
 	&& str.find_first_not_of("0123456789") == std::string::npos;
 }
 
+static bool hasAttr(const Fst::Reading &one, const std::string &name)
+{
+for (const std::pair<std::string, std::string> &attr : one.attrs)
+	if (attr.first == name)
+		return true;
+return false;
+}
+
+// Whether a reading has an attribute that was asked for. weight= is about its
+// weight, unless the transducer has a tag of that name.
+static bool hasPair(const Fst::Reading &one, const std::pair<std::string, std::string> &attr)
+{
+if (attr.first != "weight" || hasAttr(one, attr.first))
+	return std::find(one.attrs.begin(), one.attrs.end(), attr) != one.attrs.end();
+char *end = 0;
+double weight = strtod(attr.second.c_str(), &end);
+return end != attr.second.c_str() && !*end && (float) weight == (float) one.weight;
+}
+
 /********************************************
 * FN:		MORPHWORD
 * SUBJ:	Analyze a word with the transducers.
@@ -4017,6 +4036,7 @@ return !str.empty() && str.size() < 19
 *			"morphfile" and the transducer's name) and its first two letters,
 *			which keeps lists of siblings short. It is looked up there again each
 *			time rather than remembered, as an analyzer may remove KB concepts.
+*			A weight is given as an attribute, but not if it is 0.
 ********************************************/
 
 CONCEPT *CG::morphWord(const _TCHAR *word, const _TCHAR *name, bool guess)
@@ -4101,6 +4121,14 @@ for (size_t i = 0; i < list.size(); ++i)
 			addVal(reading, &attr.first[0], atoll(attr.second.c_str()));
 		else
 			addVal(reading, &attr.first[0], &attr.second[0]);
+	double weight = list[i].weight;
+	if (!weight || hasAttr(list[i], "weight"))
+		continue;
+	_TCHAR attr[] = _T("weight");
+	if (weight == (double) (long long) weight)
+		addVal(reading, attr, (long long) weight);
+	else
+		addVal(reading, attr, (float) weight);
 	}
 return con;
 }
@@ -4148,7 +4176,7 @@ for (size_t i = 0; i < list.size(); ++i)
 	{
 	bool fits = true;
 	for (const std::pair<std::string, std::string> &attr : want)
-		fits = fits && std::find(list[i].attrs.begin(), list[i].attrs.end(), attr) != list[i].attrs.end();
+		fits = fits && hasPair(list[i], attr);
 	if (!fits)
 		continue;
 	size_t extra = 0;

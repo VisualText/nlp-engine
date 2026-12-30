@@ -10,6 +10,23 @@ if (strval(L("con"),L("attr"))) return " " + L("attr") + "=" + strval(L("con"),L
 if (numval(L("con"),L("attr"))) return " " + L("attr") + "=" + str(numval(L("con"),L("attr")));
 return "";
 }
+weight(L("word"))
+{
+L("r") = morph(L("word"));
+return numval(L("r")[0],"weight");
+}
+forms(L("root"),L("cond"))
+{
+L("f") = inflections(L("root"),L("cond"));
+L("s") = "";
+L("i") = 0;
+while (L("one") = L("f")[L("i")])
+    {
+    L("s") = L("s") + " " + L("one");
+    L("i")++;
+    }
+return L("s");
+}
 @@DECL
 
 @NODES _ROOT

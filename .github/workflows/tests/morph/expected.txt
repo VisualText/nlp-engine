@@ -36,3 +36,5 @@ morph de facto: 1 adv/de facto///00
 morph xyzq: 0
 morph again casa: 2 noun/casa//singular/00 verb/casar/present/singular/30
 morph removed casa: 2 noun/casa//singular/00 verb/casar/present/singular/30
+zor weight: 2.35 zor 0 0
+zir weight: heavy zir 0
