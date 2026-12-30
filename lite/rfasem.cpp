@@ -663,7 +663,6 @@ bool RFASem::genEval(Gen *gen,
 _TCHAR *indent = gen->indent_;
 //std::_t_ofstream *fcode = gen->fcode_;
 std::_t_ofstream *fcode = gen->passc_;	// 04/03/09 AM.
-_TCHAR buff[MAXSTR+1];
 bool ok = false;
 long long num=0;																		// 03/13/02 AM.
 switch (type_)
@@ -683,7 +682,7 @@ switch (type_)
 		// clang only suppresses the warning, not the strict type. Same fix
 		// pattern as iaction.cpp:1019 (which the IASTR path already uses).
 		*fcode << _T("(_TCHAR*)_T(\"")
-				 << c_str(val_.name_, buff, MAXSTR)
+				 << c_literal(val_.name_)
 				 << _T("\")");
 		return true;
 	case RSNUM:																	// 03/13/02 AM.

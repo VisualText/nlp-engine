@@ -1,0 +1,14 @@
+###############################################
+# FILE:     kb.nlp
+# SUBJ:     Words and values from .dict and .kbb files.
+# NOTE:     In a .dict file every non-ASCII word but the first on its line lost
+#           its first byte, and digits of other scripts loaded as 0.
+###############################################
+
+@CODE
+"out.txt" << "[" << strval(dictfindword("слово"),"root") << "][" << strval(dictfindword("дом"),"note") << "][" << numval(dictfindword("цена"),"cost") << "][" << strval(dictfindword("кот"),"b") << "]\n";
+L("n") = dictfindword("новый"); "out.txt" << conceptname(L("n")) << " > [" << conceptname(down(L("n"))) << "] " << strval(down(L("n")),"pos") << "\n";
+L("k") = findconcept(findroot(),"корень"); L("d") = down(L("k"));
+"out.txt" << conceptname(L("k")) << " [" << conceptname(L("d")) << "][" << strval(L("d"),"имя") << "][" << numval(L("d"),"n") << "][" << strval(L("d"),"q") << "][" << conceptname(down(L("d"))) << "][" << strval(down(L("d")),"x") << "]\n";
+"out.txt" << strval(dictfindword("три"),"сто") << " " << strval(dictfindword("mixed"),"a") << " " << strval(dictfindword("mixed"),"c") << "\n";
+@@CODE

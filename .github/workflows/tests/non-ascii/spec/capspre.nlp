@@ -1,0 +1,12 @@
+###############################################
+# FILE:     capspre.nlp
+# SUBJ:     The [cap] test on an element.
+# NOTE:     They looked at the first byte, so nothing outside ASCII matched.
+###############################################
+
+@NODES _ROOT
+
+@POST
+"out.txt" << "cap test " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xALPHA [cap] @@

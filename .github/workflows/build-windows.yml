@@ -2197,6 +2197,37 @@ jobs:
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.*
           echo "[string-order] strings compare alphabetically, interpreted and compiled"
 
+      - name: "Text outside ASCII and long literals, interpreted and compiled"
+        shell: bash
+        run: |
+          set -eo pipefail
+          # strisalpha, striscaps, _xCAP, [cap] and $cap were wrong on every
+          # alphabet but ASCII, and a literal over 511 bytes failed to load.
+          FIX=.github/workflows/tests/non-ascii
+          LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+          mkdir -p "$FIX/logs"
+          ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+            echo "FAIL(non-ascii): interpreted output differs from expected"; exit 1
+          fi
+          cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$FIX/build" --config Release
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(non-ascii): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
+          if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(tr -d '\r' < "$FIX/input/text.txt_log/out.txt"); then
+            echo "FAIL(non-ascii): compiled output differs from expected"; exit 1
+          fi
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.*
+          echo "[non-ascii] character tests, _xCAP and long literals work on any alphabet, interpreted and compiled"
+
       - name: "pnremoveval and string + 0 + string, interpreted and compiled (#852)"
         shell: bash
         run: |

@@ -4242,7 +4242,7 @@ bool Arun::micro_cap(NODE *node, const ELT *elt, Nlppp *nlppp)
 {
 Pn *pn = &(((Node<Pn> *)node)->data);
 return ((pn->getType() == PNALPHA)
-	&& is_upper((_TUCHAR)*(pn->getName())) );					// 12/16/01 AM.
+	&& unicu::firstIsUpper(pn->getName()) );					// 12/16/01 AM.
 }
 
 /********************************************
@@ -4256,9 +4256,7 @@ bool Arun::micro_let(NODE *node, const ELT *elt, Nlppp *nlppp)
 {
 Pn *pn = &(((Node<Pn> *)node)->data);
 _TCHAR *x = pn->getName();
-if (!*x || *(x+1))
-	return false;	//	Length 0 or greater than 1.
-return (pn->getType() == PNALPHA);
+return (pn->getType() == PNALPHA && unicu::isOneLetter(x));
 }
 
 /********************************************
@@ -4271,8 +4269,8 @@ bool Arun::micro_caplet(NODE *node, const ELT *elt, Nlppp *nlppp)
 {
 Pn *pn = &(((Node<Pn> *)node)->data);
 _TCHAR *x = pn->getName();
-return (*x && !*(x+1) && (pn->getType() == PNALPHA)
-	&& is_upper((_TUCHAR)*x));
+return (pn->getType() == PNALPHA && unicu::isOneLetter(x)
+	&& unicu::firstIsUpper(x));
 }
 
 /********************************************
@@ -4779,10 +4777,9 @@ Pn *pn = Pat::leafNode(nlppp->node_)->getData();
 // Get the node's text.  If alphabetic chars are all uppercase, then
 // success.
 _TCHAR *buf;
-_TCHAR ch;
 
 buf = pn->getName();
-if (!(ch = *buf))
+if (!*buf)
 	{
 	std::_t_strstream gerrStr;
 	gerrStr << _T("[Cap pre action: Node with no text.]") << std::ends;
@@ -4792,9 +4789,7 @@ if (!(ch = *buf))
 	throw ex_EXITPASS;	// 04/15/10 AM.
 	return false;
 	}
-if (!alphabetic(ch))
-	return false;				// NON ALPHABETIC FAILS.
-if (is_upper((_TUCHAR)ch))											// 12/16/01 AM.
+if (unicu::firstIsUpper(buf))
 	return ok;
 return false;
 }

@@ -1,0 +1,12 @@
+###############################################
+# FILE:     capslist.nlp
+# SUBJ:     The same tests in a match list.
+# NOTE:     They looked at the first byte, so nothing outside ASCII matched.
+###############################################
+
+@NODES _ROOT
+
+@POST
+"out.txt" << "caplet in list " << N("$text",1) << "\n";
+@RULES
+_xNIL <- _xWILD [one match=(_xCAPLET)] @@

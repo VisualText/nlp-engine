@@ -14,6 +14,7 @@ All rights reserved.
 *******************************************************************************/
 
 //#include "fstream.h"
+#include <string>
 
 void copy_file(const _TCHAR *, const _TCHAR *);
 bool file_exists(const _TCHAR *iname);				// 12/14/98 AM.
@@ -33,6 +34,8 @@ _TCHAR *c_str(																	// 05/10/00 AM.
 	long size = -1			// Buffer size. (-1 means count not used.)
 	);
 
+
+std::string c_literal(const _TCHAR *str);	// Any length, for generated code.
 
 void read_file(
 	_TCHAR *fname,		// The filename

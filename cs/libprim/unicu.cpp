@@ -1,5 +1,7 @@
 #include "prim/unicu.h"
 
+#include <string.h>
+
 using namespace unicu;
 
 bool unicu::isAlphabetic(UChar32 c) {
@@ -105,64 +107,85 @@ bool unicu::isLower(UChar32 c) {
 	return u_islower(c);
 }
 
-bool unicu::isStrAlphabetic(_TCHAR *str) {
-	UChar32 c = 1;
-	int32_t e = 0;
-	icu::UnicodeString ustr = icu::UnicodeString::fromUTF8(icu::StringPiece(str));
-	const UChar *strBuff = reinterpret_cast<const UChar *>(ustr.getTerminatedBuffer());
-	int32_t length = unicu::strLen(strBuff);
-	U8_NEXT(str, e, length, c);
-	bool nonAlpha = false;
-
-	// Skip white space (SHOULD NOT BE THERE)
-	while (e <= length) {
-		if (!unicu::isAlphabetic(c)) {
-			nonAlpha = true;
-			break;
-		}
-		U8_NEXT(str, e, length, c);
+// First character of a UTF-8 string; 0 if none. UP next - offset of the second.
+static inline UChar32 firstChar(const _TCHAR *str, int32_t &next) {
+	next = 0;
+	if (!str || !*str)
+		return 0;
+	if ((unsigned char) *str < 0x80) {		// ASCII needs no decoding.
+		next = 1;
+		return (unsigned char) *str;
 	}
-	return nonAlpha ? false : true;
+	UChar32 c;
+	U8_NEXT(str, next, -1, c);				// -1: null-terminated.
+	return c;
+}
+
+// Is the first character of a string upper case? Looking at the first byte
+// alone, as _xCAP, [cap] and $cap did, says no to every letter outside ASCII.
+bool unicu::firstIsUpper(const _TCHAR *str) {
+	int32_t next;
+	return unicu::isUpper(firstChar(str, next));
+}
+
+bool unicu::firstIsLower(const _TCHAR *str) {
+	int32_t next;
+	return unicu::isLower(firstChar(str, next));
+}
+
+// Is the string a single letter, however many bytes it takes?
+bool unicu::isOneLetter(const _TCHAR *str) {
+	int32_t next;
+	UChar32 c = firstChar(str, next);
+	return next && !str[next] && unicu::isAlphabetic(c);
+}
+
+// True if every character of a UTF-8 string passes the test; true for "".
+// The loop runs over BYTES, as U8_NEXT does. Bounding it by a count of
+// characters or UTF-16 units goes wrong on anything but ASCII: too few and
+// the end of the string is never looked at, too many and the terminating
+// null is tested as if it were a character.
+static bool allChars(const _TCHAR *str, bool (*test)(UChar32)) {
+	int32_t length = (int32_t) strlen(str);
+	int32_t i = 0;
+	UChar32 c;
+	while (i < length) {
+		U8_NEXT(str, i, length, c);
+		if (!test(c))
+			return false;
+	}
+	return true;
+}
+
+// The characters the tokenizers put in an alphabetic token.
+static bool isAlphaTokenChar(UChar32 c) {
+	return unicu::isAlphabetic(c) || unicu::isGlyph(c);
+}
+
+bool unicu::isStrAlphabetic(_TCHAR *str) {
+	return allChars(str, isAlphaTokenChar);
 }
 
 bool unicu::isStrLower(_TCHAR *str) {
-	UChar32 c = 1;
-	int32_t e = 0;
-	icu::UnicodeString ustr = icu::UnicodeString::fromUTF8(icu::StringPiece(str));
-	const UChar *strBuff = reinterpret_cast<const UChar *>(ustr.getTerminatedBuffer());
-	int32_t length = unicu::strLen(strBuff);
-	U8_NEXT(str, e, length, c);
-	bool nonLower = false;
+	return allChars(str, unicu::isLower);
+}
 
-	// Skip white space (SHOULD NOT BE THERE)
-	while (e <= length) {
-		if (!unicu::isLower(c)) {
-			nonLower = true;
-			break;
-		}
-		U8_NEXT(str, e, length, c);
+// Does any letter of a string have a capital form that it is in? No for the
+// scripts without case: Arabic, Hebrew, Chinese, Hindi, ...
+bool unicu::hasUpper(const _TCHAR *str) {
+	int32_t length = (int32_t) strlen(str);
+	int32_t i = 0;
+	UChar32 c;
+	while (i < length) {
+		U8_NEXT(str, i, length, c);
+		if (unicu::isUpper(c) || u_istitle(c))
+			return true;
 	}
-	return nonLower ? false : true;
+	return false;
 }
 
 bool unicu::isStrWhiteSpace(_TCHAR *str) {
-	UChar32 c = 1;
-	int32_t e = 0;
-	icu::UnicodeString ustr = icu::UnicodeString::fromUTF8(icu::StringPiece(str));
-	const UChar *strBuff = reinterpret_cast<const UChar *>(ustr.getTerminatedBuffer());
-	int32_t length = unicu::strLen(strBuff);
-	U8_NEXT(str, e, length, c);
-	bool nonWhite = false;
-
-	// Skip white space (SHOULD NOT BE THERE)
-	while (e <= length) {
-		if (!unicu::isWhiteSpace(c)) {
-			nonWhite = true;
-			break;
-		}
-		U8_NEXT(str, e, length, c);
-	}
-	return nonWhite ? false : true;
+	return allChars(str, unicu::isWhiteSpace);
 }
 
 int unicu::strLen(const UChar *str) {
@@ -190,41 +213,19 @@ UChar *unicu::contains(_TCHAR *str1, _TCHAR *str2, bool noCase=true) {
 }
 
 bool unicu::isCaps(const UChar *str) {
-	UChar32 c = 1;
-	int32_t e = 0;
 	int32_t length = unicu::strLen(str);
-	U8_NEXT(str, e, length, c);
-	bool foundLower = false;
-
-	// Skip white space (SHOULD NOT BE THERE)
-	while (e <= length) {
-		if (unicu::isLower(c)) {
-			foundLower = true;
-			break;
-		}
-		U8_NEXT(str, e, length, c);
+	int32_t i = 0;
+	UChar32 c;
+	while (i < length) {
+		U16_NEXT(str, i, length, c);
+		if (unicu::isLower(c))
+			return false;
 	}
-	return foundLower ? false : true;
+	return true;
 }
 
 bool unicu::isNumeric(_TCHAR *str) {
-	icu::UnicodeString ustr = icu::UnicodeString::fromUTF8(icu::StringPiece(str));
-	const UChar *strBuff = reinterpret_cast<const UChar *>(ustr.getTerminatedBuffer());
-	UChar32 c = 1;
-	int32_t e = 0;
-	int32_t length = unicu::strLen(strBuff);
-	U8_NEXT(str, e, length, c);
-	bool isNumeric = true;
-
-	// Skip white space (SHOULD NOT BE THERE)
-	while (e <= length) {
-		if (!unicu::isDigit(c)) {
-			isNumeric = false;
-			break;
-		}
-		U8_NEXT(str, e, length, c);
-	}
-	return isNumeric;
+	return allChars(str, unicu::isDigit);
 }
 
 int unicu::charToDigit(UChar ch)
@@ -246,23 +247,21 @@ int unicu::charToDigit(UChar ch)
 		}
 }
 
+// Digits of any script: isDigit() accepts them all, so they must count.
 bool unicu::strToLong(_TCHAR *str, long long &num)
 {
 	if (str[0] == '\0')
 		return false;
 
-	icu::UnicodeString ustr = icu::UnicodeString::fromUTF8(icu::StringPiece(str));
-	const UChar *strBuf = reinterpret_cast<const UChar *>(ustr.getTerminatedBuffer());
-	icu::UCharCharacterIterator iter(strBuf, unicu::strLen(strBuf));
+	int32_t length = (int32_t) strlen(str);
+	int32_t i = 0;
+	UChar32 c;
 	num = 0;
-	UChar c = iter.first();
-	do {
+	while (i < length) {
+		U8_NEXT(str, i, length, c);
 		if (!unicu::isDigit(c))
 			return false;
-		num = 10 * num + unicu::charToDigit(c);
-		c = iter.next();
-
-	} while (c != icu::CharacterIterator::DONE); 
-
+		num = 10 * num + u_charDigitValue(c);
+	}
 	return true;
 }

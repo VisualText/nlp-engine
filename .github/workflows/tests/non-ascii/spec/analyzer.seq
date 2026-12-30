@@ -1,0 +1,9 @@
+dicttok	nil	# tokenize, keeping white space
+nlp	funcs	# character tests on any alphabet
+nlp	kb	# .dict and .kbb files
+nlp	literals	# string literals of any length
+nlp	caps	# _xCAP, _xCAPLET, _xLET, [cap]
+nlp	capslist	# _xCAPLET in a match list
+nlp	capspre	# [cap]
+nlp	rules	# long literals in rules
+nlp	tokens	# what each token is

@@ -2784,17 +2784,16 @@ switch (xeltType(name))												// 08/03/26 AM.
 	case XELT_CAP:								// Match capitalized word. // 01/20/99 AM.
 	return ((pn->getType() == PNALPHA)									// 07/20/04 AM.
 	// return (alphabetic(*pn->getName())									// 07/20/04 AM.
-				&& is_upper((_TUCHAR)*(pn->getName())) );		// 12/16/01 AM.
+				&& unicu::firstIsUpper(pn->getName()) );		// 12/16/01 AM.
 	case XELT_CAPLET:				// Match cap letter.	// 07/10/09 AM.
 	{
 	_TCHAR *x = pn->getName();											// 07/10/09 AM.
-	return (*x && !(*(x+1)) && alphabetic(*x)						// 07/10/09 AM.
-		&& is_upper((_TUCHAR)*x));										// 07/10/09 AM.
+	return (unicu::isOneLetter(x) && unicu::firstIsUpper(x));
 	}
 	case XELT_LET:							// Match letter.			// 07/10/09 AM.
 	{
 	_TCHAR *x = pn->getName();											// 07/10/09 AM.
-	return (*x && !(*(x+1)) && alphabetic(*x));					// 07/10/09 AM.
+	return unicu::isOneLetter(x);
 	}
 	case XELT_CTRL:									// Control char tok.	// 07/24/00 AM.
 	return ((pn->getType() == PNCTRL) ? true : false);
@@ -2935,12 +2934,11 @@ switch (xeltType(ename))											// 08/03/26 AM.
 	case XELT_CAP:						// Match capitalized word. // 01/20/99 AM.
 	return ((ntype == PNALPHA)												// 07/20/04 AM.
 	// return (alphabetic(*nname)												// 07/20/04 AM.
-			  && is_upper((_TUCHAR)*nname) );					// 12/16/10 AM.
+			  && unicu::firstIsUpper(nname) );					// 12/16/10 AM.
 	case XELT_CAPLET:					// Match cap letter.	// 07/10/09 AM.
-	return (*nname && !(*(nname+1)) && _istupper((_TUCHAR)*nname)	// 07/10/09 AM.
-		&& alphabetic(*nname));												// 07/10/09 AM.
+	return (unicu::isOneLetter(nname) && unicu::firstIsUpper(nname));
 	case XELT_LET:						// Match letter.			// 07/10/09 AM.
-	return (alphabetic(*nname) && !(*(nname+1)));					// 07/10/09 AM.
+	return unicu::isOneLetter(nname);
 	case XELT_CTRL:					// Control char token.
 	return (ntype == PNCTRL) ? true : false;
 

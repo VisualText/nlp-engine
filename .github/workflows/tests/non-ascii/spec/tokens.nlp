@@ -1,0 +1,14 @@
+###############################################
+# FILE:     tokens.nlp
+# SUBJ:     What each token is.
+# NOTE:     attrs are the tokenizer's cap, upper and lower. A script without
+#           case gets none of them. A newline's $text is a space; $raw is the newline itself.
+###############################################
+
+@NODES _ROOT
+
+@POST
+if (strlength(pnname(N(1))) < 20)
+  "out.txt" << "[" << strsubst(pnname(N(1)),"\n","\\n") << "] text[" << strsubst(N("$text",1),"\n","\\n") << "] raw[" << strsubst(N("$raw",1),"\n","\\n") << "] type " << pntype(N(1)) << " alpha " << strisalpha(N("$text",1)) << " cap " << N("$cap",1) << " upper " << N("$uppercase",1) << " lower " << N("$lowercase",1) << " attrs " << N("cap",1) << "," << N("upper",1) << "," << N("lower",1) << "\n";
+@RULES
+_xNIL <- _xANY @@

@@ -562,7 +562,6 @@ if (rules_)				// Handling pass with no rules.			// 01/23/01 AM.
 // SELECTS FOR THIS PASS.
 Delt<Iarg> *dselect = 0;
 Iarg *select;
-_TCHAR buf[MAXSTR+1];
 if (selects_)
 	{
 	*fdata << _T("static const _TCHAR *select") << id << _T("[] = {");	// select0
@@ -570,7 +569,7 @@ if (selects_)
 		{
 		select = dselect->getData();
 		*fdata << _T("_T(\"")
-				 << c_str(select->getStr(), buf, MAXSTR)
+				 << c_literal(select->getStr())
 				 << _T("\"),");
 		}
 	*fdata << _T("0};");	// 04/04/03 AM.

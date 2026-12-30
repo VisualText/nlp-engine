@@ -6502,22 +6502,8 @@ if (!str1)																		// 10/30/00 AM.
 	return parse->errOut(true); // UNFIXED 														// 05/18/01 AM.
 	}
 
-icu::StringPiece sp(str1);
-const char *spd = sp.data();
-int32_t length = sp.length();
-
-UChar32 c = 1;
-int32_t s = 0;
-int i = 0;
-
-while (c && i<length) {
-	U8_NEXT(spd, s, length, c);
-	if (!unicu::isDigit(c)) {
-		isDigit = 0;
-		break;
-	}
-	i++;
-}
+if (!unicu::isNumeric(str1))
+	isDigit = 0;
 
 sem = new RFASem(isDigit);
 
@@ -6559,22 +6545,8 @@ if (!str1)																		// 10/30/00 AM.
 	return parse->errOut(true); // UNFIXED 														// 05/18/01 AM.
 	}
 
-icu::StringPiece sp(str1);
-const char *spd = sp.data();
-int32_t length = sp.length();
-
-UChar32 c = 1;
-int32_t s = 0;
-int i = 0;
-
-while (c && i<length) {
-	U8_NEXT(spd, s, length, c);
-	if (!unicu::isAlphabetic(c)) {
-		isAlpha = 0;
-		break;
-	}
-	i++;
-}
+if (!unicu::isStrAlphabetic(str1))
+	isAlpha = 0;
 
 sem = new RFASem(isAlpha);
 
