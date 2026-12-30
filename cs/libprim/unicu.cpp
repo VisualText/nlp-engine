@@ -5,7 +5,14 @@
 using namespace unicu;
 
 bool unicu::isAlphabetic(UChar32 c) {
-	return u_isUAlphabetic(c) || isNepali(c);
+	return u_isUAlphabetic(c);
+}
+
+// Marks written on or around the letter before them: accents, vowel signs,
+// tone marks, viramas (general category M). Unicode counts many of them as
+// not alphabetic, but they are part of the word they are in.
+bool unicu::isMark(UChar32 c) {
+	return (U_GET_GC_MASK(c) & U_GC_M_MASK) != 0;
 }
 
 bool unicu::isDigit(UChar32 c) {
@@ -48,10 +55,6 @@ bool unicu::isSingle(UChar32 c) {
 	return isChinese(c) || isEmoji(c);
 }
 
-bool unicu::isGlyph(UChar32 c) {
-	return isTamilGlyph(c);
-}
-
 bool unicu::isChinese(UChar32 c) {
 	return (
 		(0x4E00 <= c && c <= 0x9FFF) ||
@@ -62,12 +65,6 @@ bool unicu::isChinese(UChar32 c) {
 		(0x2B820 <= c && c <= 0x2CEAF) ||
 		(0xF900 <= c && c <= 0xFAFF) ||
 		(0x2F800 <= c && c <= 0x2FA1F)
-	);
-}
-
-bool unicu::isNepali(UChar32 c) {
-	return (
-		(0x0900 <= c && c <= 0x097F)
 	);
 }
 
@@ -90,12 +87,6 @@ bool unicu::isEmojiVariation(UChar32 c) {
 		(0x1F3FB <= c && c <= 0x1F3FF) ||	// skin tone indicator
 		0x2642 == c ||	// male
 		0x2640 == c		// female
-	);
-}
-
-bool unicu::isTamilGlyph(UChar32 c) {
-	return (
-		0x0BCD == c || 0x0BCE == c
 	);
 }
 
@@ -133,11 +124,18 @@ bool unicu::firstIsLower(const _TCHAR *str) {
 	return unicu::isLower(firstChar(str, next));
 }
 
-// Is the string a single letter, however many bytes it takes?
+// Is the string a single letter, with any marks on it?
 bool unicu::isOneLetter(const _TCHAR *str) {
 	int32_t next;
 	UChar32 c = firstChar(str, next);
-	return next && !str[next] && unicu::isAlphabetic(c);
+	if (!next || !unicu::isAlphabetic(c))
+		return false;
+	while (str[next]) {
+		U8_NEXT(str, next, -1, c);
+		if (!unicu::isMark(c))
+			return false;
+	}
+	return true;
 }
 
 // True if every character of a UTF-8 string passes the test; true for "".
@@ -157,17 +155,32 @@ static bool allChars(const _TCHAR *str, bool (*test)(UChar32)) {
 	return true;
 }
 
-// The characters the tokenizers put in an alphabetic token.
-static bool isAlphaTokenChar(UChar32 c) {
-	return unicu::isAlphabetic(c) || unicu::isGlyph(c);
+static bool isAlphaOrMark(UChar32 c) {
+	return unicu::isAlphabetic(c) || unicu::isMark(c);
 }
 
+static bool isLowerOrMark(UChar32 c) {
+	return unicu::isLower(c) || unicu::isMark(c);
+}
+
+static bool isUpperOrMark(UChar32 c) {
+	return unicu::isUpper(c) || unicu::isMark(c);
+}
+
+// Is a string what the tokenizer takes for one word: a letter, then letters
+// and marks? True for "".
 bool unicu::isStrAlphabetic(_TCHAR *str) {
-	return allChars(str, isAlphaTokenChar);
+	int32_t next;
+	UChar32 c = firstChar(str, next);
+	return !next || (unicu::isAlphabetic(c) && allChars(str, isAlphaOrMark));
 }
 
 bool unicu::isStrLower(_TCHAR *str) {
-	return allChars(str, unicu::isLower);
+	return allChars(str, isLowerOrMark);
+}
+
+bool unicu::isStrUpper(_TCHAR *str) {
+	return allChars(str, isUpperOrMark);
 }
 
 // Does any letter of a string have a capital form that it is in? No for the

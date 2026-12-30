@@ -1,0 +1,18 @@
+###############################################
+# FILE:     tokens.nlp
+# SUBJ:     Accents, vowel signs, tone marks and viramas stay in their word.
+# NOTE:     A mark ICU doesn't call alphabetic used to be a control-character
+#           token that split the word. A danda and a digit were part of a
+#           Hindi word. A mark with no letter before it is still its own token.
+###############################################
+
+@CODE
+"out.txt" << "strisalpha " << strisalpha("бо́г") << strisalpha("ที่นี่") << strisalpha("́") << strisalpha("है।") << strisalpha("१२") << strisalpha("5́") << "\n";
+@@CODE
+
+@NODES _ROOT
+
+@POST
+"out.txt" << "[" << N("$text",1) << "] " << pntype(N(1)) << " cap " << N("cap",1) << N("$cap",1) << " upper " << N("upper",1) << N("$uppercase",1) << " lower " << N("lower",1) << N("$lowercase",1) << " noun " << N("noun",1) << " adv " << N("adv",1) << "\n";
+@RULES
+_xNIL <- _xANY @@

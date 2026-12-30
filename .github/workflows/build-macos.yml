@@ -558,7 +558,7 @@ jobs:
         run: |
           set -eo pipefail
           # macOS packaged the compile libraries but never built an analyzer
-          # with them. Build the same 20 test analyzers Windows and Linux do,
+          # with them. Build the same 21 test analyzers Windows and Linux do,
           # as bin/run.dylib against the universal libraries just packaged,
           # and run them with the universal nlp (arm64 on this runner).
           ICU_INC=vcpkg_installed/arm64-osx/include
@@ -569,7 +569,7 @@ jobs:
               compiled-bridge compiled-operands zone-mode wild-end xvar-list short-circuit \
               long-strings rec-merge kb-move empty-vars string-order remove-vars \
               operand-order list-match long-text readings morph inflect morph-kbb \
-              non-ascii
+              non-ascii combining-marks
           NLP=./bin/nlp bash .github/workflows/tests/morph-bad/check.sh
 
       - name: Remove submodule analyzers before fresh checkout
