@@ -1,0 +1,20 @@
+# Dot notation in a function: parameters, locals, recursion.
+@DECL
+fact(L.n) {
+	if (L.n <= 1)
+		return 1;
+	return L.n * fact(L.n - 1);
+}
+# Old and new notation name the same variable.
+both(L("a"), L.b) {
+	L.sum = L.a + L("b");
+	L("sum")++;
+	return L.sum;
+}
+N2(L.x) {
+	return L.x + 100;
+}
+nodename(L.node) {
+	return pnname(L.node);
+}
+@@DECL

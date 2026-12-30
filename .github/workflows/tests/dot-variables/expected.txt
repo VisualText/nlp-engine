@@ -1,0 +1,22 @@
+global: 5
+old to new: 6
+quoted: tw
+hyphen: h
+underscore: 7
+leading: 8
+keyword: 9
+array: xy
+multi: y
+math: 4 -5 31.5
+inc: 7
+logic: yes
+calls: 120 8 101
+text: L.con N2.pos G.x
+nested: TW!
+for: 8 5
+for quoted: -1
+for array: 3
+for names: 3
+rule: alpha noun adj adj noun q end
+node: noun beta beta
+context: ctx root root _ROOT

@@ -10,6 +10,8 @@ pat	un_mark	# comment here
 pat	list	# 
 pat	list1	# comment here
 pat	gram1	# comment here
+pat	dotvar	# L.name: start the variable
+pat	dotvar1	# L.name: add its name and number
 pat	forsep	# semicolons in a for header
 rec	gram2	# comment here
 pat	decls	# 

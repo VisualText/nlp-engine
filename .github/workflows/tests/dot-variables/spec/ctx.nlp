@@ -1,0 +1,10 @@
+@NODES _phrase
+@CHECK
+	if (X.first != "alpha") fail();
+@POST
+	X.seen = "ctx";
+	X1.top = "root";
+	"output.txt" << "context: " << X("seen") << " " << X("top",1) << " " << X1."top" << " " << pnname(X1) << "\n";
+	noop();
+@RULES
+_xNIL <- beta [s] @@

@@ -1,0 +1,74 @@
+@CODE
+G.plain = 5;
+"output.txt" << "global: " << G("plain") << "\n";
+G("old") = 6;
+"output.txt" << "old to new: " << G.old << "\n";
+G."two words" = "tw";
+"output.txt" << "quoted: " << G("two words") << "\n";
+G("-edn") = "h";
+"output.txt" << "hyphen: " << G."-edn" << "\n";
+G.my_var2x = 7;
+"output.txt" << "underscore: " << G("my_var2x") << "\n";
+G._lead = 8;
+"output.txt" << "leading: " << G("_lead") << "\n";
+G.if = 9;
+"output.txt" << "keyword: " << G("if") << "\n";
+G.arr[0] = "x";
+G.arr[1] = "y";
+G.i = 1;
+"output.txt" << "array: " << G("arr")[0] << G.arr[G.i] << "\n";
+G.multi[] = G.arr[];
+"output.txt" << "multi: " << G("multi")[1] << "\n";
+"output.txt" << "math: " << G.plain-1 << " " << -G.plain << " " << G.plain*G.old+1.5 << "\n";
+G.plain++;
+++G.plain;
+"output.txt" << "inc: " << G.plain << "\n";
+if (G.plain == 7 && !G.none)
+	"output.txt" << "logic: yes\n";
+"output.txt" << "calls: " << fact(5) << " " << both(1,G.old) << " " << N2(1) << "\n";
+"output.txt" << "text: L.con N2.pos G.x\n"; # L.con in a comment
+G.nest = strtoupper(G."two words") + "!";
+"output.txt" << "nested: " << G.nest << "\n";
+
+# With for, break and continue.
+G.sum = 0;
+for (G.k = 0; G.k < 10; G.k++) {
+	if (G.k == 2) continue;
+	if (G.k == 5) break;
+	G("sum") = G.sum + G.k;
+}
+"output.txt" << "for: " << G.sum << " " << G("k") << "\n";
+for (G."a b" = -1; G."a b" >= -G.i; G."a b"--)
+	"output.txt" << "for quoted: " << G("a b") << "\n";
+for (;;) { if (++G.arr[2] >= 3) break; }
+"output.txt" << "for array: " << G("arr")[2] << "\n";
+G.for = 1; G.break = 2;
+"output.txt" << "for names: " << G("for") + G("break") << "\n";
+@@CODE
+
+@POST
+	N2.pos = "noun";
+	N("old one",3) = "adj";
+	S.first = N1.$text;
+	S("second") = N("pos",2);
+	S.third = N("old one",3);
+	S.fourth = N3."old one";
+	S.fifth = N2."pos";
+	N3.list[0] = "p";
+	N3.list[1] = "q";
+	S.sixth = N("list",3)[1];
+	N.last = "end";
+	S.seventh = N("last",3);
+	"output.txt" << "rule: " << S.first << " " << S.second << " " << S.third << " "
+		<< S.fourth << " " << S.fifth << " " << S.sixth << " " << S.seventh << "\n";
+	"output.txt" << "node: " << pnvar(N2,"pos") << " " << nodename(N3) << " " << nodename(N(3)) << "\n";
+	single();
+@RULES
+_phrase <- alpha _xWHITE beta @@
+
+@PRE
+<3,3> var("pos");
+@POST
+	"output.txt" << "bad\n";
+@RULES
+_never <- alpha _xWHITE never @@
