@@ -342,6 +342,10 @@ for (selt = stmts->getFirst(); selt; selt = selt->Right())
 		}
 	if (!ok)																		// 06/10/00 AM.
 		return false;															// 06/10/00 AM.
+	// break or continue: skip the rest of the list. The loop around it
+	// clears the flag.															// 12/30/26 DD.
+	if (nlppp->loopctl_ != Nlppp::LOOPNONE)
+		return true;
 	if (nlppp->exitpass_)													// 11/19/02 AM.
 		return true;															// 11/19/02 AM.
 	if (nlppp->succeed_)														// 06/10/00 AM.

@@ -80,6 +80,7 @@ class LITE_API Nlppp
 	friend class Iaction;						// OPT			// 11/20/01 AM.
 	friend class Iexpr;							// OPT			// 11/02/01 AM.
 	friend class Iwhilestmt;					// OPT			// 02/13/02 AM.
+	friend class Iloopctl;						// 12/30/26 DD.
 	friend class Ireturn;						// OPT			// 03/07/02 AM.
 	friend class Ifunc;							// OPT			// 03/07/02 AM.
 	friend std::_t_ostream &operator<<(std::_t_ostream &, Nlppp &);
@@ -317,6 +318,12 @@ protected:
 	// So rule matcher won't think that match failed to
 	// consume nodes.  Not strictly for compiled, necessarily.
 	bool excised_;																// 04/28/01 AM.
+
+	// break and continue in interpreted loops. Keep these last: a compiled
+	// analyzer built against older headers shares this object.	// 12/30/26 DD.
+	enum LoopControl {LOOPNONE, LOOPBREAK, LOOPCONTINUE};
+	enum LoopControl loopctl_;	// Set by break/continue, cleared by the loop.
+	long loopdepth_;	// Loops being run in the current function or region.
 
 // When code is well debugged and stable, can remove the stuff below.
 #ifndef STABLE_

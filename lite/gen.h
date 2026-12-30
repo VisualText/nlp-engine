@@ -57,6 +57,7 @@ class Gen
 	friend class Irecurse;
 	friend class Htab;
 	friend class Iwhilestmt;			// 08/31/00 AM.
+	friend class Iloopctl;				// 12/30/26 DD.
 	friend class Ipnode;					// 10/18/00 AM.
 	friend class Ifunc;					// 12/19/01 AM.
 	friend class Ireturn;				// 03/07/02 AM.
@@ -182,6 +183,8 @@ protected:
 
 	// Need info about current analyzer, NLP++ builtin funcs.	// 12/22/01 AM.
 	NLP *nlp_;																	// 12/22/01 AM.
+
+	int loopdepth_;	// Loops around the code being gen'd.			// 12/30/26 DD.
 
 
 // When code is well debugged and stable, can remove the stuff below.

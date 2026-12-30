@@ -1,0 +1,28 @@
+count up: 0123
+count down: 3210
+by two: -2 0 2 4
+no turns: none
+evens: 024
+break at 3: 012! i=3
+test only: 3
+no parts: 7
+empty statement: 5
+empty block: 6
+nested: 00 02 10 12
+while: 134
+mixed: 22ww
+find 6: 2x3
+find 7: none
+calls: 1 123 1234
+array: abc
+and: aaa3
+concepts: c0 c2 c3
+nodes: waiting for a
+rule turn 1: for
+rule turn 3: for
+word: break
+word: continue
+done
+0
+1
+2

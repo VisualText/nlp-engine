@@ -257,6 +257,10 @@ public:
 		Nlppp *nlppp
 		);
 	static bool postRFAreturnstmt(Delt<Iarg>*,Nlppp*);				// 03/07/02 AM.
+	static bool postRFAforhead(Delt<Iarg>*,Nlppp*);					// 12/30/26 DD.
+	static bool postRFAforstmt(Delt<Iarg>*,Nlppp*);					// 12/30/26 DD.
+	static bool postRFAloopctl(Delt<Iarg>*,Nlppp*,bool isbreak);	// 12/30/26 DD.
+	static bool loopBlock(Pn*,Nlppp*,/*UP*/RFASem*&);				// 12/30/26 DD.
 
 	static bool postRFBunmatchedpunct(Delt<Iarg>*,Nlppp*);		// 05/19/01 AM.
 

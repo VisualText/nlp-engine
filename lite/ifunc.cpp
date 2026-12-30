@@ -609,6 +609,9 @@ bool ok = true;																// 03/09/02 AM.
 
 bool saveinsidefn = nlppp->insidefn_;	// Save.						// 03/12/02 AM.
 nlppp->insidefn_ = true;					// Push.						// 03/12/02 AM.
+// A loop around the call is not a loop around the body.			// 12/30/26 DD.
+long saveloopdepth = nlppp->loopdepth_;
+nlppp->loopdepth_ = 0;
 
 // Pass number for error-reporting is the pass that func was defined in.
 long savepass = parse->currpass_;										// 08/22/02 AM.
@@ -642,6 +645,7 @@ parse->currpass_ = savepass;	// Restore current pass num.		// 08/22/02 AM.
 parse->line_ = saveline;		// Restore current line.			// 02/02/05 AM.
 //nlppp->region_ = savereg;	// Restore.								// 03/12/02 AM.
 nlppp->insidefn_ = saveinsidefn;	// POP.								// 03/12/02 AM.
+nlppp->loopdepth_ = saveloopdepth;										// 12/30/26 DD.
 
 // IF NOT RETURNING A VALUE, ZERO IT OUT.					// FIX	// 09/15/08 AM.
 if (!nlppp->return_)												// FIX	// 09/15/08 AM.

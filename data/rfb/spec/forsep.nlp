@@ -1,0 +1,24 @@
+###############################################
+# FILE: forsep.nlp
+# SUBJ: Mark the two semicolons in the header of a for statement.
+# NOTE: 12/30/26 DD. In gram2 a semicolon ends a statement, whatever is
+#       around it. Those between the parens of for (init; test; step) only
+#       separate, so they get a name of their own first.
+###############################################
+
+@NODES _NLPPP
+
+@POST
+	oldgroup(6,6,"_FORSEP")
+	oldgroup(4,4,"_FORSEP")
+	setbase(4,"true")	# Or gram2 finds the semicolon inside.
+	setbase(6,"true")
+@RULES
+_xNIL <-
+	_FOR
+	\(
+	_xWILD [star fail=( \; \{ \} )]
+	\;
+	_xWILD [star fail=( \; \{ \} )]
+	\;
+	@@

@@ -14,6 +14,9 @@ _IF [base] <- if [s] @@
 _ELSE [base] <- else [s] @@
 _WHILE [base] <- while [s] @@	# 08/31/00 AM.
 _RETURN [base] <- return [s] @@	# 03/07/02 AM.
+_FOR [base] <- for [s] @@	# 12/30/26 DD.
+_BREAK [base] <- break [s] @@	# 12/30/26 DD.
+_CONTINUE [base] <- continue [s] @@	# 12/30/26 DD.
 
 # 02/16/00 AM. Overhauling function call grammar.
 # @POST
