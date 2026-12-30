@@ -98,6 +98,7 @@ class LITE_API Parse
 	friend class Ielt;
 	friend class Iexpr;
 	friend class Istmt;
+	friend class Iloopctl;
 	friend class Iwhilestmt;
 	friend class PostRFA;
 	friend class Ivar;

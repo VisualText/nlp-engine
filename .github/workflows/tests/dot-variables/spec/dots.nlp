@@ -29,6 +29,21 @@ if (G.plain == 7 && !G.none)
 "output.txt" << "text: L.con N2.pos G.x\n"; # L.con in a comment
 G.nest = strtoupper(G."two words") + "!";
 "output.txt" << "nested: " << G.nest << "\n";
+
+# With for, break and continue.
+G.sum = 0;
+for (G.k = 0; G.k < 10; G.k++) {
+	if (G.k == 2) continue;
+	if (G.k == 5) break;
+	G("sum") = G.sum + G.k;
+}
+"output.txt" << "for: " << G.sum << " " << G("k") << "\n";
+for (G."a b" = -1; G."a b" >= -G.i; G."a b"--)
+	"output.txt" << "for quoted: " << G("a b") << "\n";
+for (;;) { if (++G.arr[2] >= 3) break; }
+"output.txt" << "for array: " << G("arr")[2] << "\n";
+G.for = 1; G.break = 2;
+"output.txt" << "for names: " << G("for") + G("break") << "\n";
 @@CODE
 
 @POST

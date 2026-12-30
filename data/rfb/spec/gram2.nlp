@@ -178,6 +178,7 @@ _EXPR <-
 		_opCONF	# 12/17/99 AM.
 		_opOUT	# 12/31/99 AM.
 		_RETURN \( \[ \{	# 08/15/08 AM.
+		_FORSEP			# Start of a for test or step.	# 12/30/26 DD.
 		_FNCALLLIST _VARLIST \,	# Start of, or next, function argument.	# 10/13/26 DD.
 		)]
 	_xWILD [s t one match=( \- \+ )]
@@ -332,6 +333,19 @@ _STMT <-						# 03/07/02 AM.
 	\; [s]
 	@@
 
+# BREAK AND CONTINUE.	# 12/30/26 DD.
+@POST
+	rfabreakstmt(1)
+	single()
+@RULES
+_STMT <- _BREAK \; [s] @@
+
+@POST
+	rfacontinuestmt(1)
+	single()
+@RULES
+_STMT <- _CONTINUE \; [s] @@
+
 # EMPTY STATEMENT.	# 08/01/00 AM.
 @RULES
 _STMT [base] <- \; [s] @@	# Keep from infinite loop.	# 07/01/02 AM.
@@ -380,7 +394,7 @@ _STMTS [base] <- _xWILD [s one match=(_STMT
 @RULES
 _STMTS [base] <-
   _EXPR
-  _xWILD [one lookahead match=( _EXPR _STMT \{ \} _startMark _endMark _ELSE _WHILE _xEND )]
+  _xWILD [one lookahead match=( _EXPR _STMT \{ \} _startMark _endMark _ELSE _WHILE _FOR _BREAK _CONTINUE _xEND )]
   @@
 
 @POST
@@ -400,7 +414,7 @@ _STMTS [base] <- _STMTS _xWILD [s one match=(_STMT
 _STMTS [base] <-
   _STMTS
   _EXPR
-  _xWILD [one lookahead match=( _EXPR _STMT \{ \} _startMark _endMark _ELSE _WHILE _xEND )]
+  _xWILD [one lookahead match=( _EXPR _STMT \{ \} _startMark _endMark _ELSE _WHILE _FOR _BREAK _CONTINUE _xEND )]
   @@
 
 @POST
@@ -432,7 +446,7 @@ _IFSTMT <-
 _IFSTMT <-
 	_IFPART
 	_EXPR
-	_xWILD [one lookahead match=( _EXPR _STMT \{ \} _startMark _endMark _ELSE _WHILE _xEND )]
+	_xWILD [one lookahead match=( _EXPR _STMT \{ \} _startMark _endMark _ELSE _WHILE _FOR _BREAK _CONTINUE _xEND )]
   @@
 
 # WHILE STATEMENT	# 08/31/00 AM.
@@ -460,7 +474,42 @@ _STMT <- _WHILECOND	_xWILD [s one match=(_BLOCK _STMT
 _STMT <-
 	_WHILECOND
 	_EXPR
-	_xWILD [one lookahead match=( _EXPR _STMT \{ \} _startMark _endMark _ELSE _WHILE _xEND )]
+	_xWILD [one lookahead match=( _EXPR _STMT \{ \} _startMark _endMark _ELSE _WHILE _FOR _BREAK _CONTINUE _xEND )]
+	@@
+
+# FOR STATEMENT	# 12/30/26 DD.
+# Pass forsep has made the two semicolons of the header _FORSEP, so they do
+# not end statements here. Init, test and step may each be left out.
+@POST
+	rfaforhead(1,3,5,7)
+	single()
+@RULES
+_FORHEAD <-
+	_FOR
+	\(
+	_xWILD [s opt match=(_EXPR _NUM _FLOAT _STR)]
+	_FORSEP
+	_xWILD [s opt match=(_EXPR _NUM _FLOAT _STR)]
+	_FORSEP
+	_xWILD [s opt match=(_EXPR _NUM _FLOAT _STR)]
+	\)
+	@@
+
+@POST
+	rfaforstmt(1,2)
+	single()
+@RULES
+_STMT <- _FORHEAD _xWILD [s one match=(_BLOCK _STMT)] @@
+
+# Body without its semicolon, as for while.
+@POST
+	rfaforstmt(1,2)
+	singler(1,2)
+@RULES
+_STMT <-
+	_FORHEAD
+	_EXPR
+	_xWILD [one lookahead match=( _EXPR _STMT \{ \} _startMark _endMark _ELSE _WHILE _FOR _BREAK _CONTINUE _xEND )]
 	@@
 
 @POST
@@ -484,7 +533,7 @@ _ELSEPART <-
 _ELSEPART <-
 	_ELSE
 	_EXPR
-	_xWILD [one lookahead match=( _EXPR _STMT \{ \} _startMark _endMark _ELSE _WHILE _xEND )]
+	_xWILD [one lookahead match=( _EXPR _STMT \{ \} _startMark _endMark _ELSE _WHILE _FOR _BREAK _CONTINUE _xEND )]
 	@@
 
 @POST

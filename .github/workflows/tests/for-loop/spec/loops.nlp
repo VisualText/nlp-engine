@@ -1,0 +1,172 @@
+###############################################
+# FILE:     loops.nlp
+# SUBJ:     for, break and continue. Every line must print the same
+#           compiled as interpreted; see expected.txt.
+###############################################
+
+@DECL
+Log(L("a")) {
+	L("o") = openfile("output.txt","app");
+	L("o") << L("a") << "\n";
+	closefile(L("o"));
+}
+
+# return out of nested loops.
+Find(L("want")) {
+	for (L("i") = 0; L("i") < 5; L("i")++) {
+		for (L("j") = 0; L("j") < 5; L("j")++) {
+			if (L("i") * L("j") == L("want"))
+				return str(L("i")) + "x" + str(L("j"));
+		}
+	}
+	return "none";
+}
+
+# A loop in a function called from a loop.
+Upto(L("n")) {
+	L("s") = "";
+	for (L("i") = 1; ; L("i")++) {
+		if (L("i") > L("n"))
+			break;
+		L("s") = L("s") + str(L("i"));
+	}
+	return L("s");
+}
+@@DECL
+
+@CODE
+L("s") = "";
+for (L("i") = 0; L("i") < 4; L("i")++)
+	L("s") = L("s") + str(L("i"));
+Log("count up: " + L("s"));
+
+L("s") = "";
+for (L("i") = 3; L("i") >= 0; --L("i")) {
+	L("s") = L("s") + str(L("i"));
+}
+Log("count down: " + L("s"));
+
+L("s") = "";
+for (L("i") = -2; L("i") < 5; L("i") = L("i") + 2)
+	L("s") = L("s") + " " + str(L("i"));
+Log("by two:" + L("s"));
+
+L("s") = "none";
+for (L("i") = 9; L("i") < 4; L("i")++) L("s") = "ran";
+Log("no turns: " + L("s"));
+
+# continue must still run the step.
+L("s") = "";
+for (L("i") = 0; L("i") < 6; L("i")++) {
+	if (L("i") % 2)
+		continue;
+	L("s") = L("s") + str(L("i"));
+}
+Log("evens: " + L("s"));
+
+L("s") = "";
+for (L("i") = 0; L("i") < 100; L("i")++) {
+	if (L("i") == 3) {
+		L("s") = L("s") + "!";
+		break;
+	}
+	else
+		L("s") = L("s") + str(L("i"));
+}
+Log("break at 3: " + L("s") + " i=" + str(L("i")));
+
+# Parts left out.
+L("i") = 0;
+for (; L("i") < 3; ) L("i")++;
+Log("test only: " + str(L("i")));
+L("i") = 0;
+for (;;) {
+	if (++L("i") >= 7) break;
+}
+Log("no parts: " + str(L("i")));
+for (L("i") = 0; L("i") < 5; L("i")++) ;
+Log("empty statement: " + str(L("i")));
+for (L("i") = 0; L("i") < 6; L("i")++) { }
+Log("empty block: " + str(L("i")));
+
+# break and continue act on the innermost loop.
+L("s") = "";
+for (L("i") = 0; L("i") < 3; L("i")++) {
+	for (L("j") = 0; L("j") < 9; L("j")++) {
+		if (L("j") == 1) continue;
+		if (L("j") > 2) break;
+		L("s") = L("s") + " " + str(L("i")) + str(L("j"));
+	}
+	if (L("i") == 1) break;
+}
+Log("nested:" + L("s"));
+
+# In while.
+L("s") = "";
+L("i") = 0;
+while (1) {
+	L("i")++;
+	if (L("i") == 2) continue;
+	if (L("i") > 4) break;
+	L("s") = L("s") + str(L("i"));
+}
+Log("while: " + L("s"));
+
+# for inside while, and the other way round.
+L("s") = "";
+L("i") = 0;
+while (L("i") < 2) {
+	for (L("j") = 0; L("j") < 5; L("j")++)
+		if (L("j") == 2) break;
+	L("s") = L("s") + str(L("j"));
+	L("i")++;
+}
+for (L("i") = 0; L("i") < 2; L("i")++)
+	while (1) { L("s") = L("s") + "w"; break; }
+Log("mixed: " + L("s"));
+
+# Functions.
+Log("find 6: " + Find(6));
+Log("find 7: " + Find(7));
+L("s") = "";
+for (L("i") = 1; L("i") < 5; L("i")++) {
+	if (L("i") == 2) continue;
+	L("s") = L("s") + " " + Upto(L("i"));
+}
+Log("calls:" + L("s"));
+
+# Other kinds of test.
+L("s") = "";
+G("x")[0] = "a"; G("x")[1] = "b"; G("x")[2] = "c";
+for (L("i") = 0; G("x")[L("i")]; L("i")++)
+	L("s") = L("s") + G("x")[L("i")];
+Log("array: " + L("s"));
+L("s") = "";
+for (L("i") = 0; L("i") < 9 && L("s") != "aaa"; L("i")++)
+	L("s") = L("s") + "a";
+Log("and: " + L("s") + str(L("i")));
+
+# The knowledge base.
+L("top") = makeconcept(findroot(),"loops");
+for (L("i") = 0; L("i") < 4; L("i")++)
+	makeconcept(L("top"),"c" + str(L("i")));
+L("s") = "";
+for (L("c") = down(L("top")); L("c"); L("c") = next(L("c"))) {
+	if (conceptname(L("c")) == "c1") continue;
+	L("s") = L("s") + " " + conceptname(L("c"));
+}
+Log("concepts:" + L("s"));
+
+# The parse tree.
+L("s") = "";
+for (L("n") = pndown(pnroot()); L("n"); L("n") = pnnext(L("n"))) {
+	if (pntype(L("n")) != "alpha") continue;
+	if (pnvar(L("n"),"$text") == "break") break;
+	L("s") = L("s") + " " + pnvar(L("n"),"$text");
+}
+Log("nodes:" + L("s"));
+
+# A statement after a loop still runs after break.
+"then.txt" << "done\n";
+for (L("i") = 0; L("i") < 3; L("i")++) "then.txt" << L("i") << "\n";
+@@CODE

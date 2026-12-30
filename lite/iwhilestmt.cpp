@@ -48,6 +48,8 @@ Iwhilestmt::Iwhilestmt(						// Default constructor.
 {
 cond_ = cond;
 block_   = block;
+for_ = false;																	// 12/30/26 DD.
+init_ = step_ = 0;
 
 #ifndef STABLE_
 ++count_;
@@ -108,12 +110,18 @@ if (cond_)
 	delete cond_;
 if (block_)
 	delete block_;
+if (init_)																		// 12/30/26 DD.
+	delete init_;
+if (step_)
+	delete step_;
 }
 
 void Iwhilestmt::zero()
 {
 cond_		= 0;
 block_	= 0;
+for_ = false;																	// 12/30/26 DD.
+init_ = step_ = 0;
 }
 
 void Iwhilestmt::copy(const Iwhilestmt *orig)
@@ -123,6 +131,9 @@ dest = this;
 
 dest->cond_ = orig->cond_;	// Assignment operator.
 dest->block_	= orig->block_;
+dest->for_ = orig->for_;													// 12/30/26 DD.
+dest->init_ = orig->init_;
+dest->step_ = orig->step_;
 }
 
 /*******************************************/
@@ -131,9 +142,17 @@ dest->block_	= orig->block_;
 
 std::_t_ostream &STDOPERATOR<<(std::_t_ostream &output, Iwhilestmt &whilestmt)
 {
-output << _T("while (");
+output << (whilestmt.for_ ? _T("for (") : _T("while ("));
+if (whilestmt.init_)
+	output << *whilestmt.init_;
+if (whilestmt.for_)
+	output << _T("; ");
 if (whilestmt.cond_)
 	output << *whilestmt.cond_;
+if (whilestmt.for_)
+	output << _T("; ");
+if (whilestmt.step_)
+	output << *whilestmt.step_;
 output << _T(")\n\t{");
 if (whilestmt.block_)
 	output << *whilestmt.block_;
@@ -165,6 +184,9 @@ RFASem *Iwhilestmt::getBlock()	{return block_;}
 
 void	Iwhilestmt::setCond(RFASem *x)		{cond_	 = x;}
 void	Iwhilestmt::setBlock(RFASem	*x)	{block_	 = x;}
+void	Iwhilestmt::setFor(RFASem *init, RFASem *step)				// 12/30/26 DD.
+	{for_ = true; init_ = init; step_ = step;}
+bool	Iwhilestmt::isFor()	{return for_;}								// 12/30/26 DD.
 
 
 /********************************************
@@ -230,7 +252,31 @@ if (!RFASem::same(whilestmt1->cond_, whilestmt2->cond_))
 	return false;
 if (!RFASem::same(whilestmt1->block_, whilestmt2->block_))
 	return false;
+if (whilestmt1->for_ != whilestmt2->for_)								// 12/30/26 DD.
+	return false;
+if (!RFASem::same(whilestmt1->init_, whilestmt2->init_))
+	return false;
+if (!RFASem::same(whilestmt1->step_, whilestmt2->step_))
+	return false;
 return true;
+}
+
+
+/********************************************
+* FN:		EVALPART
+* CR:		12/30/26 DD.
+* SUBJ:	Run the init or step expression of a for-statement.
+*********************************************/
+
+static bool evalPart(RFASem *part, Nlppp *nlppp)
+{
+if (!part)
+	return true;
+RFASem *val = 0;
+bool ok = part->eval(nlppp, /*UP*/ val);
+if (val)
+	delete val;
+return ok;
 }
 
 
@@ -243,7 +289,7 @@ return true;
 bool Iwhilestmt::eval(Nlppp *nlppp, /*UP*/ RFASem* &val)
 {
 val = 0;
-if (!cond_)
+if (!cond_ && !for_)		// for (;;) is allowed, as in C.	// 12/30/26 DD.
 	{
 	std::_t_strstream gerrStr;
 	gerrStr << _T("[whilestmt eval: Error. Not allowing infinite loop.]") << std::ends;
@@ -258,6 +304,17 @@ enum RFASemtype typ = RSNULL;
 bool ok = true;
 _TCHAR *str;
 
+// Tell break and continue that there is a loop here.				// 12/30/26 DD.
+++(nlppp->loopdepth_);
+
+if (!(ok = evalPart(init_, nlppp)))
+	{
+	std::_t_strstream gerrStr;
+	gerrStr << _T("[forstmt: Error in init.]") << std::ends;
+	nlppp->parse_->errOut(&gerrStr,false);
+	goto done;
+	}
+
 for (;;)				// EXECUTE THE WHILE-LOOP.
 	{
 	// A run past its time limit (Parse::setRunLimit) stops here, and fails
@@ -269,6 +326,8 @@ for (;;)				// EXECUTE THE WHILE-LOOP.
 		goto done;
 		}
 
+	if (cond_)		// A for may leave the test out.						// 12/30/26 DD.
+	{
 	ok = cond_->eval(nlppp, /*UP*/ c_val);
 	if (!ok || !c_val)
 		{
@@ -363,6 +422,7 @@ for (;;)				// EXECUTE THE WHILE-LOOP.
 		delete tmp;													// FIX.	// 10/10/00 AM.
 		tmp = 0;														// FIX.	// 10/15/00 AM.
 		}
+	}
 
 	// Eval block.
 	if (block_)
@@ -394,6 +454,14 @@ for (;;)				// EXECUTE THE WHILE-LOOP.
 
 				// 10/18/00 AM.
 			goto done;
+			}
+		if (nlppp->loopctl_ != Nlppp::LOOPNONE)						// 12/30/26 DD.
+			{
+			bool stop = (nlppp->loopctl_ == Nlppp::LOOPBREAK);
+			nlppp->loopctl_ = Nlppp::LOOPNONE;	// Handled here.
+			if (stop)
+				goto done;
+			// continue: on to the step and the next test.
 			}
 		if (nlppp->exitpass_)												// 11/19/02 AM.
 			goto done;															// 11/19/02 AM.
@@ -447,9 +515,19 @@ for (;;)				// EXECUTE THE WHILE-LOOP.
 	// the condition on the `while` rather than on whatever the body ran last.
 	nlppp->parse_->line_ = line_;
 	NlpDebug::statement(nlppp,line_);
+
+	if (!(ok = evalPart(step_, nlppp)))									// 12/30/26 DD.
+		{
+		std::_t_strstream gerrStr;
+		gerrStr << _T("[forstmt: Error in step.]") << std::ends;
+		nlppp->parse_->errOut(&gerrStr,false);
+		goto done;
+		}
 	}											// END OF LOOP.
-	
+
 done:
+
+--(nlppp->loopdepth_);														// 12/30/26 DD.
 
 if (c_val)
 	delete c_val;
@@ -472,7 +550,7 @@ bool Iwhilestmt::genEval(Gen *gen)
 std::_t_ofstream *fcode = gen->passc_;	// 04/03/09 AM.
 _TCHAR *indent = gen->indent_;
 
-if (!cond_)
+if (!cond_ && !for_)															// 12/30/26 DD.
 	return false;
 RFASem *tmp = 0;
 enum RFASemtype typ = RSNULL;
@@ -488,13 +566,41 @@ enum RFASemtype typ = RSNULL;
 // This can be a general way....(but not totally optimized.)
 // If var, evals it. (see Iwhilestmt::eval).
 // The run limit applies to compiled analyzers too (see eval).	// 10/25/26 DD.
-*fcode << indent << _T("while (!Arun::overbudget(nlppp) && Arun::truth(");
-if (!cond_->genEval(gen))
+// A for is generated as a C++ for, so that break and continue in its body
+// mean the same there.															// 12/30/26 DD.
+if (init_)
 	{
-	*fcode << _T("\n// ERROR in whilestmt condition.") << std::endl;
-	return false;
+	bool ok = init_->genEval(gen, true);
+	*fcode << _T(";");
+	Gen::eol(fcode);
+	if (!ok)
+		{
+		*fcode << _T("\n// ERROR in forstmt init.") << std::endl;
+		return false;
+		}
 	}
-*fcode << _T("))");
+*fcode << indent << (for_ ? _T("for (; ") : _T("while ("))
+		 << _T("!Arun::overbudget(nlppp)");
+if (cond_)
+	{
+	*fcode << _T(" && Arun::truth(");
+	if (!cond_->genEval(gen))
+		{
+		*fcode << _T("\n// ERROR in whilestmt condition.") << std::endl;
+		return false;
+		}
+	*fcode << _T(")");
+	}
+if (for_)
+	{
+	*fcode << _T("; ");
+	if (step_ && !step_->genEval(gen, true))
+		{
+		*fcode << _T("\n// ERROR in forstmt step.") << std::endl;
+		return false;
+		}
+	}
+*fcode << _T(")");
 Gen::nl(fcode);																// 04/04/03 AM.
 
 // Gen statements in the while-stmt block.
@@ -504,7 +610,10 @@ _stprintf(newindent, _T("%s\t"), indent);
 gen->setIndent(newindent);
 *fcode << newindent << _T("{");
 Gen::nl(fcode);																// 04/04/03 AM.
-if (!block_->genEval(gen))
+++(gen->loopdepth_);															// 12/30/26 DD.
+bool blockok = !block_ || block_->genEval(gen);	// Body may be empty.
+--(gen->loopdepth_);
+if (!blockok)
 	{
 	*fcode << _T("\n// ERROR in whilestmt block.") << std::endl;
 	gen->setIndent(indent);			// Restore.
@@ -514,6 +623,75 @@ if (!block_->genEval(gen))
 Gen::eol(fcode);																// 04/04/03 AM.
 
 gen->setIndent(indent);			// Restore.
+return true;
+}
+
+
+///////////////////////////////////////////////////////////////////
+// BREAK AND CONTINUE.															// 12/30/26 DD.
+///////////////////////////////////////////////////////////////////
+
+Iloopctl::Iloopctl(bool isbreak, long line)
+	: Istmt(_T("loopctl"),line)
+{
+break_ = isbreak;
+}
+
+void Iloopctl::print(std::_t_ostream &output)
+{
+output << (break_ ? _T("break;\n") : _T("continue;\n"));
+}
+
+bool Iloopctl::same(Istmt *stmt1, Istmt *stmt2)
+{
+return ((Iloopctl *) stmt1)->break_ == ((Iloopctl *) stmt2)->break_;
+}
+
+/********************************************
+* FN:		EVAL
+* CR:		12/30/26 DD.
+* SUBJ:	Evaluate break or continue: flag it for the innermost loop.
+* NOTE:	The statement lists on the way out stop at the flag (Istmt::eval).
+*********************************************/
+
+bool Iloopctl::eval(Nlppp *nlppp, /*UP*/ RFASem* &val)
+{
+val = 0;
+if (nlppp->loopdepth_ <= 0)
+	{
+	nlppp->parse_->line_ = line_;
+	std::_t_strstream gerrStr;
+	gerrStr << (break_ ? _T("[Break") : _T("[Continue"))
+			  << _T(" statement not in a loop.]") << std::ends;
+	nlppp->parse_->errOut(&gerrStr,false);
+	return false;
+	}
+nlppp->loopctl_ = break_ ? Nlppp::LOOPBREAK : Nlppp::LOOPCONTINUE;
+return true;
+}
+
+/********************************************
+* FN:		GENEVAL
+* CR:		12/30/26 DD.
+* SUBJ:	Gen code for break or continue.
+*********************************************/
+
+bool Iloopctl::genEval(Gen *gen)
+{
+std::_t_ofstream *fcode = gen->passc_;
+if (gen->loopdepth_ <= 0)
+	{
+	std::_t_strstream gerrStr;
+	gerrStr << (break_ ? _T("[Gen: Break") : _T("[Gen: Continue"))
+			  << _T(" not in a loop.]") << std::ends;
+	errOut(&gerrStr,false);
+	*fcode << std::endl << _T("// ERROR: break or continue not in a loop.")
+			 << std::endl
+			 << _T("bad_code_gen_on_loop_control;") << std::endl;	// Break code.
+	return false;
+	}
+*fcode << gen->indent_ << (break_ ? _T("break;") : _T("continue;"));
+Gen::nl(fcode);
 return true;
 }
 
