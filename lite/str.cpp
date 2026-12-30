@@ -589,30 +589,7 @@ return true;
 
 bool all_uppercase(_TCHAR *str)
 {
-icu::UnicodeString ustr = icu::UnicodeString::fromUTF8(icu::StringPiece(str));
-const UChar *strBuf = reinterpret_cast<const UChar *>(ustr.getTerminatedBuffer());
-icu::UCharCharacterIterator iter(strBuf, unicu::strLen(strBuf));
-UChar c = iter.first();
-do {
-	if (!unicu::isUpper(c))
-		return false;
-	c = iter.next();
-
-} while (c != icu::CharacterIterator::DONE); 
-/*
-_TCHAR ch;
-if (empty(str))
-	return true;
-while ((ch = *str++))
-	{
-	// 09/22/99 AM. Accepting accented ASCII chars as both uppercase and
-	// lowercase!
-	if (alphabetic((_TUCHAR)ch)									// 12/16/01 AM.
-		 && !icu::isUpper((_TUCHAR)ch))								// 12/16/01 AM.
-		return false;
-	}
-*/
-return true;
+return !empty(str) && unicu::firstIsUpper(str) && unicu::isStrUpper(str);
 }
 
 
@@ -625,30 +602,7 @@ return true;
 
 bool all_lowercase(_TCHAR *str)
 {
-icu::UnicodeString ustr = icu::UnicodeString::fromUTF8(icu::StringPiece(str));
-const UChar *strBuf = reinterpret_cast<const UChar *>(ustr.getTerminatedBuffer());
-icu::UCharCharacterIterator iter(strBuf, unicu::strLen(strBuf));
-UChar c = iter.first();
-do {
-	if (!u_islower(c))
-		return false;
-	c = iter.next();
-
-} while (c != icu::CharacterIterator::DONE);
-/*
-_TCHAR ch;
-if (empty(str))
-	return true;
-while ((ch = *str++))
-	{
-	// 09/22/99 AM. Accepting accented ASCII chars as both uppercase and
-	// lowercase!
-	if (alphabetic((_TUCHAR)ch)									// 12/16/01 AM.
-	 && !is_lower((_TUCHAR)ch))									// 12/16/01 AM.
-		return false;
-	}
-*/
-return true;
+return !empty(str) && unicu::firstIsLower(str) && unicu::isStrLower(str);
 }
 
 

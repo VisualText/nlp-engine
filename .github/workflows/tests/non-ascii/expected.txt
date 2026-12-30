@@ -1,4 +1,4 @@
-strisalpha 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0
+strisalpha 1 1 1 1 1 1 1 1 1 1 0 0 0 0 1
 strisdigit 1 1 1 1 0 0 0
 striscaps 1 1 1 0 0 0 0 0
 strisupper 1 0
@@ -32,11 +32,7 @@ long word matched
 long word matched
 [Богъ] text[Богъ] raw[Богъ] type alpha alpha 1 cap 1 upper 0 lower 0 attrs 1,0,0
 [ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
-[бл] text[бл] raw[бл] type alpha alpha 1 cap 0 upper 0 lower 1 attrs 0,0,1
-[҃] text[҃] raw[҃] type ctrl alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
-[же] text[же] raw[же] type alpha alpha 1 cap 0 upper 0 lower 1 attrs 0,0,1
-[́] text[́] raw[́] type ctrl alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
-[нъ] text[нъ] raw[нъ] type alpha alpha 1 cap 0 upper 0 lower 1 attrs 0,0,1
+[бл҃же́нъ] text[бл҃же́нъ] raw[бл҃же́нъ] type alpha alpha 1 cap 0 upper 0 lower 1 attrs 0,0,1
 [ ] text[ ] raw[ ] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
 [12] text[12] raw[12] type num alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
 [\n] text[ ] raw[\n] type white alpha 0 cap 0 upper 0 lower 0 attrs 0,0,0
