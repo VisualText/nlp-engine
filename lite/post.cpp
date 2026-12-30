@@ -64,7 +64,7 @@ All rights reserved.
 
 inline enum Pntype nodetype(_TCHAR *str)
 {
-return alphabetic(*str) ? PNALPHA : PNNODE;
+return unicu::isAlphabetic(unicu::firstChar(str)) ? PNALPHA : PNNODE;	// #905
 }
 
 

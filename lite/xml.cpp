@@ -25,6 +25,12 @@ All rights reserved.
 #include "htab.h"
 #include "unicode/utypes.h"		// UChar32			// #488.
 #include "unicode/utf8.h"			// U8_NEXT			// #488.
+#include "unicode/normalizer2.h"	// #893
+#include "unicode/uscript.h"
+#include "unicode/coll.h"
+#include "prim/unicu.h"
+#include <memory>
+#include <unordered_map>
 
 // Map an accented Latin-1 Supplement / Windows-1252 codepoint to its ASCII base
 // letter, or 0 if the codepoint is not a mapped accented letter. The byte values
@@ -63,6 +69,142 @@ switch (c)
 
 	default: return 0;
 	}
+}
+
+/********************************************
+* FN:		BASE_LETTER
+* SUBJ:	The letter without its accents, by Unicode's own data. (#893)
+* NOTE:	A letter that is a letter of its own, and not an accented form of
+*			another one, stays: the root collation says which (Russian short i
+*			is not an accented i).
+********************************************/
+
+static UChar32 base_letter(UChar32 c)
+{
+static thread_local std::unordered_map<UChar32,UChar32> seen;
+std::unordered_map<UChar32,UChar32>::iterator it = seen.find(c);
+if (it != seen.end())
+	return it->second;
+
+UChar32 base = c;
+UErrorCode err = U_ZERO_ERROR;
+const icu::Normalizer2 *nfd = icu::Normalizer2::getNFDInstance(err);
+if (U_SUCCESS(err))
+	base = nfd->normalize(icu::UnicodeString(c), err).char32At(0);
+if (U_FAILURE(err))
+	base = c;
+
+// A stroke through a letter is not a mark Unicode takes off, so go by the
+// name: LATIN SMALL LETTER L WITH STROKE.
+if (base == c && uscript_getScript(c, &err) == USCRIPT_LATIN)
+	{
+	char name[128];
+	u_charName(c, U_UNICODE_CHAR_NAME, name, sizeof(name), &err);
+	char *with = U_SUCCESS(err) ? strstr(name, " WITH ") : 0;
+	if (with)
+		{
+		*with = '\0';
+		UChar32 plain = u_charFromName(U_UNICODE_CHAR_NAME, name, &err);
+		if (U_SUCCESS(err))
+			base = plain;
+		}
+	}
+
+if (base != c)
+	{
+	static thread_local std::unique_ptr<icu::Collator> coll;
+	err = U_ZERO_ERROR;
+	if (!coll)
+		{
+		coll.reset(icu::Collator::createInstance(icu::Locale::getRoot(), err));
+		if (U_SUCCESS(err))
+			coll->setStrength(icu::Collator::PRIMARY);
+		}
+	if (!coll || U_FAILURE(err)
+		 || coll->compare(icu::UnicodeString(c), icu::UnicodeString(base), err) != UCOL_EQUAL
+		 || U_FAILURE(err))
+		base = c;
+	}
+seen[c] = base;
+return base;
+}
+
+
+/********************************************
+* FN:		DE_ACCENT_NEXT
+* SUBJ:	Copy the next character without its accents. (#893)
+* RET:	The character copied; negative if text is not UTF-8 there.
+* NOTE:	Accents written after the letter as characters of their own go too.
+*			Latin, Greek and Cyrillic only: in Hindi, Thai or Japanese such a
+*			mark is a vowel or a consonant, not an accent.
+*			Never writes more bytes than it reads.
+********************************************/
+
+static UChar32 de_accent_next(
+	const _TCHAR *text,
+	int32_t len,
+	/*DU*/
+	int32_t &i,
+	_TCHAR* &out				// Next place to fill.
+	)
+{
+int32_t start = i;
+UChar32 c;
+U8_NEXT(text, i, len, c);
+if (c < 0)						// Not UTF-8: one byte, as is.
+	{
+	i = start + 1;
+	*out++ = text[start];
+	return c;
+	}
+bool ascii = (c < 0x80);
+if (ascii && (i >= len || (_TUCHAR) text[i] < 0x80))
+	{
+	*out++ = (_TCHAR) c;
+	return c;
+	}
+
+UErrorCode err = U_ZERO_ERROR;
+UScriptCode script = uscript_getScript(c, &err);
+if (unicu::isAlphabetic(c)
+	 && (script == USCRIPT_LATIN || script == USCRIPT_GREEK || script == USCRIPT_CYRILLIC))
+	{
+	int32_t end = i;			// Take in the marks that follow.
+	while (i < len)
+		{
+		UChar32 m;
+		U8_NEXT(text, i, len, m);
+		if (m < 0 || u_charType(m) != U_NON_SPACING_MARK
+			 || !u_hasBinaryProperty(m, UCHAR_DIACRITIC))
+			break;
+		end = i;
+		}
+	i = end;
+	if (end > start + U8_LENGTH(c))
+		{
+		const icu::Normalizer2 *nfc = icu::Normalizer2::getNFCInstance(err);
+		if (U_SUCCESS(err))
+			{
+			icu::UnicodeString joined = nfc->normalize(
+				icu::UnicodeString::fromUTF8(icu::StringPiece(text + start, end - start)), err);
+			if (U_SUCCESS(err))
+				c = joined.char32At(0);
+			}
+		}
+	_TCHAR known = de_accent_cp(c);
+	UChar32 base = known ? (UChar32) known : base_letter(c);
+	if (U8_LENGTH(base) <= i - start)
+		{
+		int32_t n = 0;
+		U8_APPEND_UNSAFE(out, n, base);
+		out += n;
+		return base;
+		}
+	}
+
+for (int32_t j = start; j < i; j++)		// Not an accented letter.
+	*out++ = text[j];
+return c;
 }
 
 inline void xstrcpy_e(													// 12/30/99 AM.
@@ -683,17 +825,7 @@ int32_t len = (int32_t) _tcsclen(text);
 int32_t i = 0;
 while (i < len)
 	{
-	int32_t start = i;
-	UChar32 c;
-	U8_NEXT(text, i, len, c);
-	_TCHAR base = de_accent_cp(c);
-	if (base)
-		*xml++ = base;
-	else if (c >= 0 && c < 0x80)
-		*xml++ = (_TCHAR) c;
-	else							// unmapped (ASCII already handled): keep bytes.
-		for (int32_t j = start; j < i; j++)
-			*xml++ = text[j];
+	de_accent_next(text, len, i, xml);
 	}
 *xml = '\0';			// Terminate.
 return save;
@@ -722,17 +854,7 @@ int32_t ilen = (int32_t) len;
 int32_t i = 0;
 while (i < ilen)
 	{
-	int32_t start = i;
-	UChar32 c;
-	U8_NEXT(text, i, ilen, c);
-	_TCHAR base = de_accent_cp(c);
-	if (base)
-		*xml++ = base;
-	else if (c >= 0 && c < 0x80)
-		*xml++ = (_TCHAR) c;
-	else							// unmapped (ASCII already handled): keep bytes.
-		for (int32_t j = start; j < i; j++)
-			*xml++ = text[j];
+	de_accent_next(text, ilen, i, xml);
 	}
 *xml = '\0';			// Terminate.
 return save;
@@ -788,11 +910,7 @@ if (!xml || !text)
 _TCHAR *save = xml;
 *xml = '\0';
 
---xml;	// Just a convenience to start here.
-while (*text)
-	de_junk_ch(xml,text);
-
-*++xml = '\0';			// Terminate.
+de_junk_chars(text, (int32_t) _tcsclen(text), xml);
 return save;
 }
 
@@ -815,10 +933,7 @@ if (!xml || !text || len <= 0)
 _TCHAR *save = xml;
 *xml = '\0';
 
---xml;	// Just a convenience to start here.
-while (len--)					// For the given length.
-	de_junk_ch(xml,text);
-*++xml = '\0';			// Terminate.
+de_junk_chars(text, (int32_t) len, xml);
 return save;
 }
 
@@ -851,9 +966,66 @@ return xml;											// Return string.
 
 
 /********************************************
+* FN:		DE_JUNK_CHARS
+* SUBJ:	Convert whole UTF-8 characters to de-junk equivalents. (#894)
+* NOTE:	Accents go, signs become the nearest ASCII or '?', and the letters
+*			of other alphabets stay.
+*********************************************/
+
+void Xml::de_junk_chars(
+	_TCHAR *text,				// Text to convert.
+	int32_t len,				// Its length in bytes.
+	_TCHAR *xml					// Buffer to fill, at least as long.
+	)
+{
+int32_t i = 0;
+while (i < len)
+	{
+	int32_t start = i;
+	_TCHAR *from = xml;		// Start of what this character becomes.
+	UChar32 c = de_accent_next(text, len, i, xml);
+	if (c >= 0 && c < 0x80)
+		continue;
+	if (c < 0 || (c >= 0xA0 && c <= 0xFF && !unicu::isAlphabetic(c)))
+		{
+		// A byte that is not UTF-8, or a Latin-1 sign: by the table below.
+		_TCHAR ch = (c < 0) ? text[start] : (_TCHAR) c;
+		_TCHAR *in = &ch;
+		xml = from - 1;
+		if (c == 0xA0)
+			*++xml = ' ';
+		else
+			de_junk_ch(xml, in);
+		++xml;
+		continue;
+		}
+	// Letters of other alphabets are not junk.
+	if (unicu::isAlphabetic(c) || unicu::isMark(c) || unicu::isJoiner(c))
+		continue;
+	xml = from;
+	if (unicu::isDigit(c))
+		*xml++ = (_TCHAR) ('0' + u_charDigitValue(c));
+	else if (unicu::isWhiteSpace(c))
+		*xml++ = ' ';
+	else if (u_charType(c) == U_DASH_PUNCTUATION || c == 0x2212)
+		*xml++ = '-';
+	else if (c >= 0x2018 && c <= 0x201B)
+		*xml++ = '\'';
+	else if (c >= 0x201C && c <= 0x201F)
+		*xml++ = '"';
+	else if (c == 0x2026)
+		{ *xml++ = '.'; *xml++ = '.'; *xml++ = '.'; }
+	else
+		*xml++ = '?';
+	}
+*xml = '\0';
+}
+
+
+/********************************************
 * FN:		DE_JUNK_CH
 * CR:		09/09/11 AM.
-* SUBJ:	Convert a text char to de-junk equivalent.
+* SUBJ:	Convert a Latin-1 char to de-junk equivalent.
 *********************************************/
 
 inline void Xml::de_junk_ch(

@@ -9919,14 +9919,6 @@ _TCHAR *Arun::strwrap(
 if (!nlppp)
 	return 0;
 
-if (wrapSize < 4)
-	{
-	std::_t_strstream gerrStr;
-	gerrStr << _T("[strwrap: Warning: Wrap size too small.]") << std::ends;
-	errOut(&gerrStr,false);
-	return 0;
-	}
-
 if (!name1 || !*name1)
 	{
 	std::_t_strstream gerrStr;
@@ -11084,7 +11076,7 @@ if (!nlppp || !str1 || !*str1 || !str2 || !*str2)
 
 // Remember the case of word, if all caps or capitalized.		// 09/28/00 AM.
 bool allcap = all_uppercase(str1);										// 09/28/00 AM.
-bool cap = (is_upper((_TUCHAR)*str1) ? true : false);		// 12/16/01 AM.
+bool cap = unicu::firstIsUpper(str1);	// Any alphabet.	// #892
 // Forget about mix cap!
 
 // Convert to lowercase.													// 09/28/00 AM.
@@ -11114,8 +11106,7 @@ if (allcap)	// Orig word was all caps.									// 09/28/00 AM.
 	}
 else if (cap)			// Orig word was capitalized.					// 09/28/00 AM.
 	{
-	buf[0] = to_upper(buf[0]);												// 12/16/01 AM.
-	parse->internStr(buf, /*UP*/ str);
+	parse->internStr(&unicu::upperFirst(buf)[0], /*UP*/ str);	// #892
 	}
 else	// lower case. (mix cap falls in here also.)					// 09/28/00 AM.
 	parse->internStr(buf, /*UP*/ str);
@@ -11413,7 +11404,7 @@ if (!nlppp || !str || !*str)
 
 // Remember the case of word, if all caps or capitalized.		// 09/28/00 AM.
 bool allcap = all_uppercase(str);										// 09/28/00 AM.
-bool cap = (is_upper((_TUCHAR)*str) ? true : false);		// 12/16/01 AM.
+bool cap = unicu::firstIsUpper(str);	// Any alphabet.	// #892
 // Forget about mix cap!
 
 // Convert to lowercase.													// 09/28/00 AM.
@@ -11467,8 +11458,7 @@ if (allcap)	// Orig word was all caps.									// 09/28/00 AM.
 	}
 else if (cap)			// Orig word was capitalized.					// 09/28/00 AM.
 	{
-	*str = to_upper(*str);													// 12/16/01 AM.
-	parse->internStr(str, /*UP*/ istr);
+	parse->internStr(&unicu::upperFirst(str)[0], /*UP*/ istr);	// #892
 	}
 else	// lower case. (mix cap falls in here also.)					// 09/28/00 AM.
 	parse->internStr(str, /*UP*/ istr);
@@ -16398,19 +16388,19 @@ enum Pntype typ = PNNULL;
 // Todo: These type checks are hooks for future enhancement of pninsert.
 if (*name_str == '_')
 	typ = PNNODE;
-else if (alphabetic(*name_str))
+else if (unicu::isAlphabetic(unicu::firstChar(name_str)))	// #905
 	{
 	typ = PNALPHA;
 	}
-else if (_istdigit(*name_str))
+else if (unicu::isDigit(unicu::firstChar(name_str)))
 	{
 	typ = PNNUM;
 	}
-else if (_istpunct(*name_str))
+else if (unicu::isPunct(unicu::firstChar(name_str)))
 	{
 	typ = PNPUNCT;
 	}
-else if (_istspace(*name_str))
+else if (unicu::isWhiteSpace(unicu::firstChar(name_str)))
 	{
 	typ = PNWHITE;
 	}
@@ -19076,9 +19066,9 @@ while (!done)
 	ptr = buf;
 	Fn::prosify(x,true,buf,ptr,siz);
 	str_to_upper(buf);	// Phrase hierarchy assumed all uppercase.
-	if (_istspace(*buf))	// Whitepace.
+	if (unicu::isWhiteSpace(unicu::firstChar(buf)))	// Whitepace.	// #905
 		;	// Move to next.
-	else if (_istpunct(*buf) && punct_num)
+	else if (punct_num && unicu::isPunct(unicu::firstChar(buf)))
 		; // Skip punctuation too.
 	else if ((cx = cg->findConcept(cc, buf)))	// MATCHED CHILD
 		{

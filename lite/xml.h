@@ -19,6 +19,8 @@ All rights reserved.
 // Readability definitions.
 typedef void XML;
 
+#include <stdint.h>
+
 // Forward reference.
 class Htab;
 
@@ -78,6 +80,7 @@ public:
 	static _TCHAR *de_junk(_TCHAR*,_TCHAR*);          // 09/09/11 AM.
 	static _TCHAR *de_junk(_TCHAR*,long,_TCHAR*);     // 09/09/11 AM.
 	static _TCHAR *de_junk(_TCHAR*,long,Htab*);       // 09/09/11 AM.
+	static void de_junk_chars(_TCHAR*,int32_t,_TCHAR*);	// #894
 	static inline void de_junk_ch(_TCHAR*&,_TCHAR*&); // 09/09/11 AM.
 
 protected:

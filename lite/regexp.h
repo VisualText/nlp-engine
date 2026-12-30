@@ -48,7 +48,6 @@ public:
 	// General
 	bool init(_TCHAR *pat_str);  // Initialize pattern string.
 	bool match(int,_TCHAR*);
-	bool matchi(int,_TCHAR*);
 
 	// Class-wide
 //	static _TCHAR *create(long);			// Allocate char array

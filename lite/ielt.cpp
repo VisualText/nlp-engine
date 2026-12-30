@@ -2862,7 +2862,8 @@ int Ielt::trigRatename(
 {
 if (!name)
 	return 0;
-if (alphabetic(*name) || _istdigit((_TUCHAR)*name))
+UChar32 first = unicu::firstChar(name);	// #905
+if (unicu::isAlphabetic(first) || unicu::isDigit(first))
 	return BESTTRIG;
 if (*name != '_')
 	return 4;

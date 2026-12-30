@@ -1456,7 +1456,7 @@ if (!ptr)
 for (; ptr; ptr = ptr->next)
 	{
 	if (ptr->kind == pST									// FIX.					// 08/07/00 AM.
-		&& unicu::strCmp(val,ptr->v.vst))
+		&& !unicu::strCmp(val,ptr->v.vst))	// 0 is a match.	// #906
 /*
 #ifndef LINUX
 		 && !_tcsicmp(val, ptr->v.vst))

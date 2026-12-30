@@ -1,0 +1,11 @@
+###############################################
+# FILE:     tokens.nlp
+# SUBJ:     The CML tokenizer reads characters, not bytes (#904).
+###############################################
+
+@PATH _ROOT _PAGE _LINE _WORD
+
+@POST
+"out.txt" << "[" << N("$text",1) << "] " << pntype(N(1)) << " " << N("$ostart",1) << "-" << N("$oend",1) << " cap " << N("cap",1) << " upper " << N("upper",1) << " lower " << N("lower",1) << " word " << X("len") << "\n";
+@RULES
+_xNIL <- _xANY @@
