@@ -20,6 +20,22 @@ on:
       - '*'
 
 jobs:
+  # The Linux Python wheels build with ICU 60, not the ICU vcpkg gives the
+  # builds below. Find out here, not after a release is tagged (#914).
+  python_wheel_icu:
+    name: Build with the Python wheels' ICU
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build and test in the manylinux image
+        shell: bash
+        run: |
+          set -eo pipefail
+          docker run --rm -v "$PWD:/src:ro" quay.io/pypa/manylinux_2_28_x86_64 \
+            bash /src/.github/workflows/tests/icu60-check.sh
+
   build_engine:
     name: Build NLP-ENGINE (${{ matrix.display_name }})
     runs-on: ${{ matrix.runner }}
