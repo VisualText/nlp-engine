@@ -479,27 +479,10 @@ bool str_to_int(_TCHAR *str, /*UP*/ int &num)
 if (empty(str))
 	return false;
 
-icu::UnicodeString ustr = icu::UnicodeString::fromUTF8(icu::StringPiece(str));
-const UChar *strBuf = reinterpret_cast<const UChar *>(ustr.getTerminatedBuffer());
-icu::UCharCharacterIterator iter(strBuf, unicu::strLen(strBuf));
-num = 0;
-UChar c = iter.first();
-do {
-	if (!unicu::isDigit(c))
-		return false;
-	num = 10 * num + char_to_digit(c);
-	c = iter.next();
-
-} while (c != icu::CharacterIterator::DONE); 
-/*
-while (*str)
-	{
-	if (!_istdigit((_TUCHAR)*str))
-		return false;
-	num = 10 * num + char_to_digit(*str++);
-	}
-*/
-return true;
+long long val = 0;
+bool ok = unicu::strToLong(str, val);	// Digits of any script.	// #898
+num = (int) val;
+return ok;
 }
 
 /********************************************
@@ -544,19 +527,10 @@ bool str_to_long(_TCHAR *str, /*UP*/ long &num)
 if (empty(str))
 	return false;
 
-icu::UnicodeString ustr = icu::UnicodeString::fromUTF8(icu::StringPiece(str));
-const UChar *strBuf = reinterpret_cast<const UChar *>(ustr.getTerminatedBuffer());
-icu::UCharCharacterIterator iter(strBuf, unicu::strLen(strBuf));
-num = 0;
-UChar c = iter.first();
-do {
-	if (!unicu::isDigit(c))
-		return false;
-	num = 10 * num + char_to_digit(c);
-	c = iter.next();
-
-} while (c != icu::CharacterIterator::DONE); 
-return true;
+long long val = 0;
+bool ok = unicu::strToLong(str, val);	// Digits of any script.	// #898
+num = (long) val;
+return ok;
 }
 
 bool str_to_long(_TCHAR *str, long long &num)
@@ -564,19 +538,10 @@ bool str_to_long(_TCHAR *str, long long &num)
 if (empty(str))
 	return false;
 
-icu::UnicodeString ustr = icu::UnicodeString::fromUTF8(icu::StringPiece(str));
-const UChar *strBuf = reinterpret_cast<const UChar *>(ustr.getTerminatedBuffer());
-icu::UCharCharacterIterator iter(strBuf, unicu::strLen(strBuf));
-num = 0;
-UChar c = iter.first();
-do {
-	if (!unicu::isDigit(c))
-		return false;
-	num = 10 * num + char_to_digit(c);
-	c = iter.next();
-
-} while (c != icu::CharacterIterator::DONE); 
-return true;
+long long val = 0;
+bool ok = unicu::strToLong(str, val);	// Digits of any script.	// #898
+num = (long long) val;
+return ok;
 }
 
 
@@ -1068,6 +1033,23 @@ while ((*++ptr = *str++))
 // Moved to inline.h	// 10/09/03 AM.
 
 /********************************************
+* FN:		SPACE_LEN
+* SUBJ:	Bytes in the white space character at str; 0 if it is not one. (#900)
+* NOTE:	Unicode white space: no-break, ideographic and thin spaces too.
+********************************************/
+
+static int space_len(const _TCHAR *str)
+{
+if ((_TUCHAR) *str < 0x80)
+	return _istspace((_TUCHAR) *str) ? 1 : 0;
+int32_t len = 0;
+UChar32 c;
+U8_NEXT(str, len, -1, c);
+return unicu::isWhiteSpace(c) ? len : 0;
+}
+
+
+/********************************************
 * FN:		CLEAN_STR
 * CR:		01/25/00 AM.
 * SUBJ:	Clean up whitespace in string.
@@ -1083,39 +1065,29 @@ bool clean_str(
 	_TCHAR *buf			// Supplied buffer to fill.
 	)
 {
-/*
-#ifdef UNICODE
+if (!buf)
 	return false;
-#endif
-*/
-
 *buf = '\0';
 if (!str || !*str)
 	return false;
 
-// Skip leading whitespace.
-if (_istspace((_TUCHAR)*str))
-	{
-	while (_istspace((_TUCHAR)*++str))
-		;
-	if (!*str)	// String was all whitespace.
-		{
-		*buf++ = ' ';	// Convert to one space.
-		*buf = '\0';
-		return true;
-		}
-	}
+int n;
+while ((n = space_len(str)))		// Skip leading whitespace.
+	str += n;
+if (!*str)								// All whitespace: one space.
+	*buf++ = ' ';
 
-for (;;)
+while (*str)
 	{
-	while (*str && !_istspace((_TUCHAR)*str))	// Copy nonwhite chars.
+	if (!(n = space_len(str)))		// Copy nonwhite chars.
+		{
 		*buf++ = *str++;
-	while (_istspace((_TUCHAR)*str++))				// Skip whitespace region.
-		;
-	--str;									// Back up to last tested char.
-	if (!*str)								// At end of line.
-		break;								// Ignore trailing white, if any.
-	*buf++ = ' ';							// Convert whites to single space.
+		continue;
+		}
+	while ((n = space_len(str)))	// Skip whitespace region.
+		str += n;
+	if (*str)							// Ignore trailing white.
+		*buf++ = ' ';
 	}
 
 *buf = '\0';
@@ -1194,8 +1166,7 @@ bool strlen_eq(
 if (!str)
 	return false;
 
-icu::UnicodeString ustr = icu::UnicodeString::fromUTF8(icu::StringPiece(str));
-return (ustr.length() == len);
+return u_strlen(str) == len;	// Characters, not UTF-16 units.	// #899
 /*
 for (; (len > 0) && *str; --len, ++str)
 	;
@@ -1216,7 +1187,7 @@ if (!str1 || !str2)		// Requiring that a string be given.
 
 icu::UnicodeString ustr1 = icu::UnicodeString::fromUTF8(icu::StringPiece(str1));
 icu::UnicodeString ustr2 = icu::UnicodeString::fromUTF8(icu::StringPiece(str2));
-return (ustr1.length() == ustr2.length());
+return u_strlen(str1) == u_strlen(str2);	// #899
 /*
 
 while (*str1 && *str2)
@@ -1695,12 +1666,21 @@ _TCHAR *ptr;
 ptr = &(buf[0]);
 _TCHAR *lastSpace = NULL;
 _TCHAR *lastNewSpace = NULL;
+int lastLen = 0;	// Bytes in the last space.
 long count=0;
 
 while (*str)
 	{
-	if (_istspace((_TUCHAR)*str))
+	int white = space_len(str);
+	if (white > 1)		// A no-break space is not a place to break.	// #900
 		{
+		UChar32 c = unicu::firstChar(str);
+		if (c == 0x00A0 || c == 0x2007 || c == 0x202F)
+			white = 0;
+		}
+	if (white)
+		{
+		lastLen = white;
 		lastSpace = str;
 		lastNewSpace = ptr;
 		if (*str == '\n')
@@ -1716,7 +1696,7 @@ while (*str)
 			str = lastSpace;
 			ptr = lastNewSpace;
 			*ptr++ = '\n';
-			++str;
+			str += lastLen;
 			}
 		else
 			{
@@ -2039,6 +2019,25 @@ return true;
 
 
 /********************************************
+* FN:		TO_CHARS
+* SUBJ:	The characters of a UTF-8 string, with a terminating 0.
+********************************************/
+
+static void to_chars(const _TCHAR *str, /*UP*/ std::vector<UChar32> &chars)
+{
+int32_t length = (int32_t) _tcsclen(str);
+int32_t i = 0;
+UChar32 c;
+while (i < length)
+	{
+	U8_NEXT(str, i, length, c);
+	chars.push_back(c);
+	}
+chars.push_back(0);
+}
+
+
+/********************************************
 * FN:	   STR_SPELL_COMPARE
 * CR:	   09/26/00 DD.
 * SUBJ: Compares two strings and returns a spelling comparison weight
@@ -2052,12 +2051,18 @@ int str_spell_compare(_TCHAR *str, _TCHAR *candidateStr)
 if (empty(str) || empty(candidateStr))
 	return -1;
 
-_TCHAR *ptr = str;
-_TCHAR *cPtr = candidateStr;
-_TCHAR *nextPtr = ptr;
-_TCHAR *nextCPtr = cPtr;
-_TCHAR *prevPtr = NULL;
-_TCHAR *prevCPtr = NULL;
+// Compare letters, not bytes.	// #892
+std::vector<UChar32> word, cand;
+to_chars(str, word);
+to_chars(candidateStr, cand);
+const UChar32 *ptr = &word[0];
+const UChar32 *cPtr = &cand[0];
+const UChar32 *end = ptr + word.size() - 1;		// At the terminating 0.
+const UChar32 *cEnd = cPtr + cand.size() - 1;
+const UChar32 *nextPtr = ptr;
+const UChar32 *nextCPtr = cPtr;
+const UChar32 *prevPtr = NULL;
+const UChar32 *prevCPtr = NULL;
 int weight = 0;
 
 while (*ptr && *cPtr)
@@ -2083,7 +2088,7 @@ while (*ptr && *cPtr)
 		}
 
 	// LETTER MISSING
-	else if (*ptr == *nextCPtr && _tcsclen(ptr) < _tcsclen(cPtr))
+	else if (*ptr == *nextCPtr && (end - ptr) < (cEnd - cPtr))
 		{
 		prevCPtr = cPtr++;
 		weight += 2;
@@ -2097,7 +2102,7 @@ while (*ptr && *cPtr)
 		}
 
 	// EXTRA LETTER
-	else if (nextPtr && *nextPtr == *cPtr && _tcsclen(ptr) > _tcsclen(cPtr))
+	else if (nextPtr && *nextPtr == *cPtr && (end - ptr) > (cEnd - cPtr))
 		{
 		prevPtr = ptr++;
 		weight += 2;
@@ -2114,12 +2119,12 @@ while (*ptr && *cPtr)
 	}
 
 // ADD WEIGHT FOR WRONG LETTERS AT THE END
-weight += abs((long)(_tcsclen(ptr) - _tcsclen(cPtr))) * 2;						// 10/02/00 AM.
+weight += abs((long)((end - ptr) - (cEnd - cPtr))) * 2;						// 10/02/00 AM.
 
 // IF THE NUMBER OF MISMATCHES IS GREATER THAN
 // THE LENGTH OF THE STRING, THEN COMPLETE FAILURE
 
-if ((unsigned)weight >= _tcsclen(str) * 2)								// 10/02/00 AM.
+if (weight >= (long) (word.size() - 1) * 2)								// 10/02/00 AM.
 	weight = -1;
 
 return weight;
@@ -2144,19 +2149,20 @@ if (empty(str) || empty(strList))
 _TCHAR *save = strList;		// SAVE FOR DEBUGGING.					// 10/17/00 AM.
 std::vector<_TCHAR> cand(_tcsclen(strList) + 1);	// Any length. (#862)
 _TCHAR *buff = &cand[0];	// Buffer for current candidate.
+int space;					// Bytes in a space between candidates.
 int weight = -1;				// Weight of current candidate.
 long len = 0;					// Length of current candidate.
 _TCHAR *candStr=0;				// Start of current candidate in strList.
 
 int lowestWeight = 10000;	// Weight of best candidate so far.
 long lowestLen = 0;			// Length of best candidate so far.	// 10/16/00 AM.
-long slen = _tcsclen(str);	// Length of original word. (ie, optimal).
+long slen = u_strlen(str);	// Length of original word. (ie, optimal).
 
 for (;;)					// While traversing candidates.				// 10/16/00 AM.
 	{
 	// Slough any blanks at start.										// 10/16/00 AM.
-	while (*strList && _istspace((_TUCHAR)*strList))
-		++strList;
+	while ((space = space_len(strList)))
+		strList += space;
 	if (!*strList)		// Reached end of candidate string.
 		break;
 
@@ -2164,13 +2170,14 @@ for (;;)					// While traversing candidates.				// 10/16/00 AM.
 	candStr = strList;
 
 	// Let's get to the end of the candidate.
-	while (*strList && !_istspace((_TUCHAR)*strList))
+	while (*strList && !space_len(strList))
 		++strList;
 
 	// Now we're one past the end of a candidate.
 	len = strList - candStr;
 	_tcsnccpy(buff,candStr,len);
 	buff[len] = '\0';		// Terminate.
+	len = u_strlen(buff);	// Letters, not bytes.	// #892
 	weight = str_spell_compare(str,buff);	// Compare latest to original.
 
 	// Compare latest to best so far.
@@ -2647,33 +2654,25 @@ bool str_trim(
 if (!str || !*str)
 	return false;
 
-// Skip leading whitespace.
-if (_istspace((_TUCHAR)*str))
+int n;
+while ((n = space_len(str)))		// Skip leading whitespace.
+	str += n;
+
+// Copy, remembering the end of the last nonwhite character. All white
+// trims to the empty string (#506).
+_TCHAR *end = buf;
+while (*str)
 	{
-	while (_istspace((_TUCHAR)*++str))
-		;
-	if (!*str)      // String was all whitespace -> empty after trimming.
-		{
-		// #506: the old code wrote "*buf++ = ' '" here, leaving a single
-		// space. strtrim() removes leading AND trailing whitespace, so an
-		// all-whitespace string must trim to the empty string.
-		*buf = '\0';
-		return true;
-		}
+	n = space_len(str);
+	bool white = (n > 0);
+	if (!n)
+		n = 1;
+	while (n--)
+		*buf++ = *str++;
+	if (!white)
+		end = buf;
 	}
-
-_tcscpy(buf,str);
-
-int len = _tcsclen(buf)-1;
-for (int i=0; i<len; i++)
-	*buf++;
-
-// Skip trailing whitespace
-while (_istspace((_TUCHAR)*buf))
-	*buf--;
-
-*buf++;
-*buf = '\0';
+*end = '\0';
 return true;
 }
 

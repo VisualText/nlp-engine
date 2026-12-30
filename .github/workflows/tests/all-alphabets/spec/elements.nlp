@@ -1,0 +1,27 @@
+###############################################
+# FILE:     elements.nlp
+# SUBJ:     [deaccent] and [dejunk] on letters beyond Western European ones.
+###############################################
+
+@NODES _ROOT
+
+@POST
+"out.txt" << "capek [deaccent]: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- capek [deaccent] @@
+
+@POST
+"out.txt" << "бог [deaccent]: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- бог [deaccent] @@
+
+@POST
+"out.txt" << "lodz [deaccent]: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- lodz [deaccent] @@
+
+@POST
+"out.txt" << "elan [dejunk]: " << N("$text",1) << "\n";
+@RULES
+_xNIL <- elan [dejunk] @@
+

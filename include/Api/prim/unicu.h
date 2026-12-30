@@ -12,6 +12,8 @@
 #include "unicode/brkiter.h"
 #include "unicode/locid.h"
 
+#include <string>
+
 #ifdef LINUX
 #include <my_tchar.h>
 #else
@@ -24,6 +26,7 @@ namespace unicu
 {
     bool isAlphabetic(UChar32 c);
     bool isMark(UChar32 c);
+    bool isJoiner(UChar32 c);
     bool isDigit(UChar32 c);
     bool isWhiteSpace(UChar32 c);
     bool isPunct(UChar32 c);
@@ -36,8 +39,11 @@ namespace unicu
     bool isEmojiVariation(UChar32 c);
     bool isUpper(UChar32 c);
     bool isLower(UChar32 c);
+    UChar32 firstChar(const _TCHAR *str);
     bool firstIsUpper(const _TCHAR *str);
     bool firstIsLower(const _TCHAR *str);
+    std::string upperFirst(const _TCHAR *str);
+    std::string foldCase(const _TCHAR *str);
     bool isOneLetter(const _TCHAR *str);
     bool isStrLower(_TCHAR *str);
     bool isStrUpper(_TCHAR *str);

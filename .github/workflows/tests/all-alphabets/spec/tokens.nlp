@@ -1,0 +1,11 @@
+###############################################
+# FILE:     tokens.nlp
+# SUBJ:     Joiners stay in their word, rare Chinese is not emoji, phrases ignore case.
+###############################################
+
+@NODES _ROOT
+
+@POST
+"out.txt" << "[" << N("$text",1) << "] " << pntype(N(1)) << " " << strlength(N("$text",1)) << " " << pnname(N(1)) << "\n";
+@RULES
+_xNIL <- _xANY @@

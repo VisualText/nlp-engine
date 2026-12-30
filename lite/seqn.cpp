@@ -667,6 +667,12 @@ for (dseq = seqs->getFirst(); dseq; dseq = dseq->Right())
 		;			// Ignore these.											// 06/04/00 AM.
 	else
 		{
+		// The functions are named for the full name of the tokenizer (see
+		// Ana::genTok), which a sequence file may give in short.
+		if (!strcmp_i(name, _T("cmltok")))
+			name = _T("cmltokenize");
+		else if (!strcmp_i(name, _T("tok")) || !strcmp_i(name, _T("token")))
+			name = _T("tokenize");
 		*fcode << name << count << _T("(parse);");
 		Gen::nl(fcode);														// 04/04/03 AM.
 		}

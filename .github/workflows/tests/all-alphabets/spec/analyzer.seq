@@ -1,0 +1,6 @@
+dicttokz	nil	# tokenize
+nlp	functions	# string functions
+nlp	kb	# attrwithval
+nlp	preactions	# regexp, regexpi, length, numrange
+nlp	elements	# deaccent, dejunk
+nlp	tokens	# what each token is

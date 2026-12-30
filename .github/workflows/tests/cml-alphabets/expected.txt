@@ -1,0 +1,16 @@
+[Слово] alpha 0-9 cap 1 upper 0 lower 0 word 6
+[,] punct 10-10 cap 0 upper 0 lower 0 word 6
+[café] alpha 12-16 cap 0 upper 0 lower 1 word 5
+[№] punct 17-19 cap 0 upper 0 lower 0 word 5
+[МИР] alpha 21-26 cap 0 upper 1 lower 0 word 4
+[!] punct 27-27 cap 0 upper 0 lower 0 word 4
+[Plain] alpha 29-33 cap 1 upper 0 lower 0 word 5
+[A] alpha 35-35 cap 1 upper 0 lower 0 word 3
+[1] num 36-36 cap 0 upper 0 lower 0 word 3
+[:] punct 37-37 cap 0 upper 0 lower 0 word 3
+[हिन्दी] alpha 39-56 cap 0 upper 0 lower 0 word 8
+[१२] num 57-62 cap 0 upper 0 lower 0 word 8
+[中] alpha 64-66 cap 0 upper 0 lower 0 word 2
+[文] alpha 67-69 cap 0 upper 0 lower 0 word 2
+[end] alpha 71-73 cap 0 upper 0 lower 1 word 4
+[.] punct 74-74 cap 0 upper 0 lower 0 word 4

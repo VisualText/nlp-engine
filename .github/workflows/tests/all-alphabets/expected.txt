@@ -1,0 +1,71 @@
+strspellcompare('сова','сова') = 0
+strspellcompare('кот','рот') = 2
+strspellcompare('cat','rat') = 2
+strspellcompare('слово','солво') = 1
+strspellcompare('recieve','receive') = 1
+strspellcandidate('Слво','слава слово солома') = Слово
+strspellcandidate('СЛВО','слава слово солома') = СЛОВО
+strspellcandidate('Éln','élan été') = Élan
+strspellcandidate('Wrod','word ward') = Word
+deaccent('café Élan ñ Æ') = cafe Elan n E
+deaccent('Čapek Łódź ő ş Đ Ễ') = Capek Lodz o s D E
+deaccent('бо́г и́мя') = бог имя
+deaccent('ёлка чай Ελλάς') = елка чай Ελλας
+deaccent('हिन्दी が ที่ 한글') = हिन्दी が ที่ 한글
+dejunk('слово é — “x” ‘y’… № © １２') = слово e - "x" 'y'... ? ? 12
+dejunk('plain text') = plain text
+strtrim('　 x y  ') = x y
+'[' + strclean(' a 　b  c ') + ']' = [a b c]
+strwrap('один　два три',5) = один
+два
+три
+strwrap('a b c',2) = a
+b
+c
+rematch('слово','^сл.во') = 1
+rematch('слово','^[а-я]+') = 1
+rematch('СЛОВО','слово') = 0
+rematch('СЛОВО','слово','i') = 1
+rematch('да слово нет','bсловоb') = 1
+rematch('слово','^w+') = 1
+rematch('cat','^c.t') = 1
+rematch('CAT','cat','i') = 1
+refind('год 1917 и 1991','([а-я]+) ([0-9]+)')[2] = 1917
+refind('Новый год','(.)ый')[1] = в
+resubst('слово дело','о','а') = слава дела
+resubst('иван петров','(.+) (.+)','2 1 [&] ') = петров иван [иван петров] $
+resubst('john smith','(.+) (.+)','2 1 [&] ') = smith john [john smith] $
+resubst('СЛОВО','л','_','i') = С_ОВО
+strisalpha('می‌خواهم') = 1
+resubst('é1ñ2',digits) = é<1>ñ<2>
+attrwithval 110
+regexpi('сл*'): СЛОВО
+regexp('сл?во'): слово
+regexp('с*е'): сердце
+lengthr(8,9): می‌خواهم
+numrange(1,20): １２
+length(3): 𐐔𐐯𐑅
+regexpi('ab*'): ABC
+capek [deaccent]: Čapek
+бог [deaccent]: бо́г
+lodz [deaccent]: Łódź
+elan [dejunk]: Élan
+[Новый Год] node 9 _holiday
+[NEW YORK] node 8 _city
+[CAFÉ ÉLAN] node 9 _place
+[СЛОВО] alpha 5 СЛОВО
+[слово] alpha 5 слово
+[сердце] alpha 6 сердце
+[می‌خواهم] alpha 8 می‌خواهم
+[ශ්‍රී] alpha 5 ශ්‍රී
+[𠀀] alpha 1 𠀀
+[𠀁] alpha 1 𠀁
+[😀] emoji 1 😀
+[Čapek] alpha 5 Čapek
+[бо́г] alpha 4 бо́г
+[Łódź] alpha 4 Łódź
+[１２] num 2 １２
+[77] num 2 77
+[𐐔𐐯𐑅] alpha 3 𐐔𐐯𐑅
+[ABC] alpha 3 ABC
+[Élan] alpha 4 Élan

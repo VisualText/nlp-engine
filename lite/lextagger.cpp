@@ -109,6 +109,19 @@ return true;
 
 
 /********************************************
+* FN:		LETTER_BYTE
+* SUBJ:	Is a byte of tagger output a letter, or part of a UTF-8 one? (#905)
+* NOTE:	0xFF is never in UTF-8, and is what end of file reads as.
+********************************************/
+
+static inline bool letter_byte(_TCHAR ch)
+{
+_TUCHAR u = (_TUCHAR) ch;
+return u < 0x80 ? alphabetic(ch) : u != 0xFF;
+}
+
+
+/********************************************
 * FN:		POSPARSE
 * CR:		12/03/03 AM.
 * RET:	True if successful parse.
@@ -222,7 +235,7 @@ for (;;)
 		flag = false;
 		ptr = tok1;
 		}
-	else if (alphabetic(ch))
+	else if (letter_byte(ch))
 		{
 		if (flag)
 		  ptr = pos;
@@ -233,7 +246,7 @@ for (;;)
 			}
 		*ptr = ch;
 		ch = inFile.get();
-		while (alphabetic(ch))
+		while (letter_byte(ch))
 			{
 			*++ptr = ch;
 			ch = inFile.get();
@@ -305,7 +318,7 @@ bool LexTagger::posUpdate(
 if (!node || !*tok1 || !*pos)
 	return false;
 
-if (!alphabetic(*pos))	// Not an alphabetic POS
+if (!letter_byte(*pos))	// Not an alphabetic POS
 	{
 	node = node->Right();
 	return true;			// Ok and no op, eg, "(  (".
