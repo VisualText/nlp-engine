@@ -3640,13 +3640,17 @@ if (!cmd_top(&fin, cgerr, _T("> "), false,this,true))					// 02/19/02 AM.
 	*cgerr << _T("[readFile: Error in reading file=") << infile << _T("]") << std::endl;
 	return false;
 	}
+if (fin.eof())																		// #919.
+	*cgerr << _T("[readFile: Warning: No quit at the end of ") << infile
+		<< _T(". The file may have been cut off.]") << std::endl;
 return true;
 }
 
 
 /********************************************
 * FN:		READHIER
-* SUBJ:	Read <path>/hier.kb, or build the base hierarchy if it is missing.
+* SUBJ:	Read <path>/hier.kb, or build the base hierarchy if it is missing
+*			or empty.
 * NOTE:	An analyzer whose kb/user was empty, or held only .dict/.kbb files,
 *			had no hier.kb to read, so readKB returned before bind_sys() and the
 *			system concepts were never bound. Interpreted runs ignore that
@@ -3664,10 +3668,19 @@ bool CG::readHier(
 _TCHAR infile[MAXPATH*2];
 _stprintf(infile, _T("%s%chier.kb"), path, DIR_CH);
 if (f_exists(infile))
-	return readFile(infile);
-
-*cgerr << _T("[readKB: No hier.kb in ") << path
-		 << _T(". Starting a new knowledge base.]") << std::endl;
+	{
+	if (!readFile(infile))
+		return false;
+	// An empty file, or one with only a "quit", makes no root concept, and
+	// nothing can be read into a KB without one: as if it were missing. #919.
+	if (cg_CONCEPT)
+		return true;
+	*cgerr << _T("[readKB: Nothing in ") << infile
+			 << _T(". Starting a new knowledge base.]") << std::endl;
+	}
+else
+	*cgerr << _T("[readKB: No hier.kb in ") << path
+			 << _T(". Starting a new knowledge base.]") << std::endl;
 // One command per entry. Kept as separate literals: on Linux and macOS
 // _T(x) expands to (x), so adjacent _T("...") _T("...") is not a string.
 static const _TCHAR *baseHier[] = {

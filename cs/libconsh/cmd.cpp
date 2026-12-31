@@ -137,6 +137,11 @@ for (;;)		/* Execute commands till quit or abort. */
       if (!i_flag) return(false);
       continue;
       }
+	// The input ended without a "quit". args_read takes that for an empty
+	// line, so reading on would never end (#919). The caller can tell from
+	// in->eof(); after a "quit" line it is false.
+	if (!args && in->eof())
+		break;
    list = args;
    str = ALIST::list_pop_buf(&args,buf);		/* Get first arg. */
    //str = ALIST::list_pop_buf(&args,alist->List_buffer);		/* Get first arg. */
@@ -1651,6 +1656,9 @@ if (!u_readbom(&fin))
 // SILENT READ OR NOT.														// 03/27/00 AM.
 //ok = cmd_top(fin, out, "> ", false);									// 03/08/00 AM.
 ok = cmd_top(&fin, out, _T("> "),true,cg);								// 03/27/00 AM.
+if (ok && fin.eof())																// #919.
+	std::_t_cerr << _T("[Warning: No quit at the end of ") << buf
+		<< _T(". The file may have been cut off.]") << std::endl;
 
 /* Restore input path. */
 //file_close(fil, fin);

@@ -984,6 +984,35 @@ jobs:
           fi
           echo "[empty-kb-user] a missing hier.kb or kb folder starts a new knowledge base"
 
+      - name: A .kb file without a quit line ends at its end (#919) (Non-20.04)
+        if: matrix.id != 'docker-ubuntu-20.04'
+        shell: bash
+        run: |
+          set -eo pipefail
+          # The engine read an empty line for ever at the end of such a file,
+          # and crashed on a hier.kb with nothing in it.
+          FIX=.github/workflows/tests/empty-kb-user
+          for f in attr hier; do for with in dict nodict; do for how in empty noquit onlyquit; do
+            T=kb-no-quit
+            rm -rf "$T"; mkdir -p "$T/logs"; cp -r "$FIX/spec" "$FIX/input" "$FIX/kb" "$T/"
+            rm -rf "$T/input/text.txt_log"
+            cp visualtext/templates/Bare/kb/user/*.kb "$T/kb/user/"
+            walks="walks: tag=W verb=1"
+            if [ $with = nodict ]; then rm "$T"/kb/user/*.dict; walks="walks: tag= verb=0"; fi
+            case $how in
+              empty) : > "$T/kb/user/$f.kb" ;;
+              noquit) sed -i '/^quit/d' "$T/kb/user/$f.kb" ;;
+              onlyquit) echo quit > "$T/kb/user/$f.kb" ;;
+            esac
+            out=$(timeout 60 ./bin/nlp -ANA "$T" -WORK ./ "$T/input/text.txt" | tr -d '\r') || { echo "FAIL($f $how $with): hung or crashed"; exit 1; }
+            case "$out" in
+              "n=1"*"$walks") ;;
+              *) echo "FAIL($f $how $with): stdout was:"; echo "$out"; exit 1 ;;
+            esac
+          done; done; done
+          rm -rf kb-no-quit
+          echo "[kb-no-quit] a .kb file that is empty or has no quit line loads"
+
       - name: Special variables on a multi-node element (#435) (Non-20.04)
         if: matrix.id != 'docker-ubuntu-20.04'
         shell: bash
