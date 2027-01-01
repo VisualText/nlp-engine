@@ -2584,6 +2584,60 @@ jobs:
           rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.*
           echo "[for-loop] loops run the same, interpreted and compiled"
 
+      - name: "+= and the like, and comparing what a function returns, interpreted and compiled"
+        shell: bash
+        run: |
+          set -eo pipefail
+          # += -= *= /= %= %%= on every kind of variable, and 7 > Five() without
+          # storing what Five() returns. In a rule the same signs are punctuation.
+          FIX=.github/workflows/tests/compound-assign
+          LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output" "$FIX/run" "$FIX/build" "$FIX/bin"
+          mkdir -p "$FIX/logs"
+          timeout 60 ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(cat "$FIX"/input/text.txt_log/*.txt | tr -d '\r'); then
+            echo "FAIL(compound-assign): interpreted output differs from expected"; exit 1
+          fi
+          cp .github/workflows/tests/compiled-bridge/CMakeLists.txt .github/workflows/tests/compiled-bridge/StdAfx.h "$FIX/"
+          ./bin/Release/nlp.exe -COMPILEANA -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          cmake -S "$FIX" -B "$FIX/build" -A x64 -DENGINE_LIBS="$LIBS"
+          cmake --build "$FIX/build" --config Release
+          mkdir -p "$FIX/bin" && cp "$FIX/analyzer.dll" "$FIX/bin/run.dll"
+          rm -f "$FIX/logs/make_ana.log"
+          rm -rf "$FIX/input/text.txt_log" "$FIX/output"
+          timeout 60 ./bin/Release/nlp.exe -COMPILED -ANA "$FIX" -WORK ./ "$FIX/input/text.txt"
+          if ! grep -q "running compiled" "$FIX/logs/make_ana.log"; then
+            echo "FAIL(compound-assign): the compiled analyzer did not load:"; cat "$FIX/logs/make_ana.log"; exit 1
+          fi
+          if ! diff <(tr -d '\r' < "$FIX/expected.txt") <(cat "$FIX"/input/text.txt_log/*.txt | tr -d '\r'); then
+            echo "FAIL(compound-assign): compiled output differs from expected"; exit 1
+          fi
+          rm -rf "$FIX/CMakeLists.txt" "$FIX/StdAfx.h" "$FIX/bin" "$FIX/run" "$FIX/build" "$FIX"/analyzer.*
+          echo "[compound-assign] the same results, interpreted and compiled"
+
+      - name: Warn of variables that are read but never set
+        shell: bash
+        run: |
+          set -eo pipefail
+          # A misspelled variable has no value and raises no error. The warnings
+          # are in make_ana.log; -DEV shows them on the console too.
+          FIX=.github/workflows/tests/unset-vars
+          rm -rf "$FIX/logs" "$FIX/input/text.txt_log" "$FIX/output"
+          mkdir -p "$FIX/logs"
+          ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt" > unset.log 2>&1
+          if grep -q "never set" unset.log; then
+            echo "FAIL(unset-vars): warnings on the console without -DEV"; exit 1
+          fi
+          if ! diff <(tr -d '\r' < "$FIX/expected-warnings.txt") <(grep "never set" "$FIX/logs/make_ana.log" | tr -d '\r'); then
+            echo "FAIL(unset-vars): warnings differ from expected"; exit 1
+          fi
+          ./bin/Release/nlp.exe -ANA "$FIX" -WORK ./ "$FIX/input/text.txt" -DEV > unset.log 2>&1
+          if [ "$(grep -c "never set" unset.log)" != "$(grep -c . "$FIX/expected-warnings.txt")" ]; then
+            echo "FAIL(unset-vars): -DEV did not show every warning on the console"; cat unset.log; exit 1
+          fi
+          rm -f unset.log
+          echo "[unset-vars] every misspelled variable is reported, and no other"
+
       - name: "Match lists and long strings, interpreted and compiled (#858 #859)"
         shell: bash
         run: |

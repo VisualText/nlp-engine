@@ -33,6 +33,7 @@ All rights reserved.
 #include "iexpr.h"		// 11/10/99 AM.
 #include "ivar.h"			// 11/09/99 AM.
 #include "iop.h"			// 11/09/99 AM.
+#include "varcheck.h"	// 01/01/27 DD.
 #include "iexprstmt.h"	// 11/12/99 AM.
 #include "iifstmt.h"		// 11/12/99 AM.
 #include "iwhilestmt.h"	// 08/31/00 AM.
@@ -5544,6 +5545,25 @@ else
 		case REMOP:																	// 12/31/99 AM.
 		case OUTOP:																	// 12/31/99 AM.
 			break;	// These are ok.
+		case PLUSASSIGNOP: case MINUSASSIGNOP: case TIMESASSIGNOP:
+		case DIVIDEASSIGNOP: case REMASSIGNOP: case CONFASSIGNOP:
+			{
+			// v op= e: an assignment that carries the arithmetic operator.
+			RFASem *semix = (semlhs->getType() == RSVAR && semlhs->getVar()
+								  ? semlhs->getVar()->getIndex() : 0);
+			if (semix && semix->getType() == RSLONG && semix->getLong() == MULTIARRAY)
+				{
+				nlppp->parse_->setIntern(false);	// Syntax error.
+				nlppp->parse_->inputline_ = pnlhs->getLine();
+				std::_t_strstream gerrStr;
+				gerrStr << _T("[") << Iop::Optype(iop->getType())
+						  << _T(" needs one element of the array: give an index.]") << std::ends;
+				return nlppp->parse_->errOut(&gerrStr,false,true);
+				}
+			iop->setType(Iop::compound(iop->getType()));
+			typ = ASSIGNEXPR;
+			}
+			break;
 		case DECOP: case INCOP: case NOTOP:
 			{
 			std::_t_strstream gerrStr;
@@ -5633,6 +5653,11 @@ RFASem *rfasem;
 Iexpr *expr;				// Object to build.
 expr = new Iexpr(typ, semlhs, iop, semrhs,
 											0, line);							// 05/18/01 AM.
+long inpass = nlppp->parse_->getInputpass();
+if (typ == ASSIGNEXPR)
+	VarCheck::set(semlhs, inpass);
+else if (iop->getType() == OUTOP)		// Output can make the variable.
+	VarCheck::setOutput(semlhs, inpass);
 rfasem = new RFASem(expr);
 
 nlppp->sem_ = rfasem;
@@ -5809,6 +5834,8 @@ RFASem *rfasem;
 Iexpr *expr;				// Object to build.
 expr = new Iexpr(UNARYEXPR, 0, iop, semrhs,
 											0, line);							// 05/18/01 AM.
+if (iop->getType() == INCOP || iop->getType() == DECOP)
+	VarCheck::set(semrhs, nlppp->parse_->getInputpass());
 rfasem = new RFASem(expr);
 
 nlppp->sem_ = rfasem;
@@ -5933,6 +5960,7 @@ RFASem *rfasem;
 Iexpr *expr;				// Object to build.
 expr = new Iexpr(POSTUNARYEXPR, 0, 0, semrhs, iop,
 															line);				// 05/18/01 AM.
+VarCheck::set(semrhs, nlppp->parse_->getInputpass());
 rfasem = new RFASem(expr);
 
 nlppp->sem_ = rfasem;
@@ -6104,9 +6132,16 @@ bool PostRFA::postRFAop(
 	Nlppp *nlppp								// 11/19/99 AM.
 	)
 {
-Node<Pn> *n1 = 0, *n2 = 0;
+Node<Pn> *n1 = 0, *n2 = 0, *n3 = 0;
 
-if (!args_0to2(_T("op"),args,nlppp->collect_,nlppp->sem_, /*DU*/ n1,n2))
+// Two characters, or three for "%%=".
+Delt<Iarg> *third = (args && args->Right() ? args->Right()->Right() : 0);
+if (third)
+	{
+	if (!args_0to3(_T("op"),args,nlppp->collect_,nlppp->sem_, /*DU*/ n1,n2,n3))
+		return false;
+	}
+else if (!args_0to2(_T("op"),args,nlppp->collect_,nlppp->sem_, /*DU*/ n1,n2))
 	return false;
 
 if (!n1 || !n2)
@@ -6141,8 +6176,14 @@ if (*(txt1+1) || *(txt2+1))
 	return nlppp->parse_->errOut(&gerrStr,false,true);
 	}
 
-_TCHAR opstr[3];
+_TCHAR opstr[4];
 _stprintf(opstr, _T("%c%c"), *txt1, *txt2);	// Glom the chars together.
+if (n3)
+	{
+	_TCHAR *txt3 = n3->getData()->getName();
+	opstr[2] = (txt3 ? *txt3 : 0);
+	opstr[3] = 0;
+	}
 
 // Figure out the operator type and build semantic object.
 enum Ioptype typ = Iop::Optype(opstr);
@@ -7812,6 +7853,9 @@ if (semfn->getType() != RSACTION)
 Iaction *action = semfn->getAction();
 Dlist<Iarg> *iargs = action->getArgs();
 
+VarCheck::argument(action->getName(), semexpr, namp != 0,
+						 nlppp->parse_->getInputpass());
+
 // If it's a simple type, get rid of the semantic wrapper.
 _TCHAR *str;
 long long num;
@@ -8040,6 +8084,7 @@ delete semfn;			// Delete old sem.
 
 Ivar *var;				// Object to build.
 var = new Ivar(typ, name, ord);
+VarCheck::seen(typ, name, nlppp->parse_->getInputpass(), pn->getLine());
 RFASem *semvar = new RFASem(var);
 nlppp->sem_ = semvar;
 return true;
@@ -8365,6 +8410,7 @@ delete semfn;			// Delete old sem.
 Ivar *var;				// Object to build.
 var = new Ivar(typ, name, ord,
 	semindex);			// NOW IVAR GETS AN INDEX!!					// 10/13/00 AM.
+VarCheck::seen(typ, name, nlppp->parse_->getInputpass(), pn->getLine());
 RFASem *semvar = new RFASem(var);
 nlppp->sem_ = semvar;
 return true;
@@ -8738,6 +8784,7 @@ for (; darg; darg = darg->Right())	// Process each arg.
 	// Finally, assured of having L("varname").
 	varname = var->getName();
 	tmp = new Iarg(varname);
+	VarCheck::setLocal(tmp->getStr(), nlppp->parse_->getInputpass());
 	params->rpush(tmp);	// Add varname to new parameter list.
 	}
 

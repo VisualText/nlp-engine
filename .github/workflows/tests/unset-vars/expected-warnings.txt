@@ -1,0 +1,5 @@
+2 6 [Warning: L.secnod is read but never set in this pass. Did you mean L.second?]
+2 14 [Warning: G.cuont is read but never set in this analyzer. Did you mean G.count?]
+2 16 [Warning: G."my flag" is read but never set in this analyzer.]
+2 28 [Warning: L.smu is read but never set in this pass.]
+3 6 [Warning: L.sum is read but never set in this pass.]

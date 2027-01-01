@@ -1,0 +1,64 @@
+@CODE
+
+# += and the like, for every kind of variable.
+L.a = 10;
+L.a += 5; Show("+=",L.a);
+L.a -= 3; Show("-=",L.a);
+L.a *= 4; Show("*=",L.a);
+L.a /= 6; Show("/=",L.a);
+L.a %= 5; Show("%=",L.a);
+L.c = 80;
+L.c %%= 70; Show("%%=",L.c);
+L.f = 1.5; L.f += 1; Show("float",L.f);
+L.s = "ab"; L.s += "cd"; L.s += "ef" + "g"; Show("string",L.s);
+G.n += 2; Show("unset",G.n);
+G("old one") += 3; Show("older notation",G."old one");
+
+# An index is evaluated once.
+L.v[0] = 1; L.v[1] = 2; L.v[2] = 3;
+L.i = 0;
+L.v[L.i++] += 10;
+L.v[L.i] *= 5;
+L.v[Bump()] += 100;
+L.v[2] -= 1;
+L.v[4] += 7;
+for (L.k = 0; L.k < 5; L.k += 1)
+	Show("element",L.v[L.k]);
+Show("index",L.i);
+Show("calls",G.calls);
+
+# As part of a bigger expression.
+L.x = L.y += 4; Show("x",L.x); Show("y",L.y);
+L.a += -1; Show("minus",L.a);
+L.a += Five() * 2 + 1; Show("function",L.a);
+if ((L.a += 1) > 3) Show("condition",L.a);
+L.w =-1; Show("not -=",L.w);
+
+# What your own function returns, used without a variable.
+L.r = (7 > Five()); Show("7 > Five()",L.r);
+L.r = (Five() > 7); Show("Five() > 7",L.r);
+L.r = (7 < Five()); Show("7 < Five()",L.r);
+L.r = (Five() < 7); Show("Five() < 7",L.r);
+L.r = (5 >= Five()); Show("5 >= Five()",L.r);
+L.r = (Five() <= 4); Show("Five() <= 4",L.r);
+L.r = (Five() == 5); Show("Five() == 5",L.r);
+L.r = (6 == Five()); Show("6 == Five()",L.r);
+L.r = (Five() != 5); Show("Five() != 5",L.r);
+L.r = (6 != Five()); Show("6 != Five()",L.r);
+L.r = (Nine() > Ten()); Show("Nine() > Ten()",L.r);
+L.r = (Nine() < Ten()); Show("Nine() < Ten()",L.r);
+L.r = (Five() == Five()); Show("Five() == Five()",L.r);
+L.r = (Half() > 2); Show("Half() > 2",L.r);
+L.r = (3 > Half()); Show("3 > Half()",L.r);
+L.r = (Five() > Half()); Show("Five() > Half()",L.r);
+L.r = (Word() == "abc"); Show("Word() == 'abc'",L.r);
+L.r = (Word() != "abd"); Show("Word() != 'abd'",L.r);
+L.r = (Twice(4) > 7); Show("Twice(4) > 7",L.r);
+L.r = (Twice(4) == 8); Show("Twice(4) == 8",L.r);
+L.r = (Ten() % 3); Show("Ten() % 3",L.r);
+L.r = (13 % Ten()); Show("13 % Ten()",L.r);
+L.r = (Five() + 1); Show("Five() + 1",L.r);
+L.r = (Ten() / 2); Show("Ten() / 2",L.r);
+if (7 > Five()) Show("if","yes"); else Show("if","no");
+
+@@CODE

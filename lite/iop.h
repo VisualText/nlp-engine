@@ -44,6 +44,15 @@ enum Ioptype
 	OROP,
 	NOTOP,
 
+	// Compound assignment. Only from the grammar to the expression builder,
+	// which makes an ASSIGNEXPR with the arithmetic operator.	// 01/01/27 DD.
+	PLUSASSIGNOP,
+	MINUSASSIGNOP,
+	TIMESASSIGNOP,
+	DIVIDEASSIGNOP,
+	REMASSIGNOP,
+	CONFASSIGNOP,
+
 	DUMMYTERMINATOROP
 	};
 
@@ -81,6 +90,7 @@ public:
 
 	// Access
 	enum Ioptype getType();
+	static enum Ioptype compound(enum Ioptype);	// + for +=, and so on.
 
 	// Modify
 	void setType(enum Ioptype);

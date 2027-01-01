@@ -50,6 +50,7 @@ LIBPRIM_API DWORD run_silent(_TCHAR* strCMD);	// 09/15/08 AM.
 #include "htab.h"
 #include "tree.h"
 #include "pn.h"
+#include "varcheck.h"	// 01/01/27 DD.
 #include "gen.h"					// 05/10/00 AM.
 #include "thtab.h"				// 02/26/01 AM.
 
@@ -1165,6 +1166,8 @@ if (compile)																	// 05/10/00 AM.
 	Seqn::gen(ana_->getSeqlist(), gen);	// Gen code.				// 05/10/00 AM.
 
 
+VarCheck::start();		// Note the variables of the pass files.	// 01/01/27 DD.
+
 // Parse and internalize the pass files.
 // USE THE RFB OR RFA HERE.
 ok = true;		// Asynchrony.												// 12/11/99 AM.
@@ -1239,6 +1242,8 @@ if (!ok)		// Asynchrony.													// 12/11/99 AM.
 	resetDbg(sdbg);															// 02/21/02 AM.
 	return false;
 	}
+
+VarCheck::report(develop);	// Variables read but never set.	// 01/01/27 DD.
 
 // Number the passes in the sequence.									// 10/07/99 AM.
 // (Opt: Could do this while building the passes.)

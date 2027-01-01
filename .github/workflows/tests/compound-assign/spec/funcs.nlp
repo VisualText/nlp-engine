@@ -1,0 +1,16 @@
+@DECL
+
+Five() { return 5; }
+Nine() { return 9; }
+Ten() { return 10; }
+Half() { return 2.5; }
+Word() { return "abc"; }
+Twice(L.x) { L.x *= 2; return L.x; }
+Bump() { G.calls += 1; return G.calls; }
+
+Show(L.name,L.val)
+{
+"out.txt" << L.name << ": " << L.val << "\n";
+}
+
+@@DECL

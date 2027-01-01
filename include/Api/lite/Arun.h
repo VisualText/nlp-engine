@@ -581,6 +581,11 @@ public:
 	static bool sctruth(const _TCHAR *);
 	static bool sctruth(RFASem *);
 
+	// Index of x[i] op= v, which codegen evaluates once.
+	static long long arrayindex(long long);
+	static long long arrayindex(float);
+	static long long arrayindex(RFASem *);
+
 	static RFASem *plus(RFASem *, long long,Nlppp *);
 	static float plus(RFASem*,float,Nlppp*);							// 08/17/01 AM.
 	static _TCHAR *plus(RFASem *, _TCHAR *,Nlppp *);

@@ -169,10 +169,15 @@ switch (expr.type_)
 	{
 	// 12/27/99 AM. Fixing up parentheses.
 	case BINARYEXPR:
-	case ASSIGNEXPR:
 		output << _T("(") << *expr.lhs_
 				 << _T(" ") << *expr.op_ << _T(" ")
 				 << *expr.rhs_ << _T(")");
+		break;
+	case ASSIGNEXPR:
+		output << _T("(") << *expr.lhs_ << _T(" ") << *expr.op_;
+		if (expr.op_->getType() != ASSIGNOP)	// += and the like.
+			output << _T("=");
+		output << _T(" ") << *expr.rhs_ << _T(")");
 		break;
 	case UNARYEXPR:
 		output << *expr.op_ << _T("(") << *expr.rhs_ << _T(")");
@@ -397,6 +402,15 @@ switch (type_)
 //			*gerr << "[Bad rhs expression: " << *rhs_					// 05/18/01 AM.
 //					<< "]" << std::endl;											// 05/18/01 AM.
 			goto done;
+			}
+		switch (op_->getType())
+			{
+			case EQOP: case NEOP: case GTOP: case LTOP: case GEOP: case LEOP:
+			case REMOP: case CONFOP:
+				numericReturn(lval,rval);
+				break;
+			default:
+				break;
 			}
 		// Allowing empty rhs in all expr types now.					// 11/22/00 AM.
 #ifdef OBSOLETE_
@@ -2724,6 +2738,8 @@ switch (type_)
 
 	case ASSIGNEXPR:
 		{
+		if (op_ && op_->getType() != ASSIGNOP)	// += and the like.
+			return evalCompound(nlppp, /*UP*/ val);
 		// Assume op_ is assignment).
 		if (!(ok = rhs_->eval(nlppp, /*UP*/ rval)))		// FIX.	// 01/02/00 AM.
 //				|| !rval)														// 09/30/00 AM.
@@ -3416,6 +3432,161 @@ return ok;
 
 
 /********************************************
+* FN:		NUMERICRETURN
+* CR:		01/01/27 DD.
+* SUBJ:	Make a returned number a number before it is compared, or used by % %%.
+* NOTE:	"return 5;" gives the numeric STRING "5" (RSNUM). Stored in a variable
+*			it becomes a number, but compared directly, as in
+*				if (L.a > Five())
+*			it was neither a number nor a plain string: > < >= <= failed, and
+*			== was always false. % and %% failed too. Next to a real string it
+*			stays text.
+*********************************************/
+
+void Iexpr::numericReturn(RFASem *lval, RFASem *rval)
+{
+if (!lval || !rval)
+	return;
+RFASem *sems[2] = { lval, rval };
+for (int ii = 0; ii < 2; ++ii)
+	{
+	switch (sems[ii]->getType())
+		{
+		case RSNUM: case RSLONG: case RSFLOAT:
+			break;
+		default:
+			return;
+		}
+	}
+for (int ii = 0; ii < 2; ++ii)
+	{
+	long long num = 0;
+	if (sems[ii]->getType() == RSNUM && str_to_long(sems[ii]->getName(),num))
+		{
+		sems[ii]->setType(RSLONG);
+		sems[ii]->setLong(num);
+		}
+	}
+}
+
+
+/********************************************
+* FN:		EVALCOMPOUND
+* CR:		01/01/27 DD.
+* SUBJ:	Evaluate a compound assignment: += -= *= /= %= %%=
+* RET:	True if ok, else false.
+*			UP val - the value assigned.
+* NOTE:	The node is an ASSIGNEXPR whose op_ is the arithmetic operator.
+*			"v op= e" is "v = v op e", except that an array index is evaluated
+*			once, before anything else, so L.a[L.i++] += 1 changes L.i once.
+*********************************************/
+
+bool Iexpr::evalCompound(Nlppp *nlppp, /*UP*/ RFASem* &val)
+{
+val = 0;
+Ivar *var = (lhs_ ? lhs_->getVar() : 0);
+bool ok = (var != 0);
+RFASem *semindex = 0;
+if (ok && var->getIndex())
+	{
+	RFASem *semval = 0;
+	long long index = 0;
+	if ((ok = (var->getIndex()->eval(nlppp, /*UP*/ semval) && semval)))
+		index = semval->sem_to_long(ok);
+	delete semval;
+	if (ok)
+		semindex = new RFASem(index);
+	}
+if (ok)
+	{
+	// These borrow op_ and rhs_, so zero() them before they go.
+	RFASem lhs(new Ivar(var->getType(), var->getName(), var->getNum(), semindex));
+	RFASem *result = 0;
+	Iexpr binary(BINARYEXPR, &lhs, op_, rhs_, 0, line_);
+	ok = binary.eval(nlppp, /*UP*/ result);
+	binary.zero();
+	if (ok && result)
+		{
+		Iop assign(ASSIGNOP);
+		Iexpr expr(ASSIGNEXPR, &lhs, &assign, result, 0, line_);
+		ok = expr.eval(nlppp, /*UP*/ val);
+		expr.zero();
+		}
+	delete result;
+	}
+if (!ok)
+	{
+	ruleError(line_,nlppp);
+	nlppp->parse_->line_ = line_;
+	std::_t_strstream gerrStr;
+	gerrStr << _T("[Error in ") << Iop::Optype(op_->getType())
+			  << _T("= assignment.]") << std::ends;
+	nlppp->parse_->errOut(&gerrStr,false);
+	}
+return ok;
+}
+
+
+/********************************************
+* FN:		GENCOMPOUND
+* CR:		01/01/27 DD.
+* SUBJ:	Gen a compound assignment. See EVALCOMPOUND.
+* NOTE:	A lambda with locals, as in GENORDERED, fixes the order: index, old
+*			value, right-hand side.
+*********************************************/
+
+bool Iexpr::genCompound(Gen *gen)
+{
+Ivar *var = (lhs_ ? lhs_->getVar() : 0);
+const _TCHAR *opname = runtimeOp(op_);
+if (!var || !opname)
+	return false;
+std::_t_ofstream *fcode = gen->passc_;
+enum Ivartype typ = var->getType();
+const _TCHAR *fn = 0;
+bool num = false;
+switch (typ)
+	{
+	case GLOBALVAR:		fn = _T("g");	break;
+	case SUGGESTEDVAR:	fn = _T("s");	break;
+	case LOCALVAR:			fn = _T("l");	break;
+	case CONTEXTVAR:		fn = _T("x");	num = true;	break;
+	case NODEVAR:
+	case RUNNODEVAR:
+		fn = _T("n");
+		num = true;
+		typ = RUNNODEVAR;
+		break;
+	default:
+		return false;
+	}
+*fcode << _T("([&]() { long long _i = ");
+if (var->getIndex())
+	{
+	*fcode << _T("Arun::arrayindex(");
+	if (!var->getIndex()->genEval(gen))
+		return false;
+	*fcode << _T(")");
+	}
+else
+	*fcode << FULLARRAY;
+*fcode << _T("; auto _x = Arun::") << fn << _T("(_T(\"") << var->getName() << _T("\"),");
+if (num)
+	*fcode << var->getNum() << _T("LL,");
+*fcode << _T("_i,false,nlppp); auto _y = ");
+if (!rhs_->genEval(gen))
+	return false;
+*fcode << _T("; return Arun::assign(") << typ << _T(", _T(\"") << var->getName()
+		 << _T("\"), ") << var->getNum() << _T(", _i, nlppp, Arun::")
+		 << opname << _T("(_x, _y");
+if (op_->getType() == PLUSOP)
+	*fcode << _T(",nlppp");
+*fcode << _T(")); }())");
+return true;
+}
+
+
+/********************************************
 * FN:		EVAL_LHS_ONLY
 * CR:		12/24/02 AM.
 * SUBJ:	Handle evaluation of lhs only.
@@ -3880,6 +4051,12 @@ switch (type_)		// Type of expression.
 			return false;
 		if (!(var = lhs_->getVar()))
 			return false;
+		if (op_->getType() != ASSIGNOP)		// += and the like.
+			{
+			if (!genCompound(gen))
+				return false;
+			break;
+			}
 
 		typ = var->getType();												// 05/26/00 AM.
 		index = var->getIndex();											// 01/02/01 AM.

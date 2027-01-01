@@ -110,13 +110,13 @@ _EXPR <-
 
 _EXPR <-
 	_VAR [s]
-	\= [s]
+	_xWILD [s one match=( \= _opASG )]	# _opASG: += and the like.
 	_xWILD [s one match=( _EXPR _NUM _FLOAT _STR )]
 	_xWILD [s one match=( _xANY _xEND _xEOF )
 	  except=( \/ \* \% \+ \- \< \> _opLE _opGE _opEQ _opNEQ
 		_opAND _opOR
 		_opCONF		# 12/17/99 AM.
-		\=		# To associate right to left.	# 12/31/99 AM.
+		\= _opASG	# To associate right to left.	# 12/31/99 AM.
 		_opINC _opDEC						# 08/01/00 AM.
 	)]
 	@@
@@ -132,7 +132,7 @@ _EXPR <-
 	  except=( \/ \* \% \+ \- \< \> _opLE _opGE _opEQ _opNEQ
 		_opAND _opOR
 		_opCONF
-		\=
+		\= _opASG
 		_opINC _opDEC						# 08/01/00 AM.
 	)]
 	@@
@@ -173,7 +173,7 @@ _EXPR <-
 # Only do this if you're at the start of something or there's an
 # operator to the left.
 _EXPR <-
-	_xWILD [s one match=( _xSTART \< \> \+ \- \* \/ \% \! \=
+	_xWILD [s one match=( _xSTART \< \> \+ \- \* \/ \% \! \= _opASG
 		_opINC _opDEC _opLE _opGE _opEQ _opNE _opAND _opOR
 		_opCONF	# 12/17/99 AM.
 		_opOUT	# 12/31/99 AM.

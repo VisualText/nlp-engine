@@ -1,0 +1,30 @@
+@DECL
+
+# Parameters count as set.
+Sum(L.first,L.second)
+{
+return L.first + L.secnod;
+}
+
+@@DECL
+
+@CODE
+
+G.count = 5;
+G.total = G.cuont + 1;
+"out.txt" << G.cuont << "\n";
+if (G."my flag") "out.txt" << "flag\n";
+if (G.$isdirrun) "out.txt" << "dir\n";
+
+# All of these set their variable.
+G.hits++;
+"out.txt" << G.hits << G.later << "\n";
+L.arr[2] = 1;
+"out.txt" << L.arr << "\n";
+"log.txt" << "hi\n";
+G("log.txt") << "more\n";
+L.sum += Sum(1,2);
+"out.txt" << L.sum << "\n";
+if (L.sum) "out.txt" << L.smu << "\n";
+
+@@CODE
