@@ -8640,6 +8640,24 @@ return flag;
 
 
 /********************************************
+* FN:		ARRAYINDEX
+* CR:		01/01/27 DD.
+* SUBJ:	Array index of a compound assignment, compiled runtime.
+* NOTE:	A sem is deleted.
+********************************************/
+
+long long Arun::arrayindex(long long val) { return val; }
+long long Arun::arrayindex(float val) { return (long long) val; }
+long long Arun::arrayindex(RFASem *sem)
+{
+bool ok = true;
+long long val = (sem ? sem->sem_to_long(ok) : 0);
+delete sem;
+return (ok ? val : 0);
+}
+
+
+/********************************************
 * FN:		SCTRUTH
 * SUBJ:	Truth of one operand of && or ||, compiled runtime.  (#840)
 * NOTE:	Codegen used to emit vtand(a,b) / vtor(a,b): a function call, so

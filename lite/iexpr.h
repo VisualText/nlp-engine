@@ -91,6 +91,9 @@ public:
 	// General.
 	void genExpr(std::_t_ostream &ofile);
 	bool eval(Nlppp *, /*UP*/ RFASem* &);
+	bool evalCompound(Nlppp *, /*UP*/ RFASem* &);	// += and the like.
+	bool genCompound(Gen *);
+	static void numericReturn(RFASem *, RFASem *);
 
 	bool genEval(Gen *,bool = false);									// 05/07/00 AM.
 	bool genOrdered(Gen *, /*UP*/ bool &done);	// Operands left to right. (#855)

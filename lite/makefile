@@ -7,7 +7,7 @@ LIBOBJ =	Agram.o algo.o ana.o angen.o arg.o Arug.o Arun.o Aseq.o Auser.o Avar.o 
 		literug.o ln.o mach.o mode.o multi.o nintern.o nlp.o nlppp.o nug.o parse.o pat.o path.o \
 		phash.o pn.o post.o postrfa.o pre.o rec.o rfa.o rfasem.o rug.o sem.o seqn.o stab.o \
 		starr.o StdAfx.o std.o str.o string.o stub_e.o stub_s.o sym.o tok.o tsym.o uAlgo.o \
-		u_ofstream.o u_out.o var.o vtrun.o WNFunctions.o xml.o cmltok.o regexp.o dicttok.o kb.o
+		u_ofstream.o u_out.o var.o varcheck.o vtrun.o WNFunctions.o xml.o cmltok.o regexp.o dicttok.o kb.o
 
 # NOTE: RUNEMBED_ to run embedded analyzer! # 09/29/19 AM>
 TARG	= lite.a

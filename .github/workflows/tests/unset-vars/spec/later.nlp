@@ -1,0 +1,8 @@
+@CODE
+
+G.later = 1;
+
+# Set in the other pass file only.
+if (L.sum) "out.txt" << "no\n";
+
+@@CODE

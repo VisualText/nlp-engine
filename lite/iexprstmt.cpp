@@ -141,7 +141,10 @@ switch (expr->getType())												// 12/27/99 AM.
 			output << _T("(") << *expr->getLhs() << _T(") ");
 		else
 			output << *expr->getLhs() << _T(" ");
-		output << *expr->getOp() << _T(" ");
+		output << *expr->getOp();
+		if (expr->getType() == ASSIGNEXPR && expr->getOp()->getType() != ASSIGNOP)
+			output << _T("=");		// += and the like.
+		output << _T(" ");
 		if (expr->getRhs()->getType() == RSEXPR)
 			output << _T("(") << *expr->getRhs() << _T(")");
 		else

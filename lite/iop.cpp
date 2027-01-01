@@ -266,7 +266,21 @@ if (!*(str+1))				// Single-char op.
 		}
 
 if (*(str+2))
+	{
+	if (!_tcscmp(str, _T("%%=")))
+		return CONFASSIGNOP;
 	return NULLOP;		// More than two chars.
+	}
+if (*(str+1) == '=')		// += and the like.
+	switch (*str)
+		{
+		case '+':	return PLUSASSIGNOP;
+		case '-':	return MINUSASSIGNOP;
+		case '*':	return TIMESASSIGNOP;
+		case '/':	return DIVIDEASSIGNOP;
+		case '%':	return REMASSIGNOP;
+		default:		break;
+		}
 
 // 2-char ops.
 switch (*str)
@@ -341,6 +355,13 @@ switch (typ)
 	case OROP:		return _T("||");
 	case NOTOP:		return _T("!");
 
+	case PLUSASSIGNOP:	return _T("+=");
+	case MINUSASSIGNOP:	return _T("-=");
+	case TIMESASSIGNOP:	return _T("*=");
+	case DIVIDEASSIGNOP:	return _T("/=");
+	case REMASSIGNOP:		return _T("%=");
+	case CONFASSIGNOP:	return _T("%%=");
+
 	case NULLOP:
 	default:
 		return _T("");
@@ -363,6 +384,26 @@ val = new RFASem(tmp);
 return true;
 }
 
+
+/********************************************
+* FN:		COMPOUND
+* CR:		01/01/27 DD.
+* SUBJ:	The arithmetic operator of a compound assignment, else NULLOP.
+*********************************************/
+
+enum Ioptype Iop::compound(enum Ioptype typ)
+{
+switch (typ)
+	{
+	case PLUSASSIGNOP:	return PLUSOP;
+	case MINUSASSIGNOP:	return MINUSOP;
+	case TIMESASSIGNOP:	return TIMESOP;
+	case DIVIDEASSIGNOP:	return DIVIDEOP;
+	case REMASSIGNOP:		return REMOP;
+	case CONFASSIGNOP:	return CONFOP;
+	default:					return NULLOP;
+	}
+}
 
 /********************************************
 * FN:		EVAL

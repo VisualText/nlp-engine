@@ -1,0 +1,20 @@
+# The same signs in a rule are still punctuation.
+@POST
+N1.t += 2;
+N1.t += 2;
+S.u += N1.t;
+S.u *= 3;
+Show("nodes",N1.t + S.u);
+single();
+@RULES
+_ab <- a _xWHITE b @@
+
+@POST
+Show("rule","plus equals");
+@RULES
+_xNIL <- \+ \= @@
+
+@POST
+Show("rule","percent percent equals");
+@RULES
+_xNIL <- \% \% \= @@

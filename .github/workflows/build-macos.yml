@@ -607,7 +607,7 @@ jobs:
               icu-words icu-words-off icu-words-tokenize \
               long-strings rec-merge kb-move empty-vars string-order remove-vars \
               operand-order list-match long-text readings morph inflect morph-kbb \
-              dot-variables non-ascii combining-marks all-alphabets cml-alphabets for-loop
+              dot-variables non-ascii combining-marks all-alphabets cml-alphabets for-loop compound-assign
           NLP=./bin/nlp bash .github/workflows/tests/morph-bad/check.sh
 
       - name: Remove submodule analyzers before fresh checkout

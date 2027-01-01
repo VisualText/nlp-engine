@@ -69,6 +69,21 @@ _opEQ  <- \= \= @@
 _opNEQ <- \! \= @@
 _opGE  <- \> \= @@
 _opLE  <- \< \= @@
+# COMPOUND ASSIGNMENT: += -= *= /= %= %%=	# 01/01/27 DD.
+_opASG <- \+ \= @@
+_opASG <- \- \= @@
+_opASG <- \* \= @@
+_opASG <- \/ \= @@
+_opASG <- \% \= @@
+@POST
+	rfaop(1,2,3)
+	single()
+@RULES
+_opASG <- \% \% \= @@
+@POST
+	rfaop(1,2)
+	single()
+@RULES
 _opCONF <- \% \% @@		# 12/17/99 AM.
 _opOUT <- \< \< @@		# 12/31/99 AM.
 
