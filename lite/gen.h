@@ -11,6 +11,8 @@ All rights reserved.
 
 #ifndef GEN_H_
 #define GEN_H_
+#include <set>
+#include <string>
 //#include "lite/nlppp.h"
 
 // Forward references.
@@ -42,6 +44,13 @@ class Ireturn;					// 03/07/02 AM.
 
 class Gen
 {
+public:
+	// Functions the analyzer defines, in any pass, that have a builtin's name.
+	// Calls to them must not be generated as calls to the builtin (#930).
+	std::set<std::string> shadows_;
+	bool isShadowed(const _TCHAR *name) const
+		{ return name && shadows_.count(name) > 0; }
+private:
 	// Enable optimized access of code generation data.
 	friend class Iaction;
 	friend class Ielt;

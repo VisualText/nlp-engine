@@ -1,0 +1,8 @@
+one argument: user lower
+two arguments: user piece 2
+interpreter-only builtin: user abs
+statement: user clean
+nested: user lower
+still a builtin: HELLO 5
+strlength(L("x")) {
+rule: user lower

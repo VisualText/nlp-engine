@@ -1162,6 +1162,9 @@ if (compile)																	// 05/10/00 AM.
 // MEMLEAK to here.	// 12/17/03 AM.
 
 // GENERATE CODE FOR ANALYZER DURING LOAD.
+if (compile)
+	Ifunc::findShadows(ana_->getSeqlist(), ana_->getSpecdir(),	// #930
+		vtrun_, /*UP*/ gen->shadows_);
 if (compile)																	// 05/10/00 AM.
 	Seqn::gen(ana_->getSeqlist(), gen);	// Gen code.				// 05/10/00 AM.
 

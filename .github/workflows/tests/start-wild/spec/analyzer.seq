@@ -1,0 +1,25 @@
+tokenize	nil	# tokenize only -- fixture needs no dictionary
+nlp	s01	# _xSTART _xWILD abc
+nlp	s02	# _xSTART _xWILD abc [trig]
+nlp	s03	# _xSTART _xWILD one [trig]
+nlp	s04	# _xSTART _xWILD two
+nlp	s05	# _xSTART _xWILD [min=2 max=4] two [trig]
+nlp	s06	# _xSTART _xWILD [min=2 max=4] abc [trig]
+nlp	s07	# _xSTART _xWILD [max=4] abc [trig]
+nlp	s08	# _xSTART _xWILD [max=3] abc [trig]
+nlp	s09	# _xSTART _xWILD [min=4] abc [trig]
+nlp	s10	# _xSTART _xWILD [min=5] abc [trig]
+nlp	s11	# _xSTART _xWILD [max=4] abc
+nlp	s12	# _xSTART _xWILD abc [trig] _xWHITE three
+nlp	s13	# _xSTART _xWILD two _xWILD abc [trig]
+nlp	s14	# _xSTART _xWILD _xEND
+nlp	s15	# _xSTART _xWILD abc [trig] _xWILD _xEND
+nlp	s16	# _xSTART one _xWILD abc [trig]
+nlp	s17	# _xSTART one [opt] _xWILD abc [trig]
+nlp	s18	# _xSTART two [opt] _xWILD abc [trig]
+nlp	s19	# _xSTART _xWILD two [opt] _xWHITE abc [trig]
+nlp	s20	# _xSTART _xWILD [fail=(abc)] abc [trig]
+nlp	s21	# _xWILD [one match=(_xSTART two)] _xWHITE abc [trig]
+nlp	s22	# one _xWILD abc [trig]
+nlp	s23	# one _xWILD abc
+nlp	s24	# two [opt] _xWILD abc

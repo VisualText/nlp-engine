@@ -1,0 +1,7 @@
+@NODES _ROOT
+@CHECK
+if (strtolower(N("$text",1)) != "user lower") fail();
+@POST
+"out.txt" << "rule: " << strtolower(N("$text",1)) << "\n";
+@RULES
+_xNIL <- _xALPHA @@

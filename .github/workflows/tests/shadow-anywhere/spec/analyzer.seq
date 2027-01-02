@@ -1,0 +1,4 @@
+tokenize	nil	# tokenize only -- fixture needs no dictionary
+nlp	early	# calls functions that the last pass defines
+nlp	rules	# calls them from rule regions
+nlp	last	# defines them
