@@ -14,6 +14,8 @@ All rights reserved.
 #ifndef IFUNC_H_
 #define IFUNC_H_
 #include <assert.h>
+#include <set>
+#include <string>
 #include "func_defs.h"
 
 //#include "lite/dlist.h"
@@ -23,6 +25,8 @@ class Gen;
 class Iarg;
 class RFASem;
 class Nlppp;
+class Seqn;
+class VTRun;
 
 /********************************************
 * CLASS:	IFUNC
@@ -83,6 +87,8 @@ public:
 	static bool loadHtab(void*,Dlist<Iarg>*,void*,long);			// 08/23/02 AM.
 	static enum funcDef funcID(_TCHAR*,void*);							// 12/21/01 AM.
 	static Ifunc *htLookup(_TCHAR*,void*);								// 12/21/01 AM.
+	static void findShadows(Dlist<Seqn>*,_TCHAR *specdir,VTRun*,
+		std::set<std::string>&);											// #930
 
 	// General.
 	bool gen(std::_t_ostream*,Gen*);

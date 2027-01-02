@@ -175,6 +175,7 @@ region_	= REGNULL;
 loopdepth_ = 0;
 label_	= false;
 nlp_		= 0;																	// 12/22/01 AM.
+shadows_.clear();
 }
 
 void Gen::copy(const Gen *orig)
@@ -204,6 +205,7 @@ dest->region_	= orig->region_;
 dest->loopdepth_ = orig->loopdepth_;
 dest->label_	= orig->label_;
 dest->nlp_		= orig->nlp_;
+dest->shadows_	= orig->shadows_;
 }
 
 /*******************************************/

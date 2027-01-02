@@ -768,6 +768,14 @@ if (nlppp->wildord_)				// If pending wildcards.
 	int count = nlppp->wildtot_;
 	int limit = nlppp->wildmax_;
 	bool matched = false;
+	// _xSTART _xWILD abc: the rule's span starts at the start of the phrase, so
+	// where the wildcards do. match_real_right would start it at the node
+	// matched after them, leaving theirs out of the span (#929). Only after
+	// _xSTART, as in Pat::matchFirst: an absent optional element before the
+	// wildcards leaves them out, interpreted too.
+	const _TCHAR *name1 = nlppp->elts_[1].name;
+	Node<Pn> *wildfirst = (!nlppp->first_ && name1 && !_tcscmp(name1, _T("_xSTART")))
+		? nlppp->wildstart_ : 0;
 	for (;;)
 		{
 		if ((matched = match_real_right(match,nlppp)))					// 05/23/00 AM.
@@ -790,6 +798,8 @@ if (nlppp->wildord_)				// If pending wildcards.
 		if (nlppp->wildord_)
 			if (!Pat::wild_backfill_right(nlppp))
 				return false;
+		if (wildfirst)
+			nlppp->first_ = wildfirst;
 
 		// Update state of rule match.
 		coll = &(nlppp->coll_[ord]);
@@ -4067,6 +4077,41 @@ bool Arun::match_start(int ord, Nlppp *nlppp)
 {
 if (ord != 1)
 	return false;		// Compile time error, really.
+
+// _xSTART reached from the right with wildcards pending, as in
+// _xSTART _xWILD abc [trigger]: they must take every node from here to the
+// start of the phrase, as Pat::matchLeft has them do (#430, #929). This used
+// to look only at the first matched node, so the rule never matched if the
+// wildcard had a node to take. An element with _xSTART in its match list may
+// match a real node instead, and keeps the general path below.
+const ELT *elt = &(nlppp->elts_[ord]);
+if (nlppp->wildord_ && !find_special_tok(XSTART,elt->match.spec))
+	{
+	int count = nlppp->wildtot_;	// Nodes the wildcards hold already (their mins).
+	Node<Pn> *first = (Node<Pn> *) nlppp->wildmark_;	// Leftmost of those, if any.
+	for (Node<Pn> *n = nlppp->node_; n; n = Pat::nodeLeft(n, nlppp->start_))
+		{
+		first = n;
+		++count;
+		}
+	if (!first)
+		first = nlppp->first_;	// The wildcards take nothing.
+	if (first && first->pLeft)
+		return false;		// Not the start of the phrase.
+	if (nlppp->wildmax_ > 0 && count > nlppp->wildmax_)
+		return false;		// More nodes left than the wildcards can hold.
+	nlppp->ord_ = ord;
+	COLL *coll = &(nlppp->coll_[ord]);	// _xSTART covers no node.
+	coll->start = coll->end = 0;
+	coll->totnodes = 0;
+	nlppp->wildtot_ = count;
+	if (!Pat::wild_backfill_left(nlppp))
+		return false;
+	if (first)
+		nlppp->first_ = first;
+	nlppp->node_ = 0;
+	return true;
+	}
 
 // If something matched to the left of here, we can't go there, but it's
 // not the start of the current phrase.				// FIX.	// 08/10/08 AM.

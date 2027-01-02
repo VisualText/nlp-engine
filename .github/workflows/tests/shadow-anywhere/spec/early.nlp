@@ -1,0 +1,30 @@
+###############################################
+# FILE:     early.nlp
+# SUBJ:     A user function wins over a builtin of the same name, wherever
+#           in the analyzer it is defined (#930).
+# NOTE:     Every function with a builtin's name is defined in last.nlp,
+#           after the passes that call it. Compiled code is written one pass
+#           at a time, so it has to know them beforehand.
+#           strlength and strtoupper appear below in a comment and a string,
+#           not as definitions, so they stay builtins.
+###############################################
+
+@DECL
+# strtoupper(L("x")) { return "COMMENT"; }
+/* strtoupper(L("x")) { return "COMMENT"; } */
+quote() {
+	return "strlength(L(\"x\")) {";
+}
+@@DECL
+
+@CODE
+"out.txt" << "one argument: " << strtolower("ABC") << "\n";
+"out.txt" << "two arguments: " << strpiece("abcdef",1,2) << "\n";
+"out.txt" << "interpreter-only builtin: " << abs(5) << "\n";
+"out.txt" << "statement: ";
+strclean("x");
+"out.txt" << "\n";
+"out.txt" << "nested: " << strtolower(strtolower("ABC")) << "\n";
+"out.txt" << "still a builtin: " << strtoupper("hello") << " " << strlength("hello") << "\n";
+"out.txt" << quote() << "\n";
+@@CODE

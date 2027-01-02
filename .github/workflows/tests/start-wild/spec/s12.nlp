@@ -1,0 +1,11 @@
+# _xSTART with wildcards (#929): the same match compiled as interpreted.
+# Writes the span of the rule and the text of its second element.
+@NODES _ROOT
+
+@POST
+"out.txt" << "s12 [" << phrasetext() << "]";
+"out.txt" << " 2=[" << N("$text",2) << "]\n";
+noop();
+
+@RULES
+_xNIL <- _xSTART _xWILD abc [trig] _xWHITE three @@

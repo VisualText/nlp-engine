@@ -46,8 +46,6 @@ differs() {
   case $1 in
     code-region-error) echo "an NLP++ error does not end the compiled @CODE region (#931)" ;;
     factorial|str-array) echo "a builtin that returns nothing prints 0 compiled" ;;
-    shadowing) echo "compiled code calls the builtin, not the user function of the same name (#930)" ;;
-    xstart-wildcard) echo "the compiled matcher gets _xSTART _xWILD wrong (#929)" ;;
   esac
 }
 

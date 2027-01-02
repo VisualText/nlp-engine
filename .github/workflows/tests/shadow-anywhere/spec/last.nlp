@@ -1,0 +1,21 @@
+@DECL
+strtolower(L("s")) {
+	return "user lower";
+}
+
+strpiece(L("s"), L("from"), L("to")) {
+	return "user piece " + str(L("to"));
+}
+
+abs (L("n"))
+{
+	if (L("n") > 0) {
+		return "user abs";
+	}
+	return 0;
+}
+
+strclean(L("s")) {
+	"out.txt" << "user clean";
+}
+@@DECL

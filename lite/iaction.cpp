@@ -915,8 +915,12 @@ VTRun *vtrun = nlp->getVTRun();	// [DEGLOB]	// 10/15/20 AM.
 
 //ostream *fcode = gen->fcode_;
 
+// A function the analyzer defines wins over a builtin of the same name, as in
+// Fn::fnCall (#930). A call with a scope names a C++ function, not this one.
+bool shadowed = (!scope_ || !*scope_) && gen->isShadowed(name_);
+
 // SOME SPECIAL CASES.
-if (!strcmp_i(name_,_T("exitpass")))	// EXIT CURRENT PASS.			// 09/03/01 AM.
+if (!shadowed && !strcmp_i(name_,_T("exitpass")))	// EXIT CURRENT PASS.			// 09/03/01 AM.
 	{
 	// Todo: Handle when exitpass is in a function.					// 07/27/03 AM.
 	switch(gen->region_)														// 07/28/03 AM.
@@ -956,7 +960,7 @@ if (!strcmp_i(name_,_T("exitpass")))	// EXIT CURRENT PASS.			// 09/03/01 AM.
 	return true;																// 09/03/01 AM.
 	}
 // fail() fail_
-if (!strcmp_i(name_, _T("fail")))		// FAIL ON @CHECK CONDITIONS.	// 06/06/00 AM.
+if (!shadowed && !strcmp_i(name_, _T("fail")))		// FAIL ON @CHECK CONDITIONS.	// 06/06/00 AM.
 	{
 	if (args_)
 		return false;
@@ -981,7 +985,7 @@ if (!strcmp_i(name_, _T("fail")))		// FAIL ON @CHECK CONDITIONS.	// 06/06/00 AM.
 	*fcode << indent << _T("Arun::fail(nlppp)");				// 09/15/08 AM.
 	return true;
 	}
-if (!strcmp_i(name_, _T("succeed")))	// SUCCEED IN @CHECK.			// 06/06/00 AM.
+if (!shadowed && !strcmp_i(name_, _T("succeed")))	// SUCCEED IN @CHECK.			// 06/06/00 AM.
 	{
 #ifdef _OLD_SUCCEED
 	if (gen->region_ != REGCHECK)
@@ -1012,12 +1016,13 @@ if (!strcmp_i(name_, _T("cout")))	// COUT									// 05/12/02 AM.
 
 // For Gnu C++ compatibility.			// 11/26/06 AM.
 _TCHAR fnname[MAXSTR];					// 11/26/06 AM.	// FIX	// 09/15/08 AM.
-if (!strcmp_i(name_,_T("and"))		// 11/26/06 AM.
+if (!shadowed																	// #930
+ && (!strcmp_i(name_,_T("and"))		// 11/26/06 AM.
  || !strcmp_i(name_,_T("or"))			// 11/26/06 AM.
  || !strcmp_i(name_,_T("not"))		// 11/26/06 AM.
  || !strcmp_i(name_,_T("system"))		// 11/26/06 AM.	// system()
  || !strcmp_i(name_,_T("cout"))		// 11/26/06 AM.
- )
+ ))
   {
   _tcscpy(fnname,_T("Arun::vt"));	// FIX.	// 09/15/08 AM.
   _tcscat(fnname,name_);				// FIX	// 09/15/08 AM.
@@ -1040,7 +1045,12 @@ bool bridged = false;	// Interpreter-only builtin, via Arun::fnbridge.
 if (!scope_ || !*scope_)													// 02/13/01 AM.
 	{
 //	if (VTRun_Ptr->isBuiltin(fnname))	// 08/28/02 AM.	// [DEGLOB]	// 10/15/20 AM.
-	if (vtrun->isBuiltin(fnname) && isBridged(fnname))
+	if (shadowed)
+		{
+		userdef = true;				// The analyzer's own function (#930).
+		_stprintf(callPrefix, _T("%s"), fnname);
+		}
+	else if (vtrun->isBuiltin(fnname) && isBridged(fnname))
 		bridged = true;		// No Arun:: twin: Arun::fnbridge.
 	else if (vtrun->isBuiltin(fnname) && !isGrammarAction(fnname))	// #835.
 		_stprintf(callPrefix, _T("Arun::%s"), fnname);

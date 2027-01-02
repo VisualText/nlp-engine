@@ -11,6 +11,8 @@ All rights reserved.
 *******************************************************************************/
 
 #include "StdAfx.h"
+#include <fstream>
+#include <iterator>
 #include "machine.h"	// 10/25/06 AM.
 #include "u_out.h"		// 01/19/06 AM.
 #include "lite/lite.h"				// 07/07/03 AM.
@@ -40,6 +42,9 @@ All rights reserved.
 #include "ifunc.h"
 #include "lite/nlpdebug.h"	// Statement-level debugger.
 #include "rfasem.h"
+#include "lite/vtrun.h"
+#include "seqn.h"
+#include "rfa.h"
 
 #ifdef LINUX
 template<>	// Linux.	// 04/26/07 AM.
@@ -518,6 +523,118 @@ if (!selt)
 	return 0;
 tSym<Ifunc> *sym = selt->getData();
 return sym->getPtr();
+}
+
+/********************************************
+* FN:		FINDSHADOWS
+* CR:		01/02/27 DD.
+* SUBJ:	Find the analyzer's functions that have a builtin's name (#930).
+* NOTE:	Code for a pass is generated while the pass is read, before the
+*			functions of later passes (or its own) are in any table. So read
+*			the names beforehand from the @DECL region of every pass file,
+*			where a definition is a name and "(" outside all brackets.
+*********************************************/
+
+static void declNames(const std::string &s, std::set<std::string> &names)
+{
+bool decl = false;		// In the @DECL region.
+int depth = 0;				// Of () and {}.
+size_t i = 0;
+while (i < s.size())
+	{
+	char c = s[i];
+	if (c == '#')				// Comment to end of line.
+		{
+		while (i < s.size() && s[i] != '\n')
+			++i;
+		}
+	else if (c == '/' && i + 1 < s.size() && s[i+1] == '*')
+		{
+		size_t end = s.find("*/", i + 2);
+		if (end == std::string::npos)
+			return;
+		i = end + 2;
+		}
+	else if (c == '"')
+		{
+		for (++i; i < s.size() && s[i] != '"'; ++i)
+			if (s[i] == '\\')
+				++i;
+		++i;
+		}
+	else if (c == '\\')
+		i += 2;
+	else if (c == '@' && !depth)
+		{
+		if (decl)				// Any region mark ends @DECL.
+			return;
+		std::string mark = s.substr(i + 1, 4);
+		decl = !strcmp_i(mark.c_str(), "DECL");
+		i += decl ? 5 : 1;
+		}
+	else if (!decl)
+		++i;
+	else if (c == '(' || c == '{')
+		{
+		++depth;
+		++i;
+		}
+	else if (c == ')' || c == '}')
+		{
+		--depth;
+		++i;
+		}
+	else if (isalnum((unsigned char) c) || c == '_')
+		{
+		size_t start = i;
+		while (i < s.size() && (isalnum((unsigned char) s[i]) || s[i] == '_'))
+			++i;
+		size_t next = s.find_first_not_of(" \t\r\n", i);
+		if (!depth && next != std::string::npos && s[next] == '(')
+			names.insert(s.substr(start, i - start));
+		}
+	else
+		++i;
+	}
+}
+
+void Ifunc::findShadows(
+	Dlist<Seqn> *seqs,
+	_TCHAR *specdir,
+	VTRun *vtrun,
+	/*UP*/
+	std::set<std::string> &shadows
+	)
+{
+if (!seqs || !specdir || !vtrun)
+	return;
+std::set<std::string> names;
+for (Delt<Seqn> *dseq = seqs->getFirst(); dseq; dseq = dseq->Right())
+	{
+	Seqn *seqn = dseq->getData();
+	_TCHAR *algo = seqn->getAlgoname();
+	_TCHAR *name = seqn->getRulesfilename();
+	if (!seqn->getActive() || empty(algo) || empty(name)
+	 || (strcmp_i(algo, _T("nlp")) && strcmp_i(algo, _T("rec"))))
+		continue;
+	// The same two names RFA::execute_rfa tries.
+	for (const _TCHAR *suff : {_T("nlp"), _T("pat")})
+		{
+		_TCHAR *file = RFA::rfa_fix_file_name(specdir, name, (_TCHAR *) suff);
+		if (!file)
+			break;
+		std::ifstream in(file, std::ios::in | std::ios::binary);
+		Chars::destroy(file);
+		if (!in)
+			continue;
+		declNames(std::string((std::istreambuf_iterator<char>(in)),
+			std::istreambuf_iterator<char>()), names);
+		break;
+		}
+	}
+for (const std::string &name : names)
+	if (vtrun->isBuiltin((_TCHAR *) name.c_str()))
+		shadows.insert(name);
 }
 
 /********************************************
