@@ -4147,6 +4147,9 @@ while (node)					// While matching on list of nodes.
 		//execActions(&nlppp);
 
 		nlppp->node_ = nlppp->after_;		// Set up for next rule match.// ALGOSTATE // 06/06/13 AM.
+		// The next match may not reach left of it into the nodes just matched,
+		// as in Pat::postFinal. Lost when this moved here from post_final (#934).
+		nlppp->start_ = nlppp->after_;
 		node  = nlppp->node_;
 		start = nlppp->start_;
 		end   = nlppp->end_;
@@ -4491,6 +4494,9 @@ while (node)					// While matching on list of nodes.
 	else			// Rule matched.
 		{
 		nlppp->node_ = nlppp->after_;		// Set up for next rule match.// ALGOSTATE // 06/06/13 AM.
+		// The next match may not reach left of it into the nodes just matched,
+		// as in Pat::postFinal. Lost when this moved here from post_final (#934).
+		nlppp->start_ = nlppp->after_;
 		node  = nlppp->node_;
 		start = nlppp->start_;
 		end   = nlppp->end_;
