@@ -1,0 +1,13 @@
+tokenize	nil	# tokenize only -- fixture needs no dictionary
+nlp	r01	# _xNIL <- one _xWILD abc [trig]
+nlp	r02	# _xNIL <- _xSTART _xWILD abc [trig]
+nlp	r03	# _xNIL <- _xALPHA _xWHITE abc [trig]
+nlp	r04	# _xNIL <- _xWHITE _xWILD abc [trig]
+nlp	r05	# _xNIL <- two [opt] _xWHITE abc [trig] _xWHITE [opt]
+nlp	r06	# _xNIL <- _xALPHA [plus] _xWHITE abc [trig]
+nlp	r07	# _xNIL <- one _xWILD abc
+nlp	r08	# _xNIL <- _xALPHA _xWHITE _xALPHA [trig lookahead]
+nlp	r09	# _xNIL <- three _xWHITE abc [trig]
+rec	r10	# _pair <- two _xWILD abc [trig]
+nlp	r11	# _group <- _pair _xWILD abc [trig]
+nlp	r12	# _xNIL <- _xANY _xWHITE _xANY [trig]

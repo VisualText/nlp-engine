@@ -1,0 +1,9 @@
+# A rule does not match again over nodes it has already matched (#934).
+@NODES _ROOT
+
+@POST
+"out.txt" << "r12 [" << phrasetext() << "]\n";
+noop();
+
+@RULES
+_xNIL <- _xANY _xWHITE _xANY [trig] @@
