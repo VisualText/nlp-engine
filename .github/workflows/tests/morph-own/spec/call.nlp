@@ -1,0 +1,35 @@
+###############################################
+# FILE:     call.nlp
+# SUBJ:     Words with forms of their own, in a large morphology file.
+###############################################
+
+@DECL
+Show(L.word)
+{
+L.r = morph(L.word);
+"output.txt" << L.word << ":";
+for (L.i = 0; L.r[L.i]; L.i++)
+	"output.txt" << " " << strval(L.r[L.i],"root") << "/" << strval(L.r[L.i],"case") << strval(L.r[L.i],"degree");
+"output.txt" << "\n";
+}
+Forms(L.root,L.cond)
+{
+L.f = inflections(L.root,L.cond);
+"output.txt" << L.root << ":";
+for (L.i = 0; L.f[L.i]; L.i++)
+	"output.txt" << " " << L.f[L.i];
+"output.txt" << "\n";
+}
+@@DECL
+@CODE
+# Each of these gave no reading when the class was copied for every word.
+Show("babaka");
+Show("babakum");
+Show("pobabak");
+Show("pobakan");
+"output.txt" << inflect("babak","degree=comparative") << " " << inflect("babak","case=c9") << "\n";
+# What a word replaces keeps its place among the others.
+Forms("xaza","pos=verb");
+Forms("xeza","pos=verb");
+Show("xazaa");
+@@CODE

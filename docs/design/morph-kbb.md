@@ -37,6 +37,11 @@ The peak is while the `.kbb` is read. Two things keep the lookup fast: a word's
 own forms share their first letters with other words, and once the file is read,
 states that lead to the same endings become one.
 
+A word with forms of its own still shares its class. If its forms replace some of
+the class, it shares the endings before and after those. Copying the class for each
+such word made a file of 62,106 of them slow to load, and lookups reached their
+limit and lost readings (#926).
+
 ## The file
 
 A file in `kb/user` whose name ends in `-morph.kbb`, such as `pt-morph.kbb`:

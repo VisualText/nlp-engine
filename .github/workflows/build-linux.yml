@@ -2255,6 +2255,7 @@ jobs:
               operand-order list-match long-text readings morph inflect morph-kbb \
               dot-variables non-ascii combining-marks all-alphabets cml-alphabets for-loop compound-assign
           NLP=./bin/nlp bash .github/workflows/tests/morph-bad/check.sh
+          NLP=./bin/nlp bash .github/workflows/tests/morph-own/check.sh
 
       # ===============================
       # Run Tests
