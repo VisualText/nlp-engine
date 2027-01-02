@@ -595,19 +595,14 @@ jobs:
         run: |
           set -eo pipefail
           # macOS packaged the compile libraries but never built an analyzer
-          # with them. Build the same 24 test analyzers Windows and Linux do,
+          # with them. Build every test analyzer, as Linux does,
           # as bin/run.dylib against the universal libraries just packaged,
           # and run them with the universal nlp (arm64 on this runner).
           ICU_INC=vcpkg_installed/arm64-osx/include
           [ -f "$ICU_INC/unicode/utypes.h" ] || ICU_INC=$(dirname "$(dirname "$(find . -path '*arm64-osx/include/unicode/utypes.h' -not -path './vcpkg/*' | head -n1)")")
           echo "ICU headers: $ICU_INC"
           NLP=./bin/nlp LIBS=compile-libs ICU_INC="$ICU_INC" \
-            bash .github/workflows/tests/compiled-check.sh \
-              compiled-bridge compiled-operands zone-mode wild-end xvar-list short-circuit \
-              icu-words icu-words-off icu-words-tokenize \
-              long-strings rec-merge kb-move empty-vars string-order remove-vars \
-              operand-order list-match long-text readings morph inflect morph-kbb \
-              dot-variables non-ascii combining-marks all-alphabets cml-alphabets for-loop compound-assign
+            bash .github/workflows/tests/compiled-check.sh
           NLP=./bin/nlp bash .github/workflows/tests/morph-bad/check.sh
           NLP=./bin/nlp bash .github/workflows/tests/morph-own/check.sh
 
