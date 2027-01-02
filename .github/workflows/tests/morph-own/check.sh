@@ -12,8 +12,11 @@ mkdir -p "$KB" "$FIX/logs"
 awk 'BEGIN {
 	print "morphology\n  classes\n    adj: pos=adj root=-"
 	split("a e i o u", v, " "); split(". m n r s t", c, " ")
-	for (i = 1; i <= 5; i++) for (j = 1; j <= 6; j++)
-		printf "      m%02d: end=-%s%s case=c%d\n", ++n, v[i], c[j] == "." ? "" : c[j], n
+	c[1] = ""
+	for (i = 1; i <= 5; i++) for (j = 1; j <= 6; j++) {
+		n++
+		printf("      m%02d: end=-%s%s case=c%d\n", n, v[i], c[j], n)
+		}
 	print "    verb: pos=verb root=-a\n      m01: end=-o person=1\n      m02: end=-ada tense=past\n      m03: end=-as person=2"
 	print "  words"
 	k = split("b d f g k l m n p r s t", b, " ")
