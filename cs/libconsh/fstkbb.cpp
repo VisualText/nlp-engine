@@ -23,6 +23,7 @@ All rights reserved.
 typedef std::vector<std::pair<std::string, std::string> > Pairs;
 
 static const size_t MAXTOLD = 20;			// Mistakes reported for one file.
+static const size_t CROWDED = 100;		// Arcs of a state before words' own forms share them.
 static const size_t MAXLIST = 5000000;		// Readings when listing a transducer.
 
 namespace {
@@ -78,6 +79,17 @@ for (size_t i = 0; i < str.size(); )
 	res.push_back(str.substr(from, i - from));
 	}
 return res;
+}
+
+// The letters that both start with.
+static std::string common(const std::string &one, const std::string &two)
+{
+size_t n = 0;
+while (n < one.size() && n < two.size() && one[n] == two[n])
+	++n;
+while (n > 0 && n < one.size() && ((unsigned char) one[n] & 0xC0) == 0x80)
+	--n;							// Not half a character.
+return one.substr(0, n);
 }
 
 static bool endsWith(const std::string &str, const std::string &end)
@@ -424,7 +436,9 @@ return false;
 *			out and reported in MISTAKES; the rest is used.
 *			The states: the letters of the words' stems, shared as a tree, then
 *			those of a class, shared by its words. Each ending has a path of its
-*			own there, so that endings come in the order of the file.
+*			own there, so that endings come in the order of the file. A word's own
+*			forms are in the tree as well. If they replace some of the class, the
+*			word uses the endings before and after those, which are shared too.
 ********************************************/
 
 bool Fst::loadKbb(const std::string &file, /*UP*/ Fst &guesser, std::vector<std::string> &mistakes)
@@ -595,7 +609,7 @@ for (std::pair<const std::string, Entry> &cls : classes)
 newState();
 newState();
 states_[END].final = true;
-std::map<std::string, int> starts;		// Of the classes.
+std::map<std::string, int> starts;		// Of the classes, and parts of them.
 
 // Follow letters from the start, adding what isn't there.
 auto walk = [&](const std::string &letters)
@@ -621,24 +635,73 @@ auto walk = [&](const std::string &letters)
 	return from;
 	};
 
-// Add a word's own forms, after the letters that all of them share with it.
-auto own = [&](const std::string &root, const std::vector<Row> &rows, const Pairs &attrs, double weight)
+// The same for a word with forms of its own. What is added for one word keeps its
+// order: an arc that comes before those of the last path is not used again. It also
+// comes after the other words there: after STEMLENGTH letters, arcs before FRESH aren't
+// used. That is 0 where many words have come together, or looking up would be slow.
+typedef std::vector<std::pair<int, size_t> > Trail;	// States and their arcs.
+size_t stemLength = 0, fresh = 0;
+auto follow = [&](const std::string &root, const std::string &form, /*DU*/ Trail &last)
 	{
-	std::vector<std::string> shared = chars(root);
-	for (const Row &row : rows)
+	std::vector<std::string> up = chars(root), low = chars(form);
+	Trail trail;
+	int from = 0;
+	bool along = true;			// Still on the last path.
+	for (size_t i = 0; i < (std::max)(up.size(), low.size()); ++i)
 		{
-		std::vector<std::string> form = chars(row.end);
-		size_t n = 0;
-		while (n < shared.size() && n < form.size() && shared[n] == form[n])
+		int upper = letter(i < up.size() ? up[i] : ""), lower = letter(i < low.size() ? low[i] : "");
+		along = along && i < last.size() && last[i].first == from;
+		size_t n = (std::max)(along ? last[i].second : 0, i == stemLength ? fresh : 0);
+		while (n < states_[from].arcs.size()
+				&& (states_[from].arcs[n].upper != upper || states_[from].arcs[n].lower != lower
+					|| states_[from].arcs[n].to == END))
 			++n;
-		shared.resize(n);
+		if (n == states_[from].arcs.size())
+			{
+			int next = newState();
+			states_[from].arcs.push_back(Arc { upper, lower, next, 0 });
+			}
+		along = along && n == last[i].second;
+		trail.push_back(std::make_pair(from, n));
+		from = states_[from].arcs[n].to;
 		}
-	std::string stem;
-	for (const std::string &ch : shared)
-		stem += ch;
-	int from = rows.empty() ? 0 : walk(stem);
-	for (const Row &row : rows)
-		path(from, root.substr(stem.size()), row.end.substr(stem.size()), joined(attrs, row.attrs), weight + row.weight);
+	trail.push_back(std::make_pair(from, states_[from].arcs.size()));	// For the caller's arc.
+	last.swap(trail);
+	return from;
+	};
+
+// Get ready to add forms that all start with STEM.
+auto begin = [&](const std::string &stem)
+	{
+	stemLength = chars(stem).size();
+	fresh = states_[walk(stem)].arcs.size();
+	if (fresh >= CROWDED)
+		fresh = 0;
+	};
+
+// Add a word's own form.
+auto own = [&](const std::string &root, const Row &row, const Pairs &attrs, double weight, /*DU*/ Trail &last)
+	{
+	int from = follow(root, row.end, last);
+	states_[from].arcs.push_back(Arc { tag(joined(attrs, row.attrs)), letter(""), END, weight + row.weight });
+	};
+
+// The state where some of a class's endings start, shared by the words that have them.
+// ATTRS are those of the word, if they go in place of some of the class.
+auto shared = [&](const Entry &cls, size_t from, size_t to, const Pairs &attrs)
+	{
+	std::string key = cls.name + "\1" + std::to_string(from) + "\1" + std::to_string(to);
+	for (const std::pair<std::string, std::string> &attr : attrs)
+		key += "\1" + attr.first + "=" + attr.second;
+	int &start = starts[key];
+	if (!start)
+		{
+		start = newState();
+		const Pairs all = joined(attrs, cls.attrs);
+		for (size_t i = from; i < to; ++i)
+			path(start, cls.root, cls.rows[i].end, joined(all, cls.rows[i].attrs), cls.rows[i].weight);
+		}
+	return start;
 	};
 
 for (; !words.empty(); words.pop_front())		// Each is freed when done.
@@ -679,37 +742,72 @@ for (; !words.empty(); words.pop_front())		// Each is freed when done.
 						row.attrs.erase(row.attrs.begin() + j);
 			mine.push_back(row);
 			}
-		bool clash = !mine.empty();
+		// Attributes of the word go in place of the same ones of the class.
+		bool clash = false;
 		for (const std::pair<std::string, std::string> &attr : word.attrs)
-			clash = clash || valueOf(cls->attrs, attr.first);
-
-		if (clash)
 			{
-			std::vector<Row> base = cls->rows;
-			for (Row &row : base)
-				row.end = stem + row.end;
-			own(root, override(base, mine), joined(word.attrs, cls->attrs), word.weight);
+			clash = clash || valueOf(cls->attrs, attr.first);
+			for (size_t i = 0; i < cls->rows.size() && !mine.empty() && !clash; ++i)
+				clash = valueOf(cls->rows[i].attrs, attr.first) != 0;
+			}
+		const Pairs none, &inside = clash ? word.attrs : none, &before = clash ? none : word.attrs;
+		auto link = [&](int state, size_t from, size_t to)
+			{
+			int start = shared(*cls, from, to, inside);
+			states_[state].arcs.push_back(Arc { before.empty() ? letter("") : tag(before), letter(""),
+				start, word.weight });
+			};
+		if (mine.empty() && !clash)
+			{
+			link(walk(stem), 0, cls->rows.size());
 			continue;
 			}
-		int &start = starts[cls->name];
-		if (!start)
+
+		// The class's endings, without those that the word replaces, and the word's
+		// own forms, all in the order of the file.
+		const Pairs all = joined(word.attrs, cls->attrs);
+		std::map<std::string, std::vector<const Row *> > byAttrs;
+		for (const Row &row : mine)
+			byAttrs[sorted(row.attrs)].push_back(&row);
+		std::set<std::string> done;
+		std::string start = stem;
+		for (const Row &row : mine)
+			if (!row.none)
+				start = common(start, row.end);
+		begin(start);
+		Trail last;
+		size_t from = 0;
+		for (size_t i = 0; i <= cls->rows.size(); ++i)
 			{
-			start = newState();
-			for (const Row &row : cls->rows)
-				path(start, cls->root, row.end, joined(cls->attrs, row.attrs), row.weight);
+			std::string key = i < cls->rows.size() ? sorted(cls->rows[i].attrs) : "";
+			if (i < cls->rows.size() && !byAttrs.count(key))
+				continue;
+			if (from < i)
+				link(follow(stem, stem, last), from, i);
+			from = i + 1;
+			if (i < cls->rows.size() && done.insert(key).second)
+				for (const Row *row : byAttrs[key])
+					if (!row->none)
+						own(root, *row, all, word.weight, last);
 			}
-		Arc arc;
-		arc.upper = word.attrs.empty() ? letter("") : tag(word.attrs);
-		arc.lower = letter("");
-		arc.to = start;
-		arc.weight = word.weight;
-		states_[walk(stem)].arcs.push_back(arc);
+		for (const Row &row : mine)
+			if (!row.none && !done.count(sorted(row.attrs)))
+				own(root, row, all, word.weight, last);
 		}
 	std::vector<Row> rest;
+	std::string start = root;
 	for (size_t i = 0; i < word.rows.size(); ++i)
 		if (!used[i] && !word.rows[i].none)
+			{
 			rest.push_back(word.rows[i]);
-	own(root, rest, word.attrs, word.weight);
+			start = common(start, word.rows[i].end);
+			}
+	if (rest.empty())
+		continue;
+	begin(start);
+	Trail last;
+	for (const Row &row : rest)
+		own(root, row, word.attrs, word.weight, last);
 	}
 shrink();
 

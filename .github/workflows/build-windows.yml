@@ -2526,6 +2526,7 @@ jobs:
           # Transducers (*.att) analyze words the dictionary lacks. See
           # docs/design/fst.md.
           NLP=./bin/Release/nlp.exe bash .github/workflows/tests/morph-bad/check.sh
+          NLP=./bin/Release/nlp.exe bash .github/workflows/tests/morph-own/check.sh
           LIBS="$(cygpath -m "$GITHUB_WORKSPACE")/compile-libs"
           for T in morph inflect morph-kbb; do
             FIX=.github/workflows/tests/$T
