@@ -1,9 +1,14 @@
 #!/bin/bash
-# compiled-check.sh: build each named test analyzer compiled and check it
+# compiled-check.sh: build test analyzers compiled and check each one
 # against its interpreted run. Used by the Linux and macOS workflows; Windows
 # has its own steps, built with cmake.
 #
-#   NLP=./bin/nlp LIBS=compile-libs ICU_INC=<dir> compiled-check.sh <test>...
+#   NLP=./bin/nlp LIBS=compile-libs ICU_INC=<dir> compiled-check.sh [<test>...]
+#
+# With no test named it runs every folder here that has a spec/analyzer.seq,
+# JOBS at a time (default: one per processor), so a new test is covered without
+# being listed anywhere. skipped() names the ones it can't compare, and
+# differs() the ones known to differ; each says why.
 #
 # For each test: run it interpreted, generate its C++ (-COMPILEANA), build
 # bin/run.so (Linux) or bin/run.dylib (macOS) against the packaged compile
@@ -19,6 +24,69 @@ ROOT=$(pwd)
 if [ "$(uname)" = Darwin ]; then EXT=dylib; else EXT=so; fi
 # macOS has no timeout(1); there a hung run is left to the job's own limit.
 if command -v timeout > /dev/null; then LIMIT=(timeout 120); else LIMIT=(); fi
+
+# Tests this script can't compare, and why.
+skipped() {
+  case $1 in
+    call-analyzer-callee) echo "no input of its own; call-analyzer runs it" ;;
+    dict-source) echo "checks parse trees written with -DICTSOURCE, not output" ;;
+    fired-rule) echo "checks parse trees written with -DEV, not output" ;;
+    fulldict-hang) echo "checks that loading ends; no input/text.txt" ;;
+    morph-bad|morph-own) echo "has its own check.sh" ;;
+    rule-debugger) echo "driven over a socket by drive.py" ;;
+    run-limit) echo "never ends without -TIMELIMIT" ;;
+    stdin-stream) echo "reads its inputs through -STDIN" ;;
+    utf8-paths) echo "checks file names; no input/text.txt" ;;
+  esac
+}
+
+# Tests whose compiled output is known to differ from the interpreted one, and
+# how. They still run: one that stops differing fails until it is removed here.
+differs() {
+  case $1 in
+    code-region-error) echo "an NLP++ error does not end the compiled @CODE region (#931)" ;;
+    factorial|str-array) echo "a builtin that returns nothing prints 0 compiled" ;;
+    shadowing) echo "compiled code calls the builtin, not the user function of the same name (#930)" ;;
+    xstart-wildcard) echo "the compiled matcher gets _xSTART _xWILD wrong (#929)" ;;
+  esac
+}
+
+# Every test, JOBS at a time, each in a process of its own.
+if [ $# = 0 ]; then
+  JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN)}
+  LOGS=$(mktemp -d)
+  trap 'rm -rf "$LOGS"' EXIT
+  mkdir -p tmp   # nlp's own log folder, made here so the runs don't race to
+  names=()
+  for d in "$TESTS"/*/; do
+    t=$(basename "$d")
+    [ -f "$d/spec/analyzer.seq" ] || continue
+    why=$(skipped "$t")
+    if [ -n "$why" ]; then echo "[skipped $t] $why"; else names+=("$t"); fi
+  done
+  printf '%s\n' "${names[@]}" | LOGS=$LOGS SELF=$0 xargs -P "$JOBS" -n 1 bash -c \
+    'bash "$SELF" "$1" > "$LOGS/$1.log" 2>&1 && touch "$LOGS/$1.ok" || true' _
+  bad=0
+  for t in "${names[@]}"; do
+    why=$(differs "$t")
+    if [ -z "$why" ] && [ -f "$LOGS/$t.ok" ]; then
+      grep -a '^\[compiled ' "$LOGS/$t.log"
+    elif [ -n "$why" ] && grep -aq '^FAIL.*compiled output differs from interpreted' "$LOGS/$t.log"; then
+      echo "[known difference $t] $why"
+    else
+      bad=$((bad + 1))
+      echo "----- $t"; tail -n 40 "$LOGS/$t.log"
+      if [ -n "$why" ] && [ -f "$LOGS/$t.ok" ]; then
+        echo "FAIL($t): no longer differs; remove it from differs() in $0"
+      else
+        echo "FAIL($t)"
+      fi
+    fi
+  done
+  echo "${#names[@]} tests run interpreted and compiled, $bad failed"
+  [ $bad = 0 ]
+  exit
+fi
 
 build() {
   local FIX=$1

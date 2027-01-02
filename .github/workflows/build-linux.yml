@@ -2240,20 +2240,15 @@ jobs:
         shell: bash
         run: |
           set -eo pipefail
-          # The same 23 analyzers Windows builds compiled. Each is run
-          # interpreted, built as bin/run.so against the compile libraries just
-          # packaged, and run compiled; the two outputs must match (and match
-          # expected.txt where there is one). What each one covers is in its
-          # Windows step and in its spec files. g++ differs from MSVC in ways
-          # that have broken compiled analyzers before (operand order #854,
-          # missing includes), so Linux runs them all.
+          # Every test analyzer, but for the few compiled-check.sh skips with a
+          # reason. Each is run interpreted, built as bin/run.so against the
+          # compile libraries just packaged, and run compiled; the two outputs
+          # must match (and match expected.txt where there is one). What each
+          # one covers is in its spec files. g++ differs from MSVC in ways that
+          # have broken compiled analyzers before (operand order #854, missing
+          # includes), so Linux runs them all.
           NLP=./bin/nlp LIBS=compile-libs ICU_INC=vcpkg_installed/x64-linux/include \
-            bash .github/workflows/tests/compiled-check.sh \
-              compiled-bridge compiled-operands zone-mode wild-end xvar-list short-circuit \
-              icu-words icu-words-off icu-words-tokenize \
-              long-strings rec-merge kb-move empty-vars string-order remove-vars \
-              operand-order list-match long-text readings morph inflect morph-kbb \
-              dot-variables non-ascii combining-marks all-alphabets cml-alphabets for-loop compound-assign
+            bash .github/workflows/tests/compiled-check.sh
           NLP=./bin/nlp bash .github/workflows/tests/morph-bad/check.sh
           NLP=./bin/nlp bash .github/workflows/tests/morph-own/check.sh
 
